@@ -1,30 +1,93 @@
-# clawd-buddy
+<p align="center">
+  <img src="assets/banner.gif" width="720" alt="The mascot standing on a chat box, going through a session: waving, thinking, reading, editing, testing, juggling with subagents, finishing and napping">
+</p>
 
-A little pixel mascot that floats over the corner of the chat box in the Claude desktop app's
-Code tab and acts out what Claude is doing: thinking, editing, reading, searching,
-browsing, running commands, testing, installing, using git, planning, celebrating,
-failing, or napping when it's quiet. While subagents work, little helpers run
-beside him. Point at him to read what he's doing; click him to poke him. The
-app hides him while Claude is asking you something.
+<p align="center">
+  A little pixel mascot that stands on your chat box in the Claude desktop app<br>
+  and acts out what Claude is doing, live.
+</p>
 
 ## Install
 
-You need Claude Code and Git. From a shell:
+You need Claude Code and Git.
 
 ```
 claude plugin install clawd-buddy --marketplace raiz0tsky/clawd-buddy
 ```
 
-At the prompt of a terminal session:
+Then start a new session in the desktop app's Code tab.
+
+<details>
+<summary>Other ways to install</summary>
+
+**In the desktop app:** click + next to the prompt box, then Plugins, Add marketplace
+with `raiz0tsky/clawd-buddy`, then Add plugin.
+
+**At the prompt of a terminal session:**
 
 ```
 /plugin install clawd-buddy --marketplace raiz0tsky/clawd-buddy
 ```
 
-In the desktop app: click + next to the prompt box, then Plugins, Add marketplace
-with `raiz0tsky/clawd-buddy`, then Add plugin.
+</details>
 
-Start a new session afterwards. He is not drawn in a plain terminal.
+## What he does
+
+### While Claude works
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/think.gif" width="168" alt="Thinking"><br>Thinking</td>
+    <td align="center"><img src="assets/ponder.gif" width="168" alt="Thinking hard"><br>Thinking hard</td>
+    <td align="center"><img src="assets/edit.gif" width="168" alt="Editing files"><br>Editing files</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/read.gif" width="168" alt="Reading"><br>Reading</td>
+    <td align="center"><img src="assets/search.gif" width="168" alt="Searching files"><br>Searching files</td>
+    <td align="center"><img src="assets/web.gif" width="168" alt="Searching the web"><br>Searching the web</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/browse.gif" width="168" alt="Using a browser"><br>Using a browser</td>
+    <td align="center"><img src="assets/run.gif" width="168" alt="Running a command"><br>Running a command</td>
+    <td align="center"><img src="assets/test.gif" width="168" alt="Running tests"><br>Running tests</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/install.gif" width="168" alt="Installing"><br>Installing</td>
+    <td align="center"><img src="assets/git.gif" width="168" alt="Using git"><br>Using git</td>
+    <td align="center"><img src="assets/plan.gif" width="168" alt="Planning"><br>Planning</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/tool.gif" width="168" alt="Using other tools"><br>Using other tools</td>
+    <td align="center"><img src="assets/subagents.gif" width="168" alt="Subagents at work"><br>Subagents at work</td>
+    <td align="center"><img src="assets/sweep.gif" width="168" alt="Tidying up a long chat"><br>Tidying up a long chat</td>
+  </tr>
+</table>
+
+Each running subagent gets a little helper beside him, up to three.
+
+### The rest of the time
+
+<table>
+  <tr>
+    <td align="center"><img src="assets/hello.gif" width="168" alt="New session"><br>New session</td>
+    <td align="center"><img src="assets/done.gif" width="168" alt="Finished"><br>Finished</td>
+    <td align="center"><img src="assets/error.gif" width="168" alt="Something failed"><br>Something failed</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/poke.gif" width="168" alt="You clicked him"><br>You clicked him</td>
+    <td align="center"><img src="assets/idle.gif" width="168" alt="Waiting for you"><br>Waiting for you</td>
+    <td align="center"><img src="assets/sleep.gif" width="168" alt="Napping"><br>Napping</td>
+  </tr>
+</table>
+
+Point at him to read what he's doing. Click him to poke him.
+
+## Good to know
+
+- He shows in the Claude desktop app's Code tab, not in a plain terminal.
+- The app hides him while Claude is asking you something.
+- He holds still if you've asked for reduced motion.
+- Made and tried on Windows. Mac and remote sessions are untested.
 
 ## Update
 
@@ -32,6 +95,8 @@ Start a new session afterwards. He is not drawn in a plain terminal.
 claude plugin marketplace update clawd-buddy-local
 claude plugin update clawd-buddy@clawd-buddy-local
 ```
+
+Restart Claude afterwards.
 
 ## Credits
 
