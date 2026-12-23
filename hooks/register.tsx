@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Mode } from '../types'
+import { lookOf, refreshUsage, registerUsage, startUsage, toggleUsage } from './usage-panel'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
@@ -79,11 +80,14 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
 }
 
 export const register: Register = on => {
+  registerUsage(on)
+
   on('session.start', async ($, e, next) => {
     await go($, 'hello')
     const stored = await $.store.get('hasBow')
     await update($, bow, () => stored === true)
     await $.command.register({ name: 'bow', description: "Put the mascot's bow on or take it off" })
+    await startUsage($)
     return next(e)
   })
 
@@ -140,6 +144,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       await go($, e.reason === 'answer' ? 'done' : e.reason === 'aborted' ? 'idle' : 'error')
+      void refreshUsage($)
     } else {
       agents.delete(e.agentId)
       await update($, crew, () => agents.size)
@@ -169,6 +174,7 @@ export const register: Register = on => {
     if (e.data === 'poke') {
       if (current !== 'poke') before = current
       await go($, 'poke')
+      await toggleUsage($)
     }
     return next(e)
   })
@@ -180,13 +186,14 @@ export const register: Register = on => {
     const now = await read($, mode)
     const helpers = await read($, crew)
     const hasBow = await read($, bow)
+    const look = await lookOf($)
     const { Box, Client } = $.ui.resolve(e)
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
         <Box position="absolute" anchor="above" right={0} width={14} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now], helpers, hasBow }} width={14} height={3} />
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now], helpers, hasBow, ...look }} width={14} height={3} />
         </Box>
       </Box>
     )

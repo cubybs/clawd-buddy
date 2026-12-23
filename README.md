@@ -80,7 +80,8 @@ Each running subagent gets a little helper beside him, up to three.
   </tr>
 </table>
 
-Point at him to read what he's doing. Click him to poke him.
+Point at him to read what he's doing. Click him to poke him and to open or fold his
+usage panel.
 
 ## Give him a bow
 
@@ -88,6 +89,23 @@ Point at him to read what he's doing. Click him to poke him.
 
 Type `/bow` in the chat box to put it on, and again to take it off. He remembers
 your choice.
+
+## See your usage
+
+A line above the chat box tells today's tokens and those of the last 7 days. Click it,
+click him, or type `/buddy-usage` to unfold the panel; he sits down on it. It stays as
+you left it, in new sessions too.
+
+- **Overview:** sessions, messages, tokens, active days, peak hour, the model used most
+  and a calendar of the last weeks.
+- **Days:** tokens by day, stacked by model. Point at a day to read it.
+- **Models:** each model's share, with input, output and cache.
+- **Colors:** pick or type a color for him, the calendar and each model.
+
+It counts the session logs Claude Code keeps on this computer, with Node.js, which must
+be installed. Only times, models and token counts are read, and nothing leaves the
+computer. Tokens include cache and subagents, and each reply counts once, though the
+logs hold it several times; tools that count every line show more.
 
 ## Good to know
 

@@ -10,7 +10,6 @@ const ROWS = 3
 const PX = COLUMNS / 48
 const PY = ROWS / 28
 
-const SKIN = '#D97757'
 const DARK = '#141413'
 const PAPER = '#F5F4EE'
 const GRAY = '#A8A69C'
@@ -20,6 +19,10 @@ const RED = '#C9453F'
 const PINK = '#E0647E'
 const BLUE = '#6A9BCC'
 const BROWN = '#9C7A54'
+
+// The color, two fifths of the way to black: his feet in front of him.
+const shade = (color: string) =>
+  `#${[1, 3, 5].map(i => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, '0')).join('')}`
 
 type Rect = readonly [x: number, y: number, w: number, h: number, color: string]
 
@@ -168,11 +171,15 @@ const props = (mode: Mode, t: number): Rect[] => {
   }
 }
 
-const body = (mode: Mode, t: number, hasBow: boolean): Rect[] => {
+// Sitting, he is this much lower, and only his feet show, in front of him.
+const SEAT = 4
+
+const body = (mode: Mode, t: number, { hasBow, color, isSitting }: Look): Rect[] => {
   const b = beat(t)
   const isTapping = mode === 'edit' || mode === 'juggle'
   // How far the body sinks onto its legs, and the whole of him sideways.
-  const sink = mode === 'sleep' ? 2 + (t % 24 < 12 ? 0 : 1) : mode === 'poke' ? 2 * b : mode === 'idle' && t % 24 < 12 ? 1 : 0
+  const sunk = mode === 'sleep' ? 2 + (t % 24 < 12 ? 0 : 1) : mode === 'poke' ? 2 * b : mode === 'idle' && t % 24 < 12 ? 1 : 0
+  const sink = isSitting ? SEAT - (sunk > 0 ? 0 : 1) : sunk
   const jump = mode === 'done' ? hop(t) - 1 : 0
   const y = 12 + sink - Math.max(0, jump)
   const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0 : 0
@@ -193,20 +200,23 @@ const body = (mode: Mode, t: number, hasBow: boolean): Rect[] => {
 
   // Limbs run under the body so no seam shows where they meet.
   return shift([
-    [8, left, 6, 4, SKIN],
+    [8, left, 6, 4, color],
     // The arm under the envelope goes straight up, as the app's own does.
-    isHolding ? [24, 8, 4, 8, SKIN] : [26, right, 6, 4, SKIN],
-    ...[12, 16, 22, 26].map((x, i): Rect => [x, y + 10, 2, 28 - (y + 10) - (i % 2 ? step : 0) - Math.max(0, jump), SKIN]),
-    [12, y, 16, 12, SKIN],
+    isHolding ? [24, 8, 4, 8 + sink, color] : [26, right, 6, 4, color],
+    ...(isSitting ? [] : [12, 16, 22, 26].map((x, i): Rect => [x, y + 10, 2, 28 - (y + 10) - (i % 2 ? step : 0) - Math.max(0, jump), color])),
+    [12, y, 16, 12, color],
+    // He kicks his feet in turn, and lets them rest asleep.
+    ...(isSitting ? [13, 23].map((x, i): Rect => [x, 25 - Math.max(0, jump) - (mode !== 'sleep' && Math.floor(t / 6) % 2 === i ? 1 : 0), 4, 3, shade(color)]) : []),
     ...eye(14 + glance),
     ...eye(24 + glance),
     ...(hasBow ? bowAt(10, y - 3) : []),
   ], dx, 0)
 }
 
+type Look = { hasBow: boolean; color: string; isSitting: boolean }
 type State = { t: number; isHovered: boolean }
 
-const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number; hasBow: boolean }, State> = ({ mode, words, helpers: count, hasBow }, surface) => {
+const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number } & Look, State> = ({ mode, words, helpers: count, ...look }, surface) => {
   const { Box, Text } = surface.elements
   const state = surface.state ?? { t: 1, isHovered: false }
 
@@ -229,7 +239,7 @@ const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number; hasBow: 
 
   return (
     <Box width={COLUMNS} height={ROWS}>
-      {[...body(mode, state.t, hasBow), ...props(mode, state.t), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
+      {[...body(mode, state.t, look), ...props(mode, state.t), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (

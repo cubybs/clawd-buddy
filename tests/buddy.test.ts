@@ -11,6 +11,7 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   const clock = mock.clock(on)
   mock.store(on)
   on('command.register', () => ({ value: { command: 'bow' } }))
+  on('session.surfaces', () => ({ value: [] }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.state', (_, e) => ({ status: e.status }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
