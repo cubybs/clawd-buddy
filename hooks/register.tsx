@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Mode } from '../types'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
+const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
 
 const WORDS: Record<Mode, string> = {
   idle: 'Ready',
@@ -11,7 +12,17 @@ const WORDS: Record<Mode, string> = {
   think: 'Thinking',
   edit: 'Editing',
   run: 'Running',
-  read: 'Searching',
+  read: 'Reading',
+  search: 'Searching',
+  web: 'On the web',
+  browse: 'Browsing',
+  test: 'Testing',
+  install: 'Installing',
+  git: 'Using git',
+  plan: 'Planning',
+  tool: 'Using a tool',
+  hello: 'Hello!',
+  ponder: 'Thinking hard',
   juggle: 'Subagents',
   wait: 'Your turn',
   done: 'Done!',
@@ -20,14 +31,29 @@ const WORDS: Record<Mode, string> = {
   sweep: 'Tidying up',
 }
 
-const modeOf = (tool: string): Mode => {
-  if (/^(Bash|PowerShell|Monitor)$/.test(tool)) return 'run'
-  if (/^(Edit|Write|NotebookEdit)$/.test(tool)) return 'edit'
-  if (/^(Agent|Task|Workflow)$/.test(tool)) return 'juggle'
-  if (/^(Read|Grep|Glob|WebSearch|WebFetch|ToolSearch)$/.test(tool)) return 'read'
+const modeOfCommand = (command: string): Mode => {
+  if (/\b(npm|pnpm|yarn|bun|pip3?|uv|cargo|winget|brew|apt|apt-get|plugin)\s+(i|install|add)\b/.test(command)) return 'install'
+  if (/\b(test|tests|pytest|jest|vitest|tsc|eslint|lint)\b/.test(command)) return 'test'
+  if (/\b(git|gh)\s/.test(command)) return 'git'
   return 'run'
 }
 
+const modeOf = (tool: string, input: unknown): Mode => {
+  if (/^(Bash|PowerShell|Monitor)$/.test(tool)) {
+    const command = (input as { command?: unknown } | null)?.command
+    return typeof command === 'string' ? modeOfCommand(command) : 'run'
+  }
+  if (/^(Edit|Write|NotebookEdit)$/.test(tool)) return 'edit'
+  if (/^(Agent|Task|Workflow)$/.test(tool)) return 'juggle'
+  if (/^(Read|Skill)$/.test(tool)) return 'read'
+  if (/^(Grep|Glob|ToolSearch)$/.test(tool)) return 'search'
+  if (/^(WebSearch|WebFetch)$/.test(tool)) return 'web'
+  if (/^(TodoWrite|Task(Create|Update)|EnterPlanMode|ExitPlanMode)$|update_plan$/.test(tool)) return 'plan'
+  if (/^mcp__.*(browser|chrome)/i.test(tool)) return 'browse'
+  return 'tool'
+}
+
+const agents = new Set<string>()
 let current: Mode = 'idle'
 let before: Mode = 'idle'
 let isBusy = false
@@ -43,6 +69,8 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
 
   if (next === 'idle') then(60_000, () => 'sleep')
   // Still busy once the turn is over: background agents are at work.
+  if (next === 'hello') then(2_500, () => 'idle')
+  if (next === 'think') then(12_000, () => 'ponder')
   if (next === 'done') then(4_000, () => (isBusy ? 'juggle' : 'idle'))
   if (next === 'error') then(2_500, () => (isBusy ? 'think' : 'idle'))
   if (next === 'poke') then(900, () => (before === 'sleep' ? 'idle' : before))
@@ -51,7 +79,7 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await go($, 'idle')
+    await go($, 'hello')
     return next(e)
   })
 
@@ -59,13 +87,16 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       isBusy = true
       await go($, 'think')
+    } else {
+      agents.add(e.agentId)
+      await update($, crew, () => agents.size)
     }
     return next(e)
   })
 
   on('tool.check', async ($, e, next) => {
     // No tool_use_id: a permission query, nothing is about to run.
-    if (e.agentId === undefined && e.tool_use_id !== undefined) await go($, modeOf(e.tool))
+    if (e.agentId === undefined && e.tool_use_id !== undefined) await go($, modeOf(e.tool, e.input))
     return next(e)
   })
 
@@ -92,18 +123,26 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       await go($, e.reason === 'answer' ? 'done' : e.reason === 'aborted' ? 'idle' : 'error')
+    } else {
+      agents.delete(e.agentId)
+      await update($, crew, () => agents.size)
     }
     return next(e)
   })
 
   on('session.state', async ($, e, next) => {
     isBusy = e.status !== 'idle'
+    // Nothing runs any more: forget a helper whose end was never heard.
+    if (!isBusy && agents.size > 0) {
+      agents.clear()
+      await update($, crew, () => 0)
+    }
     if (e.status === 'waiting' && current !== 'wait') {
       if (current !== 'poke') before = current
       await go($, 'wait')
     } else if (e.status === 'busy' && current === 'wait') {
       await go($, before)
-    } else if (e.status === 'idle' && !/^(idle|sleep|done|error|poke)$/.test(current)) {
+    } else if (e.status === 'idle' && !/^(idle|sleep|hello|done|error|poke)$/.test(current)) {
       await go($, 'idle')
     }
     return next(e)
@@ -122,13 +161,14 @@ export const register: Register = on => {
     if (e.surface !== 'desktop') return next(e)
 
     const now = await read($, mode)
+    const helpers = await read($, crew)
     const { Box, Client } = $.ui.resolve(e)
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
-        <Box position="absolute" anchor="above" right={0} width={16} height={4}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now] }} width={16} height={4} />
+        <Box position="absolute" anchor="above" right={0} width={14} height={3}>
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now], helpers }} width={14} height={3} />
         </Box>
       </Box>
     )

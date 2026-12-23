@@ -28,6 +28,8 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   const says = async (words: string) =>
     expect((await ui.findAll({ type: 'Text', in: 'buddy' })).at(-1)?.text).toBe(words)
 
+  await says('Hello!')
+  await clock.advance(3_000)
   await says('Ready')
   await $.turn.start({ text: 'hi', turnId: 't' })
   await says('Thinking')
@@ -37,7 +39,20 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   await says('Thinking')
   await $.tool.call({ tool: 'Bash', command: 'ls' })
   await $.tool.call({ tool: 'Read', file_path: '/a' })
-  expect(during).toEqual(['Running', 'Searching'])
+  await $.tool.call({ tool: 'Bash', command: 'npm test' })
+  await $.tool.call({ tool: 'Bash', command: 'npm install left-pad' })
+  await $.tool.call({ tool: 'Bash', command: 'git status' })
+  await $.tool.call({ tool: 'WebSearch', query: 'x', mode: 'standard' })
+  await $.tool.call({ tool: 'mcp__Claude_Browser__computer' })
+  expect(during).toEqual(['Running', 'Reading', 'Testing', 'Installing', 'Using git', 'On the web', 'Browsing'])
+
+  const count = async () =>
+    ((await ui.find({ type: 'Client' }))?.props as { props: { helpers: number } }).props.helpers
+  await $.turn.start({ text: '', turnId: 'a', agentId: 'a1' })
+  await $.turn.start({ text: '', turnId: 'b', agentId: 'b1' })
+  expect(await count()).toBe(2)
+  await $.turn.complete({ turnId: 'a', agentId: 'a1', reason: 'answer', text: '' } as never)
+  expect(await count()).toBe(1)
   // The kit runs no settings events after a call: raised here as a session does.
   const call = { tool_name: 'Bash', tool_input: {}, tool_use_id: 'x' }
   await $.classic.PostToolUse({ ...call, tool_response: {} })
@@ -52,6 +67,7 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   await says('Thinking')
   await $.session.state({ status: 'idle' })
   await says('Ready')
+  expect(await count()).toBe(0)
   await clock.advance(61_000)
   await says('Napping')
   await ui.unmount()

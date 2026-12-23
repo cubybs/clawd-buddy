@@ -1,9 +1,10 @@
 # clawd-buddy
 
 A little pixel mascot that floats over the corner of the chat box in the Claude desktop app's
-Code tab and acts out what Claude is doing: thinking, running commands, editing
-files, searching, juggling subagents, celebrating, failing, or napping
-when it's quiet. Point at him to read what he's doing; click him to poke him. The
+Code tab and acts out what Claude is doing: thinking, editing, reading, searching,
+browsing, running commands, testing, installing, using git, planning, celebrating,
+failing, or napping when it's quiet. While subagents work, little helpers run
+beside him. Point at him to read what he's doing; click him to poke him. The
 app hides him while Claude is asking you something.
 
 ## Install

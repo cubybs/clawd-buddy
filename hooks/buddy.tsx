@@ -2,109 +2,204 @@ import type { ClientModule } from 'claude-code'
 
 import type { Mode } from '../types'
 
-// Drawn on a 42 by 22 pixel grid, laid over 16 by 4 character cells.
-const PX = 16 / 42
-const PY = 4 / 22
+// Measured off the app's own mascot, two pixels here to one of its: a body 8 by
+// 6, square eyes one in from the corners, arms 2 by 2, legs 1 by 2.
+// A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square.
+const COLUMNS = 14
+const ROWS = 3
+const PX = COLUMNS / 48
+const PY = ROWS / 28
 
 const SKIN = '#D97757'
-const DARK = '#1F1E1D'
-const PAPER = '#F5F0E8'
-const GRAY = '#8A8780'
+const DARK = '#141413'
+const PAPER = '#F5F4EE'
+const GRAY = '#A8A69C'
 const GOLD = '#E5B94E'
 const GREEN = '#7BC47F'
-const RED = '#D9534F'
+const RED = '#C9453F'
 const PINK = '#E0647E'
+const BLUE = '#6A9BCC'
+const BROWN = '#9C7A54'
 
 type Rect = readonly [x: number, y: number, w: number, h: number, color: string]
-
-const EYES: Rect[] = [[15, 12, 1, 2, DARK], [22, 12, 1, 2, DARK]]
-const SHUT: Rect[] = [[14, 13, 2, 1, DARK], [22, 13, 2, 1, DARK]]
-const WIDE: Rect[] = [[14, 11, 2, 3, DARK], [22, 11, 2, 3, DARK]]
-const CROSS: Rect[] = [14, 21].flatMap((x): Rect[] => [
-  [x, 11, 1, 1, DARK], [x + 2, 11, 1, 1, DARK], [x + 1, 12, 1, 1, DARK],
-  [x, 13, 1, 1, DARK], [x + 2, 13, 1, 1, DARK],
-])
 
 const shift = (rects: readonly Rect[], dx: number, dy: number) =>
   rects.map(([x, y, w, h, c]): Rect => [x + dx, y + dy, w, h, c])
 
-const ORBIT = [[10, 8], [12, 4], [16, 2], [20, 2], [24, 4], [26, 8]] as const
+const ORBIT = [[9, 11], [12, 6], [17, 3], [21, 3], [26, 6], [29, 11]] as const
+
+const beat = (t: number) => (t % 4 < 2 ? 0 : 1)
+const hop = (t: number) => [0, 1, 2, 1][t % 4] ?? 0
+
+const envelope: Rect[] = [
+  [19, 0, 14, 9, GRAY], [20, 1, 12, 7, PAPER],
+  [21, 2, 1, 1, GRAY], [22, 3, 2, 1, GRAY], [24, 4, 1, 1, GRAY],
+  [30, 2, 1, 1, GRAY], [28, 3, 2, 1, GRAY], [27, 4, 1, 1, GRAY],
+  [25, 3, 2, 2, RED],
+]
+
+// A helper for each subagent at work: a half-size mascot running on the spot.
+const SLOTS = [[0, BLUE], [32, GREEN], [40, GOLD]] as const
+
+const helper = (slot: number, t: number): Rect[] => {
+  const [x, color] = SLOTS[slot] ?? SLOTS[0]
+  const b = beat(t + slot)
+  return [
+    [x + 1, 20 - b, 6, 6, color], [x, 22 - b, 8, 2, color],
+    [x + 1, 25 - b, 1, 3, color], [x + 3, 25 - b, 1, 2 + b, color],
+    [x + 4, 25 - b, 1, 3, color], [x + 6, 25 - b, 1, 2 + b, color],
+    [x + 2, 21 - b, 1, 1, DARK], [x + 5, 21 - b, 1, 1, DARK],
+  ]
+}
+
+// Beside a prop there is room for one, to his left; juggling, for all three.
+const helpers = (mode: Mode, count: number, t: number): Rect[] =>
+  Array.from({ length: Math.min(count, mode === 'juggle' ? 3 : 1) }, (_, i) => helper(i, t)).flat()
 
 const props = (mode: Mode, t: number): Rect[] => {
-  const flip = t % 4 < 2 ? 0 : 1
   const sway = [0, 1, 2, 3, 3, 2, 1, 0][t % 8] ?? 0
 
   switch (mode) {
     case 'think':
+    case 'ponder':
       return [
-        [27, 8, 1, 1, GRAY], [28, 5, 2, 2, GRAY], [30, 0, 11, 5, PAPER],
-        ...[0, 1, 2].filter(i => i <= Math.floor(t / 3) % 4).map((i): Rect => [32 + i * 3, 2, 1, 1, DARK]),
+        [30, 10, 1, 1, GRAY], [31, 7, 2, 2, GRAY], [33, 0, 14, 6, PAPER],
+        ...[0, 1, 2].filter(i => i < Math.floor(t / 3) % 4).map((i): Rect => [35 + i * 4, 2, 2, 2, DARK]),
       ]
     case 'edit':
-      return [[13, 15, 12, 5, '#6B6862'], [18, 17, 2, 1, PAPER], [11, 20, 16, 1, GRAY]]
+      return [[13, 20, 14, 7, '#6B6862'], [19, 23, 2, 1, PAPER], [11, 27, 18, 1, GRAY]]
     case 'run':
       return [
-        [30, 5, 11, 9, GRAY], [31, 6, 9, 7, DARK],
-        [32, 7, 1, 1, GREEN], [33, 8, 1, 1, GREEN], [32, 9, 1, 1, GREEN],
-        ...(t % 8 < 4 ? [[35, 10, 3, 1, GREEN] as const] : []),
+        [34, 11, 14, 12, GRAY], [35, 12, 12, 10, DARK],
+        [36, 14, 1, 1, GREEN], [37, 15, 1, 1, GREEN], [36, 16, 1, 1, GREEN],
+        ...(t % 8 < 4 ? [[39, 17, 4, 1, GREEN] as const] : []),
       ]
     case 'read':
-      return shift([[29, 8, 7, 6, GRAY], [30, 9, 5, 4, '#BFD9E8'], [36, 14, 2, 2, GRAY]], sway, 0)
+      return [
+        [32, 22, 16, 1, BROWN], [33, 14, 7, 8, PAPER], [41, 14, 7, 8, PAPER], [40, 13, 1, 10, GRAY],
+        ...[16, 18, 20].flatMap((y): Rect[] => [[34, y, 5, 1, GRAY], [42, y, 5, 1, GRAY]]),
+        ...(t % 12 < 2 ? [[41, 11, 3, 11, PAPER] as const] : t % 12 < 4 ? [[37, 11, 3, 11, PAPER] as const] : []),
+      ]
+    case 'web':
+      return [
+        [37, 9, 6, 12, BLUE], [35, 11, 10, 8, BLUE], [36, 10, 8, 10, BLUE],
+        ...[[0, 11], [4, 15], [7, 12]].map(([x = 0, y = 0]): Rect => [36 + ((x + Math.floor(t / 2)) % 7), y, 2, 3, GREEN]),
+        [39, 21, 2, 4, GRAY], [36, 25, 8, 1, GRAY],
+      ]
+    case 'browse': {
+      const [x, y] = [[36, 14], [39, 16], [42, 18], [40, 15]][Math.floor(t / 3) % 4] ?? [36, 14]
+      return [
+        [33, 9, 15, 14, GRAY], [34, 12, 13, 10, PAPER],
+        [34, 10, 1, 1, RED], [36, 10, 1, 1, GOLD], [38, 10, 1, 1, GREEN],
+        [35, 13, 7, 1, GRAY], [35, 19, 5, 1, GRAY],
+        [x ?? 36, y ?? 14, 1, 3, DARK], [(x ?? 36) + 1, (y ?? 14) + 1, 1, 2, DARK], [(x ?? 36) + 2, (y ?? 14) + 2, 1, 1, DARK],
+      ]
+    }
+    case 'test':
+      return [
+        [34, 8, 13, 16, PAPER],
+        ...[0, 1, 2].flatMap((i): Rect[] => [
+          [40, 11 + i * 4, 5, 1, GRAY],
+          ...(i < Math.floor(t / 4) % 4
+            ? [[35, 11 + i * 4, 1, 1, GREEN], [36, 12 + i * 4, 1, 1, GREEN], [37, 11 + i * 4, 1, 1, GREEN], [38, 10 + i * 4, 1, 1, GREEN]] as const
+            : [[36, 10 + i * 4, 2, 2, GRAY]] as const),
+        ]),
+      ]
+    case 'plan':
+      return [
+        [33, 9, 13, 17, BROWN], [34, 11, 11, 14, PAPER], [37, 8, 5, 2, GRAY],
+        ...[0, 1, 2, 3].map((i): Rect => [36, 13 + i * 3, i < Math.floor(t / 4) % 5 ? 7 : 1, 1, GRAY]),
+        [36 + (t % 4) * 2, 11 + (Math.floor(t / 4) % 5) * 3 - 1, 1, 3, GOLD],
+      ]
+    case 'install':
+      return [
+        [38, 5 + (t % 7), 4, 4, GREEN], [36, 9 + (t % 7), 8, 1, GREEN], [37, 10 + (t % 7), 6, 1, GREEN], [39, 11 + (t % 7), 2, 1, GREEN],
+        [33, 18, 14, 10, '#B08458'], [39, 18, 2, 10, GOLD], [32, 17, 16, 2, BROWN],
+      ]
+    case 'git': {
+      const lit = Math.floor(t / 3) % 4
+      return [
+        [36, 9, 1, 16, GRAY], [36, 20, 7, 1, GRAY], [42, 14, 1, 7, GRAY],
+        ...[[35, 23], [35, 16], [41, 12], [35, 8]].map(([x = 0, y = 0], i): Rect => [x, y, 3, 3, i === lit ? GOLD : BLUE]),
+      ]
+    }
+    case 'tool':
+      return [
+        ...(beat(t)
+          ? [[39, 10, 2, 12, GRAY], [34, 15, 12, 2, GRAY]] as const
+          : [[35, 11, 2, 2, GRAY], [43, 11, 2, 2, GRAY], [35, 19, 2, 2, GRAY], [43, 19, 2, 2, GRAY]] as const),
+        [36, 12, 8, 8, GRAY], [39, 15, 2, 2, DARK],
+      ]
+    case 'hello':
+      return [
+        [34, 0, 13, 9, PAPER], [33, 9, 2, 1, PAPER],
+        [36, 2, 1, 5, DARK], [37, 4, 1, 1, DARK], [38, 2, 1, 5, DARK],
+        [40, 2, 1, 5, DARK], [43, 2, 1, 3, RED], [43, 6, 1, 1, RED],
+      ]
+    case 'search':
+      return shift([[34, 10, 7, 7, GRAY], [35, 11, 5, 5, '#BFD9E8'], [41, 17, 2, 2, GRAY], [43, 19, 2, 2, GRAY]], sway, 0)
     case 'juggle':
-      return ['#6A9BCC', GREEN, GOLD].map((c, i): Rect => {
+      return [BLUE, GREEN, GOLD].map((c, i): Rect => {
         const [x, y] = ORBIT[(t + i * 2) % 6] ?? ORBIT[0]
         return [x, y, 2, 2, c]
       })
     case 'wait':
-      return shift([
-        [14, 1, 10, 6, PAPER], [15, 2, 1, 1, GRAY], [16, 3, 1, 1, GRAY],
-        [17, 4, 4, 1, GRAY], [21, 3, 1, 1, GRAY], [22, 2, 1, 1, GRAY],
-      ], 0, flip)
+      return shift(envelope, 0, beat(t))
     case 'done':
-      return [[6, 4], [32, 3], [4, 12], [35, 11]].flatMap(([x = 0, y = 0], i): Rect[] =>
-        (t + i * 2) % 8 < 5 ? [[x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]] : [])
+      return [
+        ...shift(envelope, 0, 2 - hop(t)),
+        ...[[6, 8], [40, 6], [37, 16]].flatMap(([x = 0, y = 0], i): Rect[] =>
+          (t + i * 3) % 8 < 5 ? [[x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]] : []),
+      ]
     case 'error':
-      return flip ? [] : [[31, 4, 2, 5, RED], [31, 10, 2, 2, RED]]
+      return beat(t) ? [] : [[35, 8, 2, 6, RED], [35, 16, 2, 2, RED]]
     case 'poke':
-      return [[30, 4, 2, 1, PINK], [33, 4, 2, 1, PINK], [30, 5, 5, 1, PINK], [31, 6, 3, 1, PINK], [32, 7, 1, 1, PINK]]
+      return [[34, 7, 2, 1, PINK], [37, 7, 2, 1, PINK], [34, 8, 5, 1, PINK], [35, 9, 3, 1, PINK], [36, 10, 1, 1, PINK]]
     case 'sweep':
-      return shift([[32, 6, 1, 11, '#9C7A54'], [30, 17, 5, 2, GOLD], [29, 19, 7, 2, GOLD]], sway, 0)
+      return shift([[36, 10, 1, 13, BROWN], [34, 23, 5, 2, GOLD], [33, 25, 7, 3, GOLD]], sway, 0)
     default:
       return []
   }
 }
 
 const body = (mode: Mode, t: number): Rect[] => {
-  const flip = t % 4 < 2 ? 0 : 1
-  const tap = /^(edit|juggle|done)$/.test(mode) ? flip : 0
-  const step = mode === 'run' ? flip : 0
-  const eyes =
-    mode === 'sleep' || mode === 'done' ? SHUT
-    : mode === 'wait' || mode === 'poke' ? WIDE
-    : mode === 'error' ? CROSS
-    : t % 40 === 0 ? SHUT
-    : EYES
-  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : 0
-  const dy =
-    mode === 'done' ? -([0, 2, 4, 2][t % 4] ?? 0)
-    : mode === 'wait' ? -flip
-    : mode === 'poke' ? flip
-    : 0
+  const b = beat(t)
+  const isTapping = mode === 'edit' || mode === 'juggle'
+  // How far the body sinks onto its legs, and the whole of him sideways.
+  const sink = mode === 'sleep' ? 2 + (t % 24 < 12 ? 0 : 1) : mode === 'poke' ? 2 * b : mode === 'idle' && t % 24 < 12 ? 1 : 0
+  const jump = mode === 'done' ? hop(t) - 1 : 0
+  const y = 12 + sink - Math.max(0, jump)
+  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0 : 0
+  const step = mode === 'run' || mode === 'ponder' ? b : 0
+  // Idle, he glances left, then right, then gives a little wave.
+  const spell = mode === 'idle' ? t % 110 : 0
+  const glance = spell > 30 && spell < 42 ? -1 : spell > 50 && spell < 62 ? 1 : mode === 'read' ? 1 : 0
+  const isWaving = mode === 'hello' || spell > 85
+  const left = y + 5 - (isTapping ? 2 * b : 0)
+  const right = y + 5 - (isTapping ? 2 - 2 * b : isWaving ? 4 + 2 * b : 0)
+  const isHolding = mode === 'done' || mode === 'wait'
+
+  const eye = (x: number): Rect[] =>
+    mode === 'sleep' || (mode === 'idle' && t % 40 === 0) ? [[x, y + 3, 2, 1, DARK]]
+    : mode === 'error' ? [[x, y + 2, 1, 1, DARK], [x + 1, y + 3, 1, 1, DARK]]
+    : mode === 'poke' ? [[x, y + 2, 2, 3, DARK]]
+    : [[x, y + 2, 2, 2, DARK]]
 
   // Limbs run under the body so no seam shows where they meet.
   return shift([
-    [9, 13 - tap, 5, 2, SKIN],
-    [24, 13 - (tap ? 0 : /^(edit|juggle|done)$/.test(mode) ? 1 : 0), 5, 2, SKIN],
-    [13, 17, 1, 4 - step, SKIN], [16, 17, 1, 3 + step, SKIN],
-    [21, 17, 1, 4 - step, SKIN], [24, 17, 1, 3 + step, SKIN],
-    [12, 9, 14, 10, SKIN],
-    ...eyes,
-  ], dx, dy)
+    [8, left, 6, 4, SKIN],
+    // The arm under the envelope goes straight up, as the app's own does.
+    isHolding ? [24, 8, 4, 8, SKIN] : [26, right, 6, 4, SKIN],
+    ...[12, 16, 22, 26].map((x, i): Rect => [x, y + 10, 2, 28 - (y + 10) - (i % 2 ? step : 0) - Math.max(0, jump), SKIN]),
+    [12, y, 16, 12, SKIN],
+    ...eye(14 + glance),
+    ...eye(24 + glance),
+  ], dx, 0)
 }
 
 type State = { t: number; isHovered: boolean }
 
-const Buddy: ClientModule<{ mode: Mode; words: string }, State> = ({ mode, words }, surface) => {
+const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number }, State> = ({ mode, words, helpers: count }, surface) => {
   const { Box, Text } = surface.elements
   const state = surface.state ?? { t: 1, isHovered: false }
 
@@ -126,12 +221,12 @@ const Buddy: ClientModule<{ mode: Mode; words: string }, State> = ({ mode, words
   }
 
   return (
-    <Box width={16} height={4}>
-      {[...body(mode, state.t), ...props(mode, state.t)].map(([x, y, wide, tall, color]) => (
+    <Box width={COLUMNS} height={ROWS}>
+      {[...body(mode, state.t), ...props(mode, state.t), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (
-        <Box position="absolute" left={11} top={state.t % 16 < 8 ? 0.6 : 0.2}>
+        <Box position="absolute" left={9} top={state.t % 16 < 8 ? 0.4 : 0.1}>
           <Text dimColor>zz</Text>
         </Box>
       )}
