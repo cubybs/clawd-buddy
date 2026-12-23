@@ -2,23 +2,22 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Mode } from '../types'
-import { sprite } from './sprite'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 
 const WORDS: Record<Mode, string> = {
-  idle: 'Ready when you are',
+  idle: 'Ready',
   sleep: 'Napping',
   think: 'Thinking',
-  edit: 'Editing files',
-  run: 'Running a command',
-  read: 'Looking things up',
-  juggle: 'Working with subagents',
-  wait: 'Needs your answer',
+  edit: 'Editing',
+  run: 'Running',
+  read: 'Searching',
+  juggle: 'Subagents',
+  wait: 'Your turn',
   done: 'Done!',
-  error: 'Something failed',
+  error: 'Oops',
   poke: 'Hey!',
-  sweep: 'Tidying up the context',
+  sweep: 'Tidying up',
 }
 
 const modeOf = (tool: string): Mode => {
@@ -110,27 +109,27 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // The terminal draws no Svg.
-    if (e.props.hasSurvey || e.surface === 'terminal') return next(e)
+  on('ui.message', async ($, e, next) => {
+    if (e.data === 'poke') {
+      if (current !== 'poke') before = current
+      await go($, 'poke')
+    }
+    return next(e)
+  })
+
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    // A terminal has whole cells only, too coarse for these pixels.
+    if (e.surface !== 'desktop') return next(e)
 
     const now = await read($, mode)
-    const { Box, Button, Svg, Text } = $.ui.resolve(e)
+    const { Box, Client } = $.ui.resolve(e)
 
+    // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
-      <Box gap="sm" alignItems="center">
-        <Button
-          key="poke"
-          plain
-          label="Poke Clawd"
-          onPress={() => {
-            if (current !== 'poke') before = current
-            return go($, 'poke')
-          }}
-        >
-          <Svg source={sprite(now)} alt={`Clawd: ${WORDS[now]}`} width={105} height={55} />
-        </Button>
-        <Text dimColor>{WORDS[now]}</Text>
+      <Box mono width={0} height={1}>
+        <Box position="absolute" anchor="above" right={0} width={16} height={4}>
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now] }} width={16} height={4} />
+        </Box>
       </Box>
     )
   })

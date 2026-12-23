@@ -1,9 +1,10 @@
 # clawd-buddy
 
-A little pixel mascot that sits above the chat box in the Claude desktop app's
+A little pixel mascot that floats over the corner of the chat box in the Claude desktop app's
 Code tab and acts out what Claude is doing: thinking, running commands, editing
-files, searching, juggling subagents, waiting for your answer, celebrating,
-failing, or napping when it's quiet. Click him to poke him.
+files, searching, juggling subagents, celebrating, failing, or napping
+when it's quiet. Point at him to read what he's doing; click him to poke him. The
+app hides him while Claude is asking you something.
 
 ## Install
 
@@ -23,6 +24,13 @@ In the desktop app: click + next to the prompt box, then Plugins, Add marketplac
 with `raiz0tsky/clawd-buddy`, then Add plugin.
 
 Start a new session afterwards. He is not drawn in a plain terminal.
+
+## Update
+
+```
+claude plugin marketplace update clawd-buddy-local
+claude plugin update clawd-buddy@clawd-buddy-local
+```
 
 ## Credits
 
