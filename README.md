@@ -100,7 +100,8 @@ you left it, in new sessions too.
   and a calendar of the last weeks.
 - **Days:** tokens by day, stacked by model. Point at a day to read it.
 - **Models:** each model's share, with input, output and cache.
-- **Colors:** pick or type a color for him, the calendar and each model.
+- **Colors:** choose him, the calendar or a model, then drag on the color wheel, pick a
+  swatch or type a color like `#338CED`.
 
 It counts the session logs Claude Code keeps on this computer, with Node.js, which must
 be installed. Only times, models and token counts are read, and nothing leaves the

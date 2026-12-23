@@ -132,8 +132,19 @@ export const ticks = (most: number): number[] => {
   return Array.from({ length: Math.ceil(most / step) + 1 }, (_, i) => i * step)
 }
 
-// A square a day, a column a week from Monday, the running week last.
-export const calendar = (data: UsageData, weeks: number, color: string): { source: string; alt: string; width: number; height: number } => {
+// The largest shares, the rest as one, so that they fit.
+export const topModels = (models: readonly ModelShare[], most: number): ModelShare[] => {
+  if (models.length <= most) return [...models]
+  const rest = models.slice(most - 1)
+  const all = (pick: (model: ModelShare) => number) => sum(rest.map(pick))
+  return [...models.slice(0, most - 1), {
+    id: '', name: `${rest.length} others`, tokens: all(m => m.tokens), percent: all(m => m.percent), input: all(m => m.input), output: all(m => m.output), cache: all(m => m.cache),
+  }]
+}
+
+// A square a day, a column a week from Monday, the running week last; with
+// room for it, the months above and what the shades mean below.
+export const calendar = (data: UsageData, weeks: number, color: string, isLabeled: boolean): { source: string; alt: string } => {
   const end = timeOf(data.today)
   const weekday = (new Date(end).getUTCDay() + 6) % 7
   const start = end - (weekday + (weeks - 1) * 7) * DAY
@@ -142,16 +153,29 @@ export const calendar = (data: UsageData, weeks: number, color: string): { sourc
 
   // Steps by rank, so that one huge day does not leave all others pale.
   const busy = counts.filter(n => n > 0).sort((a, b) => a - b)
-  const strength = (n: number) => [0.34, 0.55, 0.77, 1][Math.min(3, Math.floor((busy.indexOf(n) / busy.length) * 4))] ?? 1
-  const fill = (n: number) => (n === 0 ? 'fill="#808080" fill-opacity="0.2"' : `fill="${color}" fill-opacity="${strength(n)}"`)
+  const SHADES = [0.34, 0.55, 0.77, 1]
+  const fill = (shade: number | undefined) => (shade === undefined ? 'fill="#808080" fill-opacity="0.2"' : `fill="${color}" fill-opacity="${shade}"`)
+  const shadeOf = (n: number) => (n === 0 ? undefined : SHADES[Math.min(3, Math.floor((busy.indexOf(n) / busy.length) * 4))])
+  const square = (x: number, y: number, shade: number | undefined) => `<rect x="${x}" y="${y}" width="11" height="11" rx="2.5" ${fill(shade)}/>`
+  const text = (x: number, y: number, words: string, anchor = 'start') =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="system-ui, sans-serif" font-size="11" fill="#8C8A80">${words}</text>`
 
+  const top = isLabeled ? 17 : 0
   const width = weeks * 14 - 3
-  const height = 7 * 14 - 3
-  const squares = counts.map((n, i) => `<rect x="${Math.floor(i / 7) * 14}" y="${(i % 7) * 14}" width="11" height="11" rx="2.5" ${fill(n)}/>`)
+  const height = top + 7 * 14 - 3 + (isLabeled ? 21 : 0)
+  const parts = counts.map((n, i) => square(Math.floor(i / 7) * 14, top + (i % 7) * 14, shadeOf(n)))
+  if (isLabeled) {
+    // A month is named over the week that holds its first day, if it has room.
+    for (let week = 0; week < weeks - 1; week++) {
+      const last = dayAt(start + (week * 7 + 6) * DAY)
+      if (Number(last.slice(8)) <= 7) parts.push(text(week * 14, 11, dayName(last).split(' ')[0] ?? ''))
+    }
+    const foot = height - 11
+    parts.push(text(width - 5 * 14 - 34, foot + 9.5, 'Less', 'end'), text(width, foot + 9.5, 'More', 'end'))
+    ;[undefined, ...SHADES].forEach((shade, i) => parts.push(square(width - 5 * 14 - 29 + i * 14, foot, shade)))
+  }
   return {
-    source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${squares.join('')}</svg>`,
+    source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${parts.join('')}</svg>`,
     alt: `Activity over the last ${weeks} weeks: ${busy.length} active days`,
-    width,
-    height,
   }
 }

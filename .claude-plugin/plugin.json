@@ -1,6 +1,6 @@
 {
   "name": "clawd-buddy",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A pixel mascot floating over the chat box that acts out what Claude is doing, with a folding usage panel",
   "types": "./types/index.d.ts"
 }

@@ -24,7 +24,8 @@ declare module 'claude-code' {
       crew: number
       hasBow: boolean
       usage: Shaped<{ isLoading: boolean; data?: UsageData; problem?: string }>
-      view: Shaped<{ isOpen: boolean; tab: Tab; range: Range }>
+      // `paint` is what the wheel colors, as `colors` names it.
+      view: Shaped<{ isOpen: boolean; tab: Tab; range: Range; paint: string }>
       // By what is painted: `mascot`, `calendar` or a model's id.
       colors: Shaped<Record<string, string>>
     }

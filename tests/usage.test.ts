@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
-import { calendar, colorOf, daily, dayName, figures, hexOf, hourName, modelName, percent, short, ticks, whole } from '../hooks/usage'
+import { WHEEL, hexOfHsv, hsvOf } from '../hooks/color'
+import { PALETTE, calendar, colorOf, daily, dayName, figures, hexOf, hourName, modelName, percent, short, ticks, topModels, whole } from '../hooks/usage'
 import type { UsageData } from '../types'
 
 const hours = (at: Record<number, number>) => Array.from({ length: 24 }, (_, hour) => at[hour] ?? 0)
@@ -46,7 +47,7 @@ describe('the figures', () => {
     expect(figures(none, 'all').peakHour).toBe(undefined)
     expect(daily(none, 'all')).toEqual([])
     expect(daily(none, '7').length).toBe(7)
-    expect(calendar(none, 12, '#338CED').alt).toContain('0 active days')
+    expect(calendar(none, 12, '#338CED', true).alt).toContain('0 active days')
   })
 
   test('are given by day: a picked range with its empty days, all time without', () => {
@@ -54,6 +55,14 @@ describe('the figures', () => {
     const week = daily(DATA, '7')
     expect(week.map(day => day.tokens)).toEqual([1_000_000, 0, 0, 0, 0, 0, 750_000])
     expect(week.at(-1)?.models).toEqual([['claude-opus-5-6', 250_000], ['claude-sonnet-5-5', 500_000]])
+  })
+
+  test('of the smallest models are added up where not all fit', () => {
+    const all = figures(DATA, 'all').models
+    expect(topModels(all, 4)).toEqual(all)
+    const few = topModels(all, 3)
+    expect(few.map(model => model.name)).toEqual(['Opus 5', 'Opus 5.6', '2 others'])
+    expect(few.reduce((sum, model) => sum + model.tokens, 0)).toBe(figures(DATA, 'all').tokens)
   })
 
   test('are written short', () => {
@@ -78,6 +87,12 @@ test('a model keeps its color, unless one is picked', () => {
   expect(colorOf(DATA, {}, 'claude-opus-5-6')).toBe('#00A888')
   expect(colorOf(DATA, { 'claude-opus-5-6': '#123456' }, 'claude-opus-5-6')).toBe('#123456')
   expect([hexOf('#a1b2c3'), hexOf(' A1B2C3 '), hexOf('red'), hexOf('#12345')]).toEqual(['#A1B2C3', '#A1B2C3', undefined, undefined])
+})
+
+test('a color comes back from the wheel as it went in', () => {
+  for (const [, color] of [...PALETTE, ['', '#000000'], ['', '#FFFFFF'], ['', '#808080'], ['', '#FF0000'], ['', '#D97757']]) expect(hexOfHsv(hsvOf(color ?? ''))).toBe(color)
+  expect(hsvOf('#00FF00')).toEqual([120, 1, 1])
+  expect(WHEEL.length < 131_072).toBe(true)
 })
 
 const world = (on: Parameters<typeof mock.clock>[0], { stored = {}, isFailing = false, surfaces = ['desktop'] }: { stored?: Record<string, unknown>; isFailing?: boolean; surfaces?: readonly ('desktop' | 'vscode')[] } = {}) => {
@@ -160,6 +175,24 @@ test('pointing at a day tells its tokens by model', async ($, on) => {
   await ui.unmount()
 })
 
+test('every tab is as tall as the others', async ($, on) => {
+  const { clock } = world(on, { stored: { isUsageOpen: true } })
+  await $.session.start(START)
+  await clock.advance(10)
+  for (const columns of [40, 60, 90, 120]) {
+    const ui = await $.ui.mount({ ...BAND, viewport: { columns, rows: 40 }, props: { ...BAND.props, bodyColumns: columns } })
+    const heights = new Set<unknown>()
+    for (const tab of ['overview', 'days', 'models', 'colors']) {
+      await ui.press({ key: `tab-${tab}` })
+      const body = (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflow === 'hidden')
+      expect(body.length).toBe(1)
+      heights.add(body[0]?.props.height)
+    }
+    expect(heights.size).toBe(1)
+    await ui.unmount()
+  }
+})
+
 test('colors are picked, typed, kept and reset', async ($, on) => {
   const { saved, toasts, clock } = world(on, { stored: { isUsageOpen: true, colors: { calendar: '#D28E05' } } })
   await $.session.start(START)
@@ -170,17 +203,62 @@ test('colors are picked, typed, kept and reset', async ($, on) => {
   expect(String((await ui.find({ type: 'Svg' }))?.props.source)).toContain('#D28E05')
   expect((await look()).color).toBe('#D97757')
 
+  // The mascot is what is colored at first.
   await ui.press({ key: 'tab-colors' })
-  await ui.press({ key: 'mascot-#338CED' })
+  await ui.press({ key: 'swatch-#338CED' })
   expect((await look()).color).toBe('#338CED')
-  await ui.input({ key: 'hex-claude-opus-5', text: 'abcdef' })
-  expect(saved.colors).toEqual({ calendar: '#D28E05', mascot: '#338CED', 'claude-opus-5': '#ABCDEF' })
-  await ui.input({ key: 'hex-mascot', text: 'blue' })
+  await ui.input({ key: 'hex', text: 'blue' })
   expect(toasts.length).toBe(1)
-  expect((await look()).color).toBe('#338CED')
+
+  await ui.press({ key: 'paint-claude-opus-5' })
+  await ui.input({ key: 'hex', text: 'abcdef' })
+  expect(saved.colors).toEqual({ calendar: '#D28E05', mascot: '#338CED', 'claude-opus-5': '#ABCDEF' })
+  await ui.press({ key: 'color-default' })
+  expect(saved.colors).toEqual({ calendar: '#D28E05', mascot: '#338CED' })
   await ui.press({ key: 'colors-reset' })
   expect(saved.colors).toEqual({})
   expect((await look()).color).toBe('#D97757')
+  await him.unmount()
+  await ui.unmount()
+})
+
+test('the wheel is dragged: he changes at once, and it is kept at the end', async ($, on) => {
+  const { saved, clock } = world(on, { stored: { isUsageOpen: true } })
+  await $.session.start(START)
+  await clock.advance(10)
+  const ui = await $.ui.mount(BAND)
+  const him = await $.ui.mount(CELL)
+  const color = async () => ((await him.find({ type: 'Client' }))?.props as { props: { color: string } }).props.color
+  const hsv = async () => hsvOf(await color())
+  await ui.press({ key: 'tab-colors' })
+  const before = await hsv()
+
+  // Beside the wheel nothing is picked, nor by passing over it.
+  await ui.pointer({ type: 'down', x: 0, y: 0, button: 'left', in: 'wheel' })
+  await ui.pointer({ type: 'up', x: 0, y: 0, button: 'left', in: 'wheel' })
+  await ui.pointer({ type: 'move', x: 9, y: 3, in: 'wheel' })
+  expect(await color()).toBe('#D97757')
+
+  // From the right edge, a red, down and out past the edge: a full green yellow.
+  await ui.pointer({ type: 'down', x: 16, y: 3, button: 'left', in: 'wheel' })
+  const [hue, strength, brightness] = await hsv()
+  expect(hue > 340 || hue < 10).toBe(true)
+  expect(strength > 0.85).toBe(true)
+  expect(Math.abs(brightness - before[2]) < 0.01).toBe(true)
+  expect(saved.colors).toBe(undefined)
+  await ui.pointer({ type: 'move', x: 8, y: 12, button: 'left', in: 'wheel' })
+  expect(Math.abs((await hsv())[0] - 90) < 6 && (await hsv())[1] > 0.99).toBe(true)
+  await ui.pointer({ type: 'up', x: 8, y: 12, button: 'left', in: 'wheel' })
+  expect(saved.colors).toEqual({ mascot: await color() })
+
+  // All the way down the bar is black, and the hue is still there on the way back.
+  await ui.pointer({ type: 'down', x: 0, y: 9, button: 'left', in: 'wheel' })
+  await ui.pointer({ type: 'move', x: -3, y: 9, button: 'left', in: 'wheel' })
+  await ui.pointer({ type: 'up', x: -3, y: 9, button: 'left', in: 'wheel' })
+  expect(saved.colors).toEqual({ mascot: '#000000' })
+  await ui.pointer({ type: 'down', x: 17, y: 9, button: 'left', in: 'wheel' })
+  await ui.pointer({ type: 'up', x: 19, y: 9, button: 'left', in: 'wheel' })
+  expect(Math.abs((await hsv())[0] - 90) < 6 && (await hsv())[2] === 1).toBe(true)
   await him.unmount()
   await ui.unmount()
 })

@@ -7,14 +7,15 @@ export type ChartProps = {
   bars: Bar[]
   series: { name: string; color: string }[]
   ticks: { at: number; text: string }[]
+  // How tall it is, in lines.
+  rows: number
 }
 
-// In cells: the scale's column, the plot's top and height, and a date's room.
+// In cells: the scale's column, the room above and below the plot, and a date's.
 const SCALE = 6
 const TOP = 0.6
-const PLOT = 7
+const FOOT = 1.4
 const DATE = 8
-const ROWS = 9
 // About two pixels across and down.
 const GAP_X = 0.27
 const GAP_Y = 0.1
@@ -27,8 +28,9 @@ const LINE = '#80808038'
 
 type State = { at: number | undefined }
 
-const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks }, surface) => {
+const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks, rows }, surface) => {
   const { Box, Text } = surface.elements
+  const plot = rows - TOP - FOOT
   const room = Math.max(1, surface.columns - SCALE)
   const pitch = room / Math.max(1, bars.length)
   const wide = Math.min(WIDEST, Math.max(pitch * 0.6, pitch - GAP_X))
@@ -43,7 +45,7 @@ const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks }, surface
     if (at !== surface.state?.at) surface.setState({ at })
   })
 
-  if (surface.columns === 0) return <Box height={ROWS} />
+  if (surface.columns === 0) return <Box height={rows} />
 
   const at = surface.state?.at
   const pointed = at === undefined ? undefined : bars[at]
@@ -57,9 +59,9 @@ const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks }, surface
   }
 
   const column = (bar: Bar, i: number) => {
-    let foot = TOP + PLOT
+    let foot = TOP + plot
     return bar.parts.map((part, n) => {
-      const tall = Math.max(0.08, (part.tokens / top) * PLOT)
+      const tall = Math.max(0.08, (part.tokens / top) * plot)
       foot -= tall
       const gap = n > 0 && tall > GAP_Y * 2 ? GAP_Y : 0
       return <Box position="absolute" left={center(i) - wide / 2} top={foot} width={wide} height={tall - gap} backgroundColor={series[part.series]?.color} />
@@ -67,9 +69,9 @@ const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks }, surface
   }
 
   return (
-    <Box width="100%" height={ROWS}>
+    <Box width="100%" height={rows}>
       {ticks.map(tick => {
-        const y = TOP + PLOT * (1 - tick.at / top)
+        const y = TOP + plot * (1 - tick.at / top)
         return [
           <Box position="absolute" left={SCALE} right={0} top={y} height={0.05} backgroundColor={LINE} />,
           <Box position="absolute" left={0} top={y - 0.5} width={SCALE - 1} justifyContent="flex-end">
@@ -78,11 +80,11 @@ const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks }, surface
         ]
       })}
       {at !== undefined && pointed !== undefined && (
-        <Box position="absolute" left={SCALE + at * pitch} top={TOP} width={pitch} height={PLOT} backgroundColor={LINE} />
+        <Box position="absolute" left={SCALE + at * pitch} top={TOP} width={pitch} height={plot} backgroundColor={LINE} />
       )}
       {bars.map(column)}
       {dates.map(date => (
-        <Box position="absolute" left={date.left} top={TOP + PLOT + 0.3} width={DATE} justifyContent="center">
+        <Box position="absolute" left={date.left} top={TOP + plot + 0.3} width={DATE} justifyContent="center">
           <Text size="caption" color="inactive">{date.name}</Text>
         </Box>
       ))}
