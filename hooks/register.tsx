@@ -2,11 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Mode } from '../types'
+import { registerSettings, startSettings } from './settings'
 import { lookOf, refreshUsage, registerUsage, startUsage, toggleUsage } from './usage-panel'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
-const bow = atom({ plugin: 'clawd-buddy', key: 'hasBow' } as const, false)
 
 const WORDS: Record<Mode, string> = {
   idle: 'Ready',
@@ -80,22 +80,14 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
 }
 
 export const register: Register = on => {
+  registerSettings(on)
   registerUsage(on)
 
   on('session.start', async ($, e, next) => {
     await go($, 'hello')
-    const stored = await $.store.get('hasBow')
-    await update($, bow, () => stored === true)
-    await $.command.register({ name: 'bow', description: "Put the mascot's bow on or take it off" })
+    await startSettings($)
     await startUsage($)
     return next(e)
-  })
-
-  on('command.run', { command: 'bow' }, async $ => {
-    const hasBow = !(await read($, bow))
-    await update($, bow, () => hasBow)
-    await $.store.set('hasBow', hasBow)
-    return { text: hasBow ? 'Bow on.' : 'Bow off.' }
   })
 
   on('turn.start', async ($, e, next) => {
@@ -185,7 +177,6 @@ export const register: Register = on => {
 
     const now = await read($, mode)
     const helpers = await read($, crew)
-    const hasBow = await read($, bow)
     const look = await lookOf($)
     const { Box, Client } = $.ui.resolve(e)
 
@@ -193,7 +184,7 @@ export const register: Register = on => {
     return (
       <Box mono width={0} height={1}>
         <Box position="absolute" anchor="above" right={0} width={14} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now], helpers, hasBow, ...look }} width={14} height={3} />
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now], helpers, ...look }} width={14} height={3} />
         </Box>
       </Box>
     )

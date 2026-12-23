@@ -3,27 +3,20 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { Range, Tab, UsageData } from '../types'
 import type { ChartProps } from './chart'
-import { PICKER, WHEEL } from './color'
-import { CLAY, PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, hexOf, hourName, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
-import type { Colors } from './usage'
-import type { Pick, WheelProps } from './wheel'
+import type { Look } from './figure'
+import { FILL, GAP, pill } from './parts'
+import { colorsNow, dressNow, drawSettings } from './settings'
+import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, hourName, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
 
 const FRESH_MS = 60_000
 const COMMAND = 'buddy-usage'
-const TABS: readonly (readonly [Tab, string])[] = [['overview', 'Overview'], ['days', 'Days'], ['models', 'Models'], ['colors', 'Colors']]
+const TABS: readonly (readonly [Tab, string])[] = [['overview', 'Overview'], ['days', 'Days'], ['models', 'Models']]
 
-// See-through grays: they suit a light and a dark theme alike.
-const FILL = '#80808029'
-const PICKED = '#80808052'
-// A gap down counts in half lines: this is 8 px either way.
-const GAP = 0.8
-const PILL = 1.5
 // A letter of the small text in columns, a little more than most take.
 const SMALL = 0.75
 
 const usage = atom({ plugin: 'clawd-buddy', key: 'usage' } as const, { isLoading: false }, { shape: 'usage-1' })
-const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', paint: 'mascot' }, { shape: 'view-3' })
-const colors = atom({ plugin: 'clawd-buddy', key: 'colors' } as const, {}, { shape: 'colors-1' })
+const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', last: 'overview' }, { shape: 'view-4' })
 
 let isCounting = false
 let countedAt = 0
@@ -64,8 +57,6 @@ async function show($: EngineInterface): Promise<void> {
 export async function startUsage($: EngineInterface): Promise<void> {
   const isOpen = (await $.store.get('isUsageOpen')) === true
   await update($, view, was => ({ ...was, isOpen }))
-  const stored = await $.store.get('colors')
-  if (stored !== undefined) await update($, colors, () => stored as Colors)
   await $.command.register({ name: COMMAND, description: "Open or fold the mascot's usage panel", immediate: true })
   // Already there when the plugin is loaded into a running session.
   if ((await $.session.surfaces()).includes('desktop')) await show($)
@@ -75,25 +66,9 @@ export async function refreshUsage($: EngineInterface): Promise<void> {
   if (isShown && (await $.clock.now()) - countedAt >= FRESH_MS) await refresh($)
 }
 
-// How he is drawn: in the picked color, and sitting while the panel is open.
-export async function lookOf($: EngineInterface): Promise<{ color: string; isSitting: boolean }> {
-  return { color: (await read($, colors)).mascot ?? CLAY, isSitting: (await read($, view)).isOpen }
-}
-
-// While the wheel is dragged the color shows at once, and is kept at the end.
-async function paint($: EngineInterface, what: string, color: string, isDone: boolean): Promise<void> {
-  await update($, colors, was => ({ ...was, [what]: color }))
-  if (isDone) await $.store.set('colors', await read($, colors))
-}
-
-async function unpaint($: EngineInterface, what: string): Promise<void> {
-  await update($, colors, was => Object.fromEntries(Object.entries(was).filter(([key]) => key !== what)))
-  await $.store.set('colors', await read($, colors))
-}
-
-async function resetColors($: EngineInterface): Promise<void> {
-  await update($, colors, () => ({}))
-  await $.store.set('colors', {})
+// How he is drawn: dressed and colored as picked, and sitting while the panel is open.
+export async function lookOf($: EngineInterface): Promise<Look> {
+  return { ...(await dressNow($)), isSitting: (await read($, view)).isOpen }
 }
 
 export function registerUsage(on: On): void {
@@ -104,19 +79,14 @@ export function registerUsage(on: On): void {
     return next(e)
   })
 
-  on('ui.message', { element: 'wheel' }, async ($, e, next) => {
-    const { what, color, isDone } = e.data as Pick
-    if (hexOf(color) !== undefined) await paint($, what, color, isDone)
-    return next(e)
-  })
-
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
 
-    const { Box, Text, Button, Input, Svg, Client } = $.ui.resolve(e)
+    const table = $.ui.resolve(e)
+    const { Box, Text, Button, Svg, Client } = table
     const { data, isLoading, problem } = await read($, usage)
-    const { isOpen, tab, range, paint: painted } = await read($, view)
-    const picked = await read($, colors)
+    const { isOpen, tab, range } = await read($, view)
+    const picked = await colorsNow($)
     const columns = e.props.bodyColumns
 
     const brief = data && `Today ${short(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens)} · 7 days ${short(figures(data, '7').tokens)}`
@@ -137,13 +107,6 @@ export function registerUsage(on: On): void {
     const isTight = columns < 54
     const lines = isWide ? 10 : 11.5
 
-    const pill = (key: string, label: string, isPicked: boolean, onPress: () => Promise<unknown>) => (
-      <Button key={key} plain label={label} onPress={onPress}>
-        <Box height={PILL} alignItems="center" paddingX="sm" backgroundColor={isPicked ? PICKED : undefined}>
-          <Text color={isPicked ? 'text' : 'inactive'} weight={isPicked ? 'semibold' : 'regular'}>{label}</Text>
-        </Box>
-      </Button>
-    )
     const showTab = (to: Tab) => () => update($, view, was => ({ ...was, tab: to }))
     const showRange = (to: Range) => () => update($, view, was => ({ ...was, range: to }))
 
@@ -243,107 +206,27 @@ export function registerUsage(on: On): void {
       )
     }
 
-    // What to color on the one side, its color on the other.
-    const palette = () => {
-      const things = [
-        ['mascot', 'Mascot', picked.mascot ?? CLAY],
-        ['calendar', 'Calendar', picked.calendar ?? PALETTE[0][1]],
-        // The newest ones: more would not fit.
-        ...(data ? modelIds(data).slice(isWide ? -10 : -8).map(id => [id, modelName(id), colorOf(data, picked, id)] as const) : []),
-      ] as const
-      const [what, name, now] = things.find(([id]) => id === painted) ?? things[0]
-      const pairs = Array.from({ length: Math.ceil(things.length / 2) }, (_, i) => things.slice(i * 2, i * 2 + 2))
-
-      const list = (
-        <Box flexDirection="column" gap={0.2} width={isWide ? 30 : undefined}>
-          {pairs.map(pair => (
-            <Box gap={0.5}>
-              {pair.map(([id, label, color]) => (
-                <Box width="50%">
-                  <Button key={`paint-${id}`} plain label={`Color ${label}`} onPress={() => update($, view, was => ({ ...was, paint: id }))}>
-                    <Box height={1.3} alignItems="center" gap={isTight ? 0.6 : 1} paddingX={isTight ? 0.3 : 0.8} backgroundColor={id === what ? PICKED : undefined}>
-                      <Box width={isTight ? 1.2 : 1.7} height={isTight ? 0.5 : 0.7} flexShrink={0} backgroundColor={color} />
-                      <Text color={id === what ? 'text' : 'inactive'} weight={id === what ? 'semibold' : 'regular'} wrap="truncate-end">{label}</Text>
-                    </Box>
-                  </Button>
-                </Box>
-              ))}
-            </Box>
-          ))}
-        </Box>
-      )
-      const swatches = (
-        <Box flexWrap="wrap" columnGap={0.5} rowGap={0.4}>
-          {[['Clay', CLAY] as const, ...PALETTE].map(([label, color]) => (
-            <Button key={`swatch-${color}`} plain label={`${name}: ${label}`} onPress={() => paint($, what, color, true)}>
-              <Box width={2.2} height={0.92} justifyContent="center" alignItems="center" backgroundColor={color}>
-                <Text size="footnote" weight="bold" color="#FFFFFF">{now === color ? '✓' : ' '}</Text>
-              </Box>
-            </Button>
-          ))}
-        </Box>
-      )
-      const typed = (
-        <Box gap={GAP} alignItems="center">
-          <Box width={13}>
-            <Input
-              key="hex" placeholder={now} submitLabel="set"
-              onSubmit={async (text: string) => {
-                const color = hexOf(text)
-                if (color === undefined) $.ui.toast('Type a color like #338CED.')
-                else await paint($, what, color, true)
-              }}
-            />
-          </Box>
-          <Button key="color-default" dimColor onPress={() => unpaint($, what)}>Default</Button>
-        </Box>
-      )
-
-      return (
-        <Box gap={isTight ? 1.4 : 2.5}>
-          <Box width={PICKER.columns} height={PICKER.rows} flexShrink={0}>
-            <Box width={PICKER.columns} height={PICKER.wheelRows} alignItems="center" justifyContent="center">
-              <Svg source={WHEEL} alt="Color wheel" />
-            </Box>
-            <Box position="absolute" top={0} left={0} width={PICKER.columns} height={PICKER.rows}>
-              <Client key="wheel" module="./wheel.tsx" props={{ what, color: now } satisfies WheelProps} width={PICKER.columns} height={PICKER.rows} />
-            </Box>
-          </Box>
-          {isWide ? list : null}
-          <Box flexDirection="column" flexGrow={1} minWidth={0} gap={isWide ? 1.2 : GAP}>
-            {isWide ? (
-              <Box gap={1.2} alignItems="center">
-                <Box width={4} height={1.7} backgroundColor={now} />
-                <Box flexDirection="column">
-                  <Text color="text" weight="semibold">{name}</Text>
-                  <Text size="footnote" color="inactive">{now}</Text>
-                </Box>
-              </Box>
-            ) : list}
-            {swatches}
-            {typed}
-          </Box>
-        </Box>
-      )
-    }
-
-    const body = tab === 'colors' ? palette()
+    const settings = tab === 'settings' ? await drawSettings($, table, data, { columns, isWide, isTight }) : undefined
+    const body = settings ? settings.body
       : data === undefined ? <Text color="inactive">{problem ?? 'Counting…'}</Text>
       : tab === 'days' ? days(data) : tab === 'models' ? models(data) : overview(data)
-    const foot = tab === 'colors' ? 'Drag on the wheel or pick a swatch. The bar below the wheel sets the brightness.'
-      : problem ?? (data ? `As of ${data.time} · This computer only · Tokens include cache and subagents` : ' ')
+    const foot = settings?.foot ?? problem ?? (data ? `As of ${data.time} · This computer only · Tokens include cache and subagents` : ' ')
+    const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' ? was.last : was.tab }))
 
     return (
       <Box flexDirection="column" gap={GAP}>
         <Box justifyContent="space-between" alignItems="center" gap="sm">
           {bar}
-          <Button key="refresh" dimColor onPress={() => refresh($)}>{isLoading ? 'Counting…' : 'Refresh'}</Button>
+          <Box gap={0.5} alignItems="center">
+            <Button key="refresh" dimColor onPress={() => refresh($)}>{isLoading ? 'Counting…' : 'Refresh'}</Button>
+            {pill(table, 'settings', settings ? 'Close settings' : 'Settings', settings !== undefined, toggleSettings, '⚙\uFE0E')}
+          </Box>
         </Box>
         <Box flexDirection={isTight ? 'column' : 'row'} justifyContent="space-between" gap={GAP / 2}>
-          <Box gap={0.5}>{TABS.map(([key, label]) => pill(`tab-${key}`, label, tab === key, showTab(key)))}</Box>
+          <Box gap={0.5}>{TABS.map(([key, label]) => pill(table, `tab-${key}`, label, tab === key, showTab(key)))}</Box>
           <Box gap={0.5}>
-            {tab === 'colors' ? pill('colors-reset', 'Reset all', false, () => resetColors($))
-              : RANGES.map(([key, label]) => pill(`range-${key}`, label, range === key, showRange(key)))}
+            {settings ? settings.tabs
+              : RANGES.map(([key, label]) => pill(table, `range-${key}`, label, range === key, showRange(key)))}
           </Box>
         </Box>
         <Box flexDirection="column" height={lines} overflow="hidden">{body}</Box>

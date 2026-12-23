@@ -1,0 +1,141 @@
+import type { Mode, Slot } from '../types'
+import { HATS, OUTFITS, SHOES, shade } from './wardrobe'
+import type { Rect } from './wardrobe'
+
+// Measured off the app's own mascot, two pixels here to one of its: a body 8 by
+// 6, square eyes one in from the corners, arms 2 by 2, legs 1 by 2. He stands
+// in a grid 48 by 28, his body 12 from the left and from the top.
+
+export const DARK = '#141413'
+const PINK = '#E0647E'
+const FLOOR = 28
+const BODY = 12
+
+export type Worn = { id: string; color: string }
+export type Look = {
+  hasBow: boolean
+  color: string
+  isSitting: boolean
+  wear: Partial<Record<Slot, Worn>> & { extras: string[] }
+}
+
+export const shift = (rects: readonly Rect[], dx: number, dy: number) =>
+  rects.map(([x, y, w, h, c]): Rect => [x + dx, y + dy, w, h, c])
+
+export const beat = (t: number) => (t % 4 < 2 ? 0 : 1)
+export const hop = (t: number) => [0, 1, 2, 1][t % 4] ?? 0
+
+const bowAt = (x: number, y: number): Rect[] => [
+  [x, y, 2, 4, PINK], [x + 2, y + 1, 1, 2, PINK],
+  [x + 5, y + 1, 1, 2, PINK], [x + 6, y, 2, 4, PINK],
+  [x + 3, y + 1, 2, 2, '#B83F60'],
+]
+
+// How far aside he holds the envelope: under a hat, clear of it.
+export const asideOf = ({ wear }: Look) => (HATS.some(({ id }) => id === wear.hat?.id) ? 9 : 0)
+
+// Sitting, he is this much lower, and only his feet show, in front of him.
+const SEAT = 4
+
+export const body = (mode: Mode, t: number, look: Look): Rect[] => {
+  const { hasBow, color, isSitting, wear } = look
+  const b = beat(t)
+  const isTapping = mode === 'edit' || mode === 'juggle'
+  // How far the body sinks onto its legs, and the whole of him sideways.
+  const sunk = mode === 'sleep' ? 2 + (t % 24 < 12 ? 0 : 1) : mode === 'poke' ? 2 * b : mode === 'idle' && t % 24 < 12 ? 1 : 0
+  const sink = isSitting ? SEAT - (sunk > 0 ? 0 : 1) : sunk
+  const jump = mode === 'done' ? hop(t) - 1 : 0
+  const y = 12 + sink - Math.max(0, jump)
+  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0 : 0
+  const step = mode === 'run' || mode === 'ponder' ? b : 0
+  // Idle, he glances left, then right, then gives a little wave.
+  const spell = mode === 'idle' ? t % 110 : 0
+  const glance = spell > 30 && spell < 42 ? -1 : spell > 50 && spell < 62 ? 1 : mode === 'read' ? 1 : 0
+  const isWaving = mode === 'hello' || spell > 85
+  const left = y + 5 - (isTapping ? 2 * b : 0)
+  const right = y + 5 - (isTapping ? 2 - 2 * b : isWaving ? 4 + 2 * b : 0)
+  const isHolding = mode === 'done' || mode === 'wait'
+
+  const eye = (x: number): Rect[] =>
+    mode === 'sleep' || (mode === 'idle' && t % 40 === 0) ? [[x, y + 3, 2, 1, DARK]]
+    : mode === 'error' ? [[x, y + 2, 1, 1, DARK], [x + 1, y + 3, 1, 1, DARK]]
+    : mode === 'poke' ? [[x, y + 2, 2, 3, DARK]]
+    : [[x, y + 2, 2, 2, DARK]]
+
+  const hat = HATS.find(({ id }) => id === wear.hat?.id)
+  const outfit = OUTFITS.find(({ id }) => id === wear.outfit?.id)
+  const shoe = SHOES.find(({ id }) => id === wear.shoes?.id)
+  const dye = (slot: Slot) => wear[slot]?.color ?? color
+  // On him, and never through the box he stands or sits on.
+  const on = (rects: readonly Rect[]) =>
+    shift(rects, BODY, y).map(([x, top, w, h, c]): Rect => [x, top, w, Math.min(h, FLOOR - top), c]).filter(([, , , h]) => h > 0)
+
+  // The arm that holds it, beside him rather than before him then.
+  const held = asideOf(look) > 0 ? 28 : 24
+  // A sleeve leaves the hand free.
+  const hand = 4 - (outfit?.sleeve ?? 0)
+  const cloth = outfit?.sleeveColor ?? dye('outfit')
+  const reach: Rect[] = outfit === undefined || outfit.sleeve === 0 ? [] : [
+    [8 + hand, left, 6 - hand, 4, cloth],
+    isHolding ? [held, 8 + hand, 4, 8 + sink - hand, cloth] : [26, right, 6 - hand, 4, cloth],
+  ]
+  const arms: Rect[] = [
+    [8, left, 6, 4, color],
+    // The arm under the envelope goes straight up, as the app's own does.
+    isHolding ? [held, 8, 4, 8 + sink, color] : [26, right, 6, 4, color],
+    ...reach,
+  ]
+  const legs = isSitting ? [] : [12, 16, 22, 26].flatMap((x, i): Rect[] => {
+    const foot = FLOOR - (i % 2 ? step : 0) - Math.max(0, jump)
+    return [[x, y + 10, 2, foot - (y + 10), color], ...(shoe ? shift(shoe.draw(dye('shoes')), x, foot) : [])]
+  })
+  // He kicks his feet in turn, and lets them rest asleep.
+  const feet = !isSitting ? [] : [13, 23].flatMap((x, i): Rect[] => {
+    const top = 25 - Math.max(0, jump) - (mode !== 'sleep' && Math.floor(t / 6) % 2 === i ? 1 : 0)
+    if (shoe === undefined) return [[x, top, 4, 3, shade(color)]]
+    return [[x, top, 4, 3, dye('shoes')], [x, top + 2, 4, 1, shoe.sole], ...(shoe.dot ? [[x + 1, top, 2, 1, shoe.dot] as const] : [])]
+  })
+
+  const has = (extra: string) => wear.extras.includes(extra)
+  const frame = '#4B5068'
+  // Blue: black ones would look like a hole in him on a dark chat.
+  const tint = '#3F56A6'
+
+  // Limbs run under the body so no seam shows where they meet.
+  return shift([
+    ...(outfit?.behind ? on(outfit.behind(dye('outfit'))) : []),
+    ...arms,
+    ...legs,
+    [12, y, 16, 12, color],
+    ...(outfit ? on(outfit.draw(dye('outfit'))) : []),
+    ...feet,
+    ...(has('mustache') ? on([[5, 5, 6, 1, '#5A4030'], [4, 6, 3, 1, '#5A4030'], [9, 6, 3, 1, '#5A4030']]) : []),
+    ...(has('glasses') ? on([[0, 1, 6, 5, frame], [10, 1, 6, 5, frame], [6, 2, 4, 1, frame], [1, 2, 4, 3, '#DCEBF2'], [11, 2, 4, 3, '#DCEBF2']]) : []),
+    ...eye(14 + glance),
+    ...eye(24 + glance),
+    ...(has('shades') ? on([[0, 1, 16, 1, tint], [0, 2, 6, 3, tint], [10, 2, 6, 3, tint], [1, 2, 2, 1, '#B9C8F5'], [3, 3, 1, 1, '#B9C8F5'], [11, 2, 2, 1, '#B9C8F5'], [13, 3, 1, 1, '#B9C8F5']]) : []),
+    ...(hat ? on(hat.draw(dye('hat'))) : []),
+    // Under a hat the bow has no room on his head: he wears it as a tie.
+    ...(hasBow ? bowAt(hat ? 16 : 10, hat ? y + 7 : y - 3) : []),
+  ], dx, 0)
+}
+
+// A part of the grid as a picture this many CSS pixels wide.
+export const pictureOf = (rects: readonly Rect[], [x, y, w, h]: readonly [number, number, number, number], width: number): { source: string; width: number; height: number } => {
+  const height = Math.round((width * h) / w)
+  // Neighbors of one color share a path, and what lies outside is left out: many
+  // pictures have to fit into one drawing.
+  const parts: { color: string; d: string }[] = []
+  for (const [left, top, wide, tall, color] of rects) {
+    if (left >= x + w || left + wide <= x || top >= y + h || top + tall <= y) continue
+    const d = `M${left} ${top}h${wide}v${tall}h${-wide}z`
+    const last = parts.at(-1)
+    if (last?.color === color) last.d += d
+    else parts.push({ color, d })
+  }
+  return {
+    source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" shape-rendering="crispEdges">${parts.map(({ color, d }) => `<path fill="${color}" d="${d}"/>`).join('')}</svg>`,
+    width,
+    height,
+  }
+}

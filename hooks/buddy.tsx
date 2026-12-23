@@ -1,16 +1,16 @@
 import type { ClientModule } from 'claude-code'
 
 import type { Mode } from '../types'
+import { DARK, asideOf, beat, body, hop, shift } from './figure'
+import type { Look } from './figure'
+import type { Rect } from './wardrobe'
 
-// Measured off the app's own mascot, two pixels here to one of its: a body 8 by
-// 6, square eyes one in from the corners, arms 2 by 2, legs 1 by 2.
 // A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square.
 const COLUMNS = 14
 const ROWS = 3
 const PX = COLUMNS / 48
 const PY = ROWS / 28
 
-const DARK = '#141413'
 const PAPER = '#F5F4EE'
 const GRAY = '#A8A69C'
 const GOLD = '#E5B94E'
@@ -20,19 +20,7 @@ const PINK = '#E0647E'
 const BLUE = '#6A9BCC'
 const BROWN = '#9C7A54'
 
-// The color, two fifths of the way to black: his feet in front of him.
-const shade = (color: string) =>
-  `#${[1, 3, 5].map(i => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, '0')).join('')}`
-
-type Rect = readonly [x: number, y: number, w: number, h: number, color: string]
-
-const shift = (rects: readonly Rect[], dx: number, dy: number) =>
-  rects.map(([x, y, w, h, c]): Rect => [x + dx, y + dy, w, h, c])
-
 const ORBIT = [[9, 11], [12, 6], [17, 3], [21, 3], [26, 6], [29, 11]] as const
-
-const beat = (t: number) => (t % 4 < 2 ? 0 : 1)
-const hop = (t: number) => [0, 1, 2, 1][t % 4] ?? 0
 
 const envelope: Rect[] = [
   [19, 0, 14, 9, GRAY], [20, 1, 12, 7, PAPER],
@@ -43,12 +31,6 @@ const envelope: Rect[] = [
 
 // A helper for each subagent at work: a half-size mascot running on the spot.
 const SLOTS = [[0, BLUE], [32, GREEN], [40, GOLD]] as const
-
-const bowAt = (x: number, y: number): Rect[] => [
-  [x, y, 2, 4, PINK], [x + 2, y + 1, 1, 2, PINK],
-  [x + 5, y + 1, 1, 2, PINK], [x + 6, y, 2, 4, PINK],
-  [x + 3, y + 1, 2, 2, '#B83F60'],
-]
 
 const helper = (slot: number, t: number): Rect[] => {
   const [x, color] = SLOTS[slot] ?? SLOTS[0]
@@ -65,7 +47,7 @@ const helper = (slot: number, t: number): Rect[] => {
 const helpers = (mode: Mode, count: number, t: number): Rect[] =>
   Array.from({ length: Math.min(count, mode === 'juggle' ? 3 : 1) }, (_, i) => helper(i, t)).flat()
 
-const props = (mode: Mode, t: number): Rect[] => {
+const props = (mode: Mode, t: number, aside: number): Rect[] => {
   const sway = [0, 1, 2, 3, 3, 2, 1, 0][t % 8] ?? 0
 
   switch (mode) {
@@ -153,11 +135,11 @@ const props = (mode: Mode, t: number): Rect[] => {
         return [x, y, 2, 2, c]
       })
     case 'wait':
-      return shift(envelope, 0, beat(t))
+      return shift(envelope, aside, beat(t))
     case 'done':
       return [
-        ...shift(envelope, 0, 2 - hop(t)),
-        ...[[6, 8], [40, 6], [37, 16]].flatMap(([x = 0, y = 0], i): Rect[] =>
+        ...shift(envelope, aside, 2 - hop(t)),
+        ...[[6, 8], [aside ? 45 : 40, 6], [37, 16]].flatMap(([x = 0, y = 0], i): Rect[] =>
           (t + i * 3) % 8 < 5 ? [[x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]] : []),
       ]
     case 'error':
@@ -171,49 +153,6 @@ const props = (mode: Mode, t: number): Rect[] => {
   }
 }
 
-// Sitting, he is this much lower, and only his feet show, in front of him.
-const SEAT = 4
-
-const body = (mode: Mode, t: number, { hasBow, color, isSitting }: Look): Rect[] => {
-  const b = beat(t)
-  const isTapping = mode === 'edit' || mode === 'juggle'
-  // How far the body sinks onto its legs, and the whole of him sideways.
-  const sunk = mode === 'sleep' ? 2 + (t % 24 < 12 ? 0 : 1) : mode === 'poke' ? 2 * b : mode === 'idle' && t % 24 < 12 ? 1 : 0
-  const sink = isSitting ? SEAT - (sunk > 0 ? 0 : 1) : sunk
-  const jump = mode === 'done' ? hop(t) - 1 : 0
-  const y = 12 + sink - Math.max(0, jump)
-  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0 : 0
-  const step = mode === 'run' || mode === 'ponder' ? b : 0
-  // Idle, he glances left, then right, then gives a little wave.
-  const spell = mode === 'idle' ? t % 110 : 0
-  const glance = spell > 30 && spell < 42 ? -1 : spell > 50 && spell < 62 ? 1 : mode === 'read' ? 1 : 0
-  const isWaving = mode === 'hello' || spell > 85
-  const left = y + 5 - (isTapping ? 2 * b : 0)
-  const right = y + 5 - (isTapping ? 2 - 2 * b : isWaving ? 4 + 2 * b : 0)
-  const isHolding = mode === 'done' || mode === 'wait'
-
-  const eye = (x: number): Rect[] =>
-    mode === 'sleep' || (mode === 'idle' && t % 40 === 0) ? [[x, y + 3, 2, 1, DARK]]
-    : mode === 'error' ? [[x, y + 2, 1, 1, DARK], [x + 1, y + 3, 1, 1, DARK]]
-    : mode === 'poke' ? [[x, y + 2, 2, 3, DARK]]
-    : [[x, y + 2, 2, 2, DARK]]
-
-  // Limbs run under the body so no seam shows where they meet.
-  return shift([
-    [8, left, 6, 4, color],
-    // The arm under the envelope goes straight up, as the app's own does.
-    isHolding ? [24, 8, 4, 8 + sink, color] : [26, right, 6, 4, color],
-    ...(isSitting ? [] : [12, 16, 22, 26].map((x, i): Rect => [x, y + 10, 2, 28 - (y + 10) - (i % 2 ? step : 0) - Math.max(0, jump), color])),
-    [12, y, 16, 12, color],
-    // He kicks his feet in turn, and lets them rest asleep.
-    ...(isSitting ? [13, 23].map((x, i): Rect => [x, 25 - Math.max(0, jump) - (mode !== 'sleep' && Math.floor(t / 6) % 2 === i ? 1 : 0), 4, 3, shade(color)]) : []),
-    ...eye(14 + glance),
-    ...eye(24 + glance),
-    ...(hasBow ? bowAt(10, y - 3) : []),
-  ], dx, 0)
-}
-
-type Look = { hasBow: boolean; color: string; isSitting: boolean }
 type State = { t: number; isHovered: boolean }
 
 const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number } & Look, State> = ({ mode, words, helpers: count, ...look }, surface) => {
@@ -239,7 +178,7 @@ const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number } & Look,
 
   return (
     <Box width={COLUMNS} height={ROWS}>
-      {[...body(mode, state.t, look), ...props(mode, state.t), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
+      {[...body(mode, state.t, look), ...props(mode, state.t, asideOf(look)), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (

@@ -90,6 +90,17 @@ usage panel.
 Type `/bow` in the chat box to put it on, and again to take it off. He remembers
 your choice.
 
+## Dress him
+
+Unfold the panel described below and click the gear at its top right.
+
+- **Mascot:** eight hats, eight outfits, eight pairs of shoes, and a bow, glasses, shades
+  or a mustache. Click a thing to put it on, and again to take it off.
+- **Colors:** choose him, a thing he wears, the calendar or a model, then drag on the
+  color wheel, pick a swatch or type a color like `#338CED`.
+
+He keeps his clothes on in every pose, and in new sessions too.
+
 ## See your usage
 
 A line above the chat box tells today's tokens and those of the last 7 days. Click it,
@@ -100,8 +111,6 @@ you left it, in new sessions too.
   and a calendar of the last weeks.
 - **Days:** tokens by day, stacked by model. Point at a day to read it.
 - **Models:** each model's share, with input, output and cache.
-- **Colors:** choose him, the calendar or a model, then drag on the color wheel, pick a
-  swatch or type a color like `#338CED`.
 
 It counts the session logs Claude Code keeps on this computer, with Node.js, which must
 be installed. Only times, models and token counts are read, and nothing leaves the
