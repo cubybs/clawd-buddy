@@ -1,0 +1,5 @@
+{
+  "name": "clawd-buddy-local",
+  "owner": { "name": "Local" },
+  "plugins": [{ "name": "clawd-buddy", "source": "./", "description": "A pixel mascot above the chat box that acts out what Claude is doing" }]
+}
