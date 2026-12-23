@@ -9,6 +9,8 @@ const CELL = {
 
 test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   const clock = mock.clock(on)
+  mock.store(on)
+  on('command.register', () => ({ value: { command: 'bow' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.state', (_, e) => ({ status: e.status }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
@@ -29,6 +31,17 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
     expect((await ui.findAll({ type: 'Text', in: 'buddy' })).at(-1)?.text).toBe(words)
 
   await says('Hello!')
+
+  const hasBow = async () =>
+    ((await ui.find({ type: 'Client' }))?.props as { props: { hasBow: boolean } }).props.hasBow
+  expect(await hasBow()).toBe(false)
+  await $.command.run({ command: 'bow', args: '' } as never)
+  expect(await hasBow()).toBe(true)
+  // Put on, it stays on in the next session.
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect(await hasBow()).toBe(true)
+  await $.command.run({ command: 'bow', args: '' } as never)
+  expect(await hasBow()).toBe(false)
   await clock.advance(3_000)
   await says('Ready')
   await $.turn.start({ text: 'hi', turnId: 't' })

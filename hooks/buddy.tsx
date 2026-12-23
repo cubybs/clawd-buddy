@@ -41,6 +41,12 @@ const envelope: Rect[] = [
 // A helper for each subagent at work: a half-size mascot running on the spot.
 const SLOTS = [[0, BLUE], [32, GREEN], [40, GOLD]] as const
 
+const bowAt = (x: number, y: number): Rect[] => [
+  [x, y, 2, 4, PINK], [x + 2, y + 1, 1, 2, PINK],
+  [x + 5, y + 1, 1, 2, PINK], [x + 6, y, 2, 4, PINK],
+  [x + 3, y + 1, 2, 2, '#B83F60'],
+]
+
 const helper = (slot: number, t: number): Rect[] => {
   const [x, color] = SLOTS[slot] ?? SLOTS[0]
   const b = beat(t + slot)
@@ -162,7 +168,7 @@ const props = (mode: Mode, t: number): Rect[] => {
   }
 }
 
-const body = (mode: Mode, t: number): Rect[] => {
+const body = (mode: Mode, t: number, hasBow: boolean): Rect[] => {
   const b = beat(t)
   const isTapping = mode === 'edit' || mode === 'juggle'
   // How far the body sinks onto its legs, and the whole of him sideways.
@@ -194,12 +200,13 @@ const body = (mode: Mode, t: number): Rect[] => {
     [12, y, 16, 12, SKIN],
     ...eye(14 + glance),
     ...eye(24 + glance),
+    ...(hasBow ? bowAt(10, y - 3) : []),
   ], dx, 0)
 }
 
 type State = { t: number; isHovered: boolean }
 
-const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number }, State> = ({ mode, words, helpers: count }, surface) => {
+const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number; hasBow: boolean }, State> = ({ mode, words, helpers: count, hasBow }, surface) => {
   const { Box, Text } = surface.elements
   const state = surface.state ?? { t: 1, isHovered: false }
 
@@ -222,7 +229,7 @@ const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number }, State>
 
   return (
     <Box width={COLUMNS} height={ROWS}>
-      {[...body(mode, state.t), ...props(mode, state.t), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
+      {[...body(mode, state.t, hasBow), ...props(mode, state.t), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (

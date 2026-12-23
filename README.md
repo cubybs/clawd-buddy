@@ -82,6 +82,13 @@ Each running subagent gets a little helper beside him, up to three.
 
 Point at him to read what he's doing. Click him to poke him.
 
+## Give him a bow
+
+<img src="assets/bow.gif" width="168" alt="The mascot waving with a pink bow on his head">
+
+Type `/bow` in the chat box to put it on, and again to take it off. He remembers
+your choice.
+
 ## Good to know
 
 - He shows in the Claude desktop app's Code tab, not in a plain terminal.

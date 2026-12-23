@@ -5,6 +5,6 @@ export type Mode =
 
 declare module 'claude-code' {
   interface PluginState {
-    'clawd-buddy': { mode: Mode; crew: number }
+    'clawd-buddy': { mode: Mode; crew: number; hasBow: boolean }
   }
 }
