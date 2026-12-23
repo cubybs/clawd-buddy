@@ -56,6 +56,8 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   // The kit runs no settings events after a call: raised here as a session does.
   const call = { tool_name: 'Bash', tool_input: {}, tool_use_id: 'x' }
   await $.classic.PostToolUse({ ...call, tool_response: {} })
+  await says('Browsing')
+  await clock.advance(1_100)
   await says('Thinking')
   await $.classic.PostToolUseFailure({ ...call, error: 'boom' })
   await says('Oops')

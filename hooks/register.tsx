@@ -68,9 +68,9 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
     })
 
   if (next === 'idle') then(60_000, () => 'sleep')
-  // Still busy once the turn is over: background agents are at work.
   if (next === 'hello') then(2_500, () => 'idle')
   if (next === 'think') then(12_000, () => 'ponder')
+  // Still busy once the turn is over: background agents are at work.
   if (next === 'done') then(4_000, () => (isBusy ? 'juggle' : 'idle'))
   if (next === 'error') then(2_500, () => (isBusy ? 'think' : 'idle'))
   if (next === 'poke') then(900, () => (before === 'sleep' ? 'idle' : before))
@@ -101,7 +101,13 @@ export const register: Register = on => {
   })
 
   on('classic.PostToolUse', async ($, e, next) => {
-    if (e.agent_id === undefined) await go($, 'think')
+    // A quick tool's icon stays a second, or nobody would see it.
+    const shown = turn
+    if (e.agent_id === undefined) {
+      $.clock.after(1_000, () => {
+        if (shown === turn) void go($, 'think')
+      })
+    }
     return next(e)
   })
 
