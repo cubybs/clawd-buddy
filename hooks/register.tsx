@@ -2,36 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Mode } from '../types'
-import { registerSettings, startSettings } from './settings'
+import { languageNow, registerSettings, startSettings } from './settings'
 import { lookOf, refreshUsage, registerUsage, startUsage, toggleUsage } from './usage-panel'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
-
-const WORDS: Record<Mode, string> = {
-  idle: 'Ready',
-  sleep: 'Napping',
-  think: 'Thinking',
-  edit: 'Editing',
-  run: 'Running',
-  read: 'Reading',
-  search: 'Searching',
-  web: 'On the web',
-  browse: 'Browsing',
-  test: 'Testing',
-  install: 'Installing',
-  git: 'Using git',
-  plan: 'Planning',
-  tool: 'Using a tool',
-  hello: 'Hello!',
-  ponder: 'Thinking hard',
-  juggle: 'Subagents',
-  wait: 'Your turn',
-  done: 'Done!',
-  error: 'Oops',
-  poke: 'Hey!',
-  sweep: 'Tidying up',
-}
 
 const modeOfCommand = (command: string): Mode => {
   if (/\b(npm|pnpm|yarn|bun|pip3?|uv|cargo|winget|brew|apt|apt-get|plugin)\s+(i|install|add)\b/.test(command)) return 'install'
@@ -178,13 +153,14 @@ export const register: Register = on => {
     const now = await read($, mode)
     const helpers = await read($, crew)
     const look = await lookOf($)
+    const { hello, words } = await languageNow($)
     const { Box, Client } = $.ui.resolve(e)
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
         <Box position="absolute" anchor="above" right={0} width={14} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: WORDS[now], helpers, ...look }} width={14} height={3} />
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: words.modes[now], hello, helpers, ...look }} width={14} height={3} />
         </Box>
       </Box>
     )

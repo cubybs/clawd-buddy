@@ -3,6 +3,7 @@ import type { ClientModule } from 'claude-code'
 import type { Mode } from '../types'
 import { DARK, asideOf, beat, body, hop, shift } from './figure'
 import type { Look } from './figure'
+import { bubble } from './flags'
 import type { Rect } from './wardrobe'
 
 // A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square.
@@ -47,7 +48,7 @@ const helper = (slot: number, t: number): Rect[] => {
 const helpers = (mode: Mode, count: number, t: number): Rect[] =>
   Array.from({ length: Math.min(count, mode === 'juggle' ? 3 : 1) }, (_, i) => helper(i, t)).flat()
 
-const props = (mode: Mode, t: number, aside: number): Rect[] => {
+const props = (mode: Mode, t: number, aside: number, hello: string): Rect[] => {
   const sway = [0, 1, 2, 3, 3, 2, 1, 0][t % 8] ?? 0
 
   switch (mode) {
@@ -122,11 +123,7 @@ const props = (mode: Mode, t: number, aside: number): Rect[] => {
         [36, 12, 8, 8, GRAY], [39, 15, 2, 2, DARK],
       ]
     case 'hello':
-      return [
-        [34, 0, 13, 9, PAPER], [33, 9, 2, 1, PAPER],
-        [36, 2, 1, 5, DARK], [37, 4, 1, 1, DARK], [38, 2, 1, 5, DARK],
-        [40, 2, 1, 5, DARK], [43, 2, 1, 3, RED], [43, 6, 1, 1, RED],
-      ]
+      return bubble(hello, PAPER, DARK)
     case 'search':
       return shift([[34, 10, 7, 7, GRAY], [35, 11, 5, 5, '#BFD9E8'], [41, 17, 2, 2, GRAY], [43, 19, 2, 2, GRAY]], sway, 0)
     case 'juggle':
@@ -155,7 +152,7 @@ const props = (mode: Mode, t: number, aside: number): Rect[] => {
 
 type State = { t: number; isHovered: boolean }
 
-const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number } & Look, State> = ({ mode, words, helpers: count, ...look }, surface) => {
+const Buddy: ClientModule<{ mode: Mode; words: string; hello: string; helpers: number } & Look, State> = ({ mode, words, hello, helpers: count, ...look }, surface) => {
   const { Box, Text } = surface.elements
   const state = surface.state ?? { t: 1, isHovered: false }
 
@@ -178,7 +175,7 @@ const Buddy: ClientModule<{ mode: Mode; words: string; helpers: number } & Look,
 
   return (
     <Box width={COLUMNS} height={ROWS}>
-      {[...body(mode, state.t, look), ...props(mode, state.t, asideOf(look)), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
+      {[...body(mode, state.t, look), ...props(mode, state.t, asideOf(look), hello), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (

@@ -11,7 +11,7 @@ export type ChartProps = {
   rows: number
 }
 
-// In cells: the scale's column, the room above and below the plot, and a date's.
+// In cells: the scale's narrowest column, the room above and below the plot, and a date's.
 const SCALE = 6
 const TOP = 0.6
 const FOOT = 1.4
@@ -31,15 +31,16 @@ type State = { at: number | undefined }
 const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks, rows }, surface) => {
   const { Box, Text } = surface.elements
   const plot = rows - TOP - FOOT
-  const room = Math.max(1, surface.columns - SCALE)
+  const scale = Math.max(SCALE, Math.max(0, ...ticks.map(tick => tick.text.length)) * 0.9 + 1.2)
+  const room = Math.max(1, surface.columns - scale)
   const pitch = room / Math.max(1, bars.length)
   const wide = Math.min(WIDEST, Math.max(pitch * 0.6, pitch - GAP_X))
   const top = ticks.at(-1)?.at || 1
-  const center = (i: number) => SCALE + (i + 0.5) * pitch
+  const center = (i: number) => scale + (i + 0.5) * pitch
 
   // Set at every call, so that it measures by the bars now drawn.
   surface.onPointer(e => {
-    const x = (e.fine?.x ?? e.x + 0.5) - SCALE
+    const x = (e.fine?.x ?? e.x + 0.5) - scale
     const i = Math.floor(x / pitch)
     const at = e.type === 'leave' || x < 0 || i >= bars.length ? undefined : i
     if (at !== surface.state?.at) surface.setState({ at })
@@ -53,7 +54,7 @@ const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks, rows }, s
   // Dates from the last day back, each where the one after leaves it room.
   const dates: { name: string; left: number }[] = []
   for (let i = bars.length - 1; i >= 0; i--) {
-    const left = Math.min(surface.columns - DATE, Math.max(SCALE - 2, center(i) - DATE / 2))
+    const left = Math.min(surface.columns - DATE, Math.max(scale - 2, center(i) - DATE / 2))
     const after = dates.at(-1)
     if (after === undefined || left + DATE <= after.left) dates.push({ name: bars[i]?.name ?? '', left })
   }
@@ -73,14 +74,14 @@ const Chart: ClientModule<ChartProps, State> = ({ bars, series, ticks, rows }, s
       {ticks.map(tick => {
         const y = TOP + plot * (1 - tick.at / top)
         return [
-          <Box position="absolute" left={SCALE} right={0} top={y} height={0.05} backgroundColor={LINE} />,
-          <Box position="absolute" left={0} top={y - 0.5} width={SCALE - 1} justifyContent="flex-end">
+          <Box position="absolute" left={scale} right={0} top={y} height={0.05} backgroundColor={LINE} />,
+          <Box position="absolute" left={0} top={y - 0.5} width={scale - 1} justifyContent="flex-end">
             <Text size="caption" color="inactive">{tick.text}</Text>
           </Box>,
         ]
       })}
       {at !== undefined && pointed !== undefined && (
-        <Box position="absolute" left={SCALE + at * pitch} top={TOP} width={pitch} height={plot} backgroundColor={LINE} />
+        <Box position="absolute" left={scale + at * pitch} top={TOP} width={pitch} height={plot} backgroundColor={LINE} />
       )}
       {bars.map(column)}
       {dates.map(date => (

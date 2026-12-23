@@ -101,6 +101,18 @@ Unfold the panel described below and click the gear at its top right.
 
 He keeps his clothes on in every pose, and in new sessions too.
 
+## Teach him a language
+
+On the third page behind the gear, **Language**, pick English, Deutsch, Español, Français,
+Italiano, Português, Türkçe or Polski. The panel, its numbers and dates, and his greeting
+change, and he waves the flag. He holds it whenever his hands are free. Pick another flag
+for the same language below, or none.
+
+Claude's own answers stay in the language you write in.
+
+To add a language, put its words in `hooks/translations.ts`, a line in `LANGUAGES` in
+`hooks/words.ts`, and its flags in `hooks/flags.ts`.
+
 ## See your usage
 
 A line above the chat box tells today's tokens and those of the last 7 days. Click it,

@@ -5,6 +5,10 @@ export type Mode =
 
 export type Tab = 'overview' | 'days' | 'models' | 'settings'
 export type Range = 'all' | '30' | '7'
+export type Page = 'mascot' | 'colors' | 'language'
+
+// A language of hooks/words.ts, and the flag of hooks/flags.ts he holds; empty is none.
+export type Tongue = { language: string; flag: string }
 
 // What he has on, by the ids of hooks/wardrobe.ts; empty is nothing.
 export type Slot = 'hat' | 'outfit' | 'shoes'
@@ -31,8 +35,9 @@ declare module 'claude-code' {
       // `last` is the tab the gear leads back to.
       view: Shaped<{ isOpen: boolean; tab: Tab; range: Range; last: Tab }>
       // `paint` is what the wheel colors, as `colors` names it.
-      settings: Shaped<{ page: 'mascot' | 'colors'; paint: string }>
+      settings: Shaped<{ page: Page; paint: string }>
       wear: Shaped<Wearing>
+      tongue: Shaped<Tongue>
       // By what is painted: `mascot`, `calendar`, a model's id or a piece's, as `hat:top`.
       colors: Shaped<Record<string, string>>
     }

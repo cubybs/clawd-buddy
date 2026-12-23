@@ -1,7 +1,8 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { WHEEL, hexOfHsv, hsvOf } from '../hooks/color'
-import { PALETTE, calendar, colorOf, daily, dayName, figures, hexOf, hourName, modelName, percent, short, ticks, topModels, whole } from '../hooks/usage'
+import { PALETTE, calendar, colorOf, daily, dayName, figures, hexOf, modelName, percent, short, ticks, topModels, whole } from '../hooks/usage'
+import { EN } from '../hooks/words'
 import type { UsageData } from '../types'
 
 const hours = (at: Record<number, number>) => Array.from({ length: 24 }, (_, hour) => at[hour] ?? 0)
@@ -69,7 +70,7 @@ describe('the figures', () => {
     expect([whole(4), whole(12_253), whole(1_234_567)]).toEqual(['4', '12,253', '1,234,567'])
     expect([short(950), short(15_289_269_091), short(4e9), short(323_399_121), short(999_960)]).toEqual(['950', '15.3B', '4B', '323M', '1M'])
     expect([percent(0.2), percent(74.4)]).toEqual(['<1%', '74%'])
-    expect([hourName(0), hourName(12), hourName(22), dayName('2026-08-04')]).toEqual(['12 AM', '12 PM', '10 PM', 'Aug 4'])
+    expect([EN.hour(0), EN.hour(12), EN.hour(22), dayName('2026-08-04')]).toEqual(['12 AM', '12 PM', '10 PM', 'Aug 4'])
     expect([modelName('claude-opus-5-5'), modelName('us.anthropic.claude-haiku-4-5-20251001-v1:0'), modelName('claude-fable-5')]).toEqual(['Opus 5.5', 'Haiku 4.5', 'Fable 5'])
   })
 

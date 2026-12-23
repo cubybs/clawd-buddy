@@ -7,14 +7,14 @@ import type { Mode, Slot } from '../types'
 
 const MODES: readonly Mode[] = ['idle', 'sleep', 'think', 'edit', 'run', 'read', 'tool', 'hello', 'ponder', 'juggle', 'wait', 'done', 'error', 'poke', 'sweep']
 const SKIN = '#D97757'
-const bare: Look = { hasBow: false, color: SKIN, isSitting: false, wear: { extras: [] } }
+const bare: Look = { hasBow: false, color: SKIN, isSitting: false, flag: '', wear: { extras: [] } }
 const wearing = (slot: Slot, id: string, color = '#123456'): Look => ({ ...bare, wear: { extras: [], [slot]: { id, color } } })
 
 describe('every piece', () => {
   test('stays in the picture in every pose, standing and sitting', () => {
     const looks = [
       ...(['hat', 'outfit', 'shoes'] as const).flatMap(slot => PIECES[slot].map(({ id }) => wearing(slot, id))),
-      ...EXTRAS.map(([id]): Look => ({ ...bare, wear: { extras: [id] } })),
+      ...EXTRAS.map((id): Look => ({ ...bare, wear: { extras: [id] } })),
       { ...wearing('hat', 'top'), hasBow: true },
     ]
     for (const look of looks) for (const mode of MODES) for (const isSitting of [false, true]) for (let t = 0; t < 120; t += 7) {

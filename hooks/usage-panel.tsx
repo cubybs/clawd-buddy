@@ -4,16 +4,12 @@ import type { EngineInterface, On } from 'claude-code'
 import type { Range, Tab, UsageData } from '../types'
 import type { ChartProps } from './chart'
 import type { Look } from './figure'
-import { FILL, GAP, pill } from './parts'
-import { colorsNow, dressNow, drawSettings } from './settings'
-import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, hourName, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
+import { FILL, GAP, SMALL, fit, pill } from './parts'
+import { colorsNow, dressNow, drawSettings, languageNow } from './settings'
+import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
 
 const FRESH_MS = 60_000
-const COMMAND = 'buddy-usage'
-const TABS: readonly (readonly [Tab, string])[] = [['overview', 'Overview'], ['days', 'Days'], ['models', 'Models']]
-
-// A letter of the small text in columns, a little more than most take.
-const SMALL = 0.75
+const TABS = ['overview', 'days', 'models'] as const
 
 const usage = atom({ plugin: 'clawd-buddy', key: 'usage' } as const, { isLoading: false }, { shape: 'usage-1' })
 const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', last: 'overview' }, { shape: 'view-4' })
@@ -34,7 +30,7 @@ async function refresh($: EngineInterface): Promise<void> {
     countedAt = await $.clock.now()
   } catch {
     // Older figures stay on show, with the line that they are not current.
-    await update($, usage, now => ({ ...now, isLoading: false, problem: 'Could not count. Is Node.js installed?' }))
+    await update($, usage, now => ({ ...now, isLoading: false, problem: 'failed' }))
   } finally {
     isCounting = false
   }
@@ -57,7 +53,6 @@ async function show($: EngineInterface): Promise<void> {
 export async function startUsage($: EngineInterface): Promise<void> {
   const isOpen = (await $.store.get('isUsageOpen')) === true
   await update($, view, was => ({ ...was, isOpen }))
-  await $.command.register({ name: COMMAND, description: "Open or fold the mascot's usage panel", immediate: true })
   // Already there when the plugin is loaded into a running session.
   if ((await $.session.surfaces()).includes('desktop')) await show($)
 }
@@ -72,7 +67,10 @@ export async function lookOf($: EngineInterface): Promise<Look> {
 }
 
 export function registerUsage(on: On): void {
-  on('command.run', { command: 'buddy-usage' }, async $ => ({ text: (await toggleUsage($)) ? 'Usage panel open.' : 'Usage panel folded.' }))
+  on('command.run', { command: 'buddy-usage' }, async $ => {
+    const { words } = await languageNow($)
+    return { text: (await toggleUsage($)) ? words.panelOpen : words.panelFolded }
+  })
 
   on('session.attach', async ($, e, next) => {
     if (e.surface === 'desktop') await show($)
@@ -84,18 +82,28 @@ export function registerUsage(on: On): void {
 
     const table = $.ui.resolve(e)
     const { Box, Text, Button, Svg, Client } = table
-    const { data, isLoading, problem } = await read($, usage)
+    const { data, isLoading, problem: failure } = await read($, usage)
+    const { words } = await languageNow($)
+    const problem = failure && words.problem
+    const amount = (n: number) => short(n, words)
     const { isOpen, tab, range } = await read($, view)
     const picked = await colorsNow($)
     const columns = e.props.bodyColumns
+    const isWide = columns >= 84
+    const isTight = columns < 54
 
-    const brief = data && `Today ${short(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens)} · 7 days ${short(figures(data, '7').tokens)}`
+    const brief = data && words.brief(
+      amount(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens),
+      amount(figures(data, '7').tokens),
+    )
+    // Beside it are its title, a button and the gear.
+    const free = columns - words.usage.length - (!isOpen ? 5 : isTight ? 11 : 12 + words.refresh.length)
     const bar = (
-      <Button key="usage-toggle" plain label={isOpen ? 'Fold usage' : 'Open usage'} onPress={() => toggleUsage($)}>
+      <Button key="usage-toggle" plain label={isOpen ? words.foldUsage : words.openUsage} onPress={() => toggleUsage($)}>
         <Box gap="sm" alignItems="center">
-          <Text color="inactive">{isOpen ? '▾' : '▸'}</Text>
-          <Text color="text" weight="semibold">Usage</Text>
-          <Text size="footnote" color="inactive" wrap="truncate-end">{brief ?? problem ?? 'Counting…'}</Text>
+          <Box flexShrink={0}><Text color="inactive">{isOpen ? '▾' : '▸'}</Text></Box>
+          <Box flexShrink={0}><Text color="text" weight="semibold" wrap="truncate-end">{words.usage}</Text></Box>
+          <Text size="footnote" color="inactive" wrap="truncate-end">{fit(brief ?? problem ?? words.counting, free)}</Text>
         </Box>
       </Button>
     )
@@ -103,8 +111,6 @@ export function registerUsage(on: On): void {
 
     // Every tab is as tall as the others, so that nothing jumps. What a tab
     // holds is measured in lines and has to fit; only the width changes this.
-    const isWide = columns >= 84
-    const isTight = columns < 54
     const lines = isWide ? 10 : 11.5
 
     const showTab = (to: Tab) => () => update($, view, was => ({ ...was, tab: to }))
@@ -113,12 +119,12 @@ export function registerUsage(on: On): void {
     const overview = (from: UsageData) => {
       const sum = figures(from, range)
       const tiles = [
-        ['Sessions', whole(sum.sessions)],
-        ['Messages', whole(sum.messages)],
-        ['Total tokens', short(sum.tokens)],
-        ['Active days', whole(sum.activeDays)],
-        ['Peak hour', sum.peakHour === undefined ? '–' : hourName(sum.peakHour)],
-        ['Favorite model', sum.models[0]?.name ?? '–'],
+        [words.sessions, whole(sum.sessions, words)],
+        [words.messages, whole(sum.messages, words)],
+        [words.tokens, amount(sum.tokens)],
+        [words.activeDays, whole(sum.activeDays, words)],
+        [words.peakHour, sum.peakHour === undefined ? '–' : words.hour(sum.peakHour)],
+        [words.favoriteModel, sum.models[0]?.name ?? '–'],
       ] as const
       const across = isWide ? 6 : 3
       const rows = Array.from({ length: tiles.length / across }, (_, i) => tiles.slice(i * across, (i + 1) * across))
@@ -136,7 +142,7 @@ export function registerUsage(on: On): void {
               ))}
             </Box>
           ))}
-          <Box alignItems="flex-start"><Svg {...calendar(from, weeks, picked.calendar ?? PALETTE[0][1], isWide)} /></Box>
+          <Box alignItems="flex-start"><Svg {...calendar(from, weeks, picked.calendar ?? PALETTE[0][1], isWide, words)} /></Box>
         </Box>
       )
     }
@@ -145,23 +151,23 @@ export function registerUsage(on: On): void {
       // Two bars to three columns are the thinnest still told apart.
       const list = daily(from, range).slice(-Math.max(7, Math.floor((columns - 8) * 1.5)))
       const active = list.filter(day => day.tokens > 0)
-      if (active.length === 0) return <Text color="inactive">No usage in this time.</Text>
+      if (active.length === 0) return <Text color="inactive">{words.noUsage}</Text>
       const total = active.reduce((sum, day) => sum + day.tokens, 0)
       const peak = active.reduce((most, day) => (day.tokens > most.tokens ? day : most))
       const ids = modelIds(from).filter(id => active.some(day => day.models.some(([model]) => model === id)))
       const series = ids.map(id => ({ name: modelName(id), color: colorOf(from, picked, id) }))
-      const said = `Average ${short(total / active.length)} per active day · Most ${short(peak.tokens)} on ${dayName(peak.day)}`
+      const said = fit(words.average(amount(total / active.length), amount(peak.tokens), dayName(peak.day, words)), columns)
       // The chart takes the lines that the legend leaves.
       const legend = series.reduce((sum, one) => sum + one.name.length * SMALL + 2.8, 0)
       const isOneLine = legend + said.length * SMALL + 1 <= columns
       const below = isOneLine ? 1 : 1 + Math.ceil(legend / columns)
       const chart: ChartProps = {
         series,
-        ticks: ticks(peak.tokens).map(at => ({ at, text: short(at) })),
+        ticks: ticks(peak.tokens).map(at => ({ at, text: amount(at) })),
         bars: list.map(day => ({
-          name: dayName(day.day),
-          total: short(day.tokens),
-          parts: day.models.map(([id, tokens]) => ({ series: ids.indexOf(id), tokens, text: short(tokens) })),
+          name: dayName(day.day, words),
+          total: amount(day.tokens),
+          parts: day.models.map(([id, tokens]) => ({ series: ids.indexOf(id), tokens, text: amount(tokens) })),
         })),
         rows: lines - below * 1.25,
       }
@@ -184,8 +190,8 @@ export function registerUsage(on: On): void {
     }
 
     const models = (from: UsageData) => {
-      const shares = topModels(figures(from, range).models, isWide ? 5 : 6)
-      if (shares.length === 0) return <Text color="inactive">No usage in this time.</Text>
+      const shares = topModels(figures(from, range).models, isWide ? 5 : 6, words)
+      if (shares.length === 0) return <Text color="inactive">{words.noUsage}</Text>
       return (
         <Box flexDirection="column" gap={GAP}>
           {shares.map(model => (
@@ -193,9 +199,9 @@ export function registerUsage(on: On): void {
               <Box justifyContent="space-between" gap={GAP}>
                 <Box gap={GAP} alignItems="center" minWidth={0}>
                   <Box flexShrink={0}><Text color="text" weight="semibold" wrap="truncate-end">{model.name}</Text></Box>
-                  <Text size="footnote" color="inactive" wrap="truncate-end">{`In ${short(model.input)} · Out ${short(model.output)} · Cache ${short(model.cache)}`}</Text>
+                  <Text size="footnote" color="inactive" wrap="truncate-end">{fit(words.flow(amount(model.input), amount(model.output), amount(model.cache)), isTight ? columns - model.name.length - 5 : columns)}</Text>
                 </Box>
-                <Box flexShrink={0}><Text color="text" tabular wrap="truncate-end">{`${short(model.tokens)} · ${percent(model.percent)}`}</Text></Box>
+                <Box flexShrink={0}><Text color="text" tabular wrap="truncate-end">{`${columns < 60 ? '' : `${amount(model.tokens)} · `}${percent(model.percent, words)}`}</Text></Box>
               </Box>
               <Box height={0.3} backgroundColor={FILL}>
                 <Box height={0.3} width={`${Math.max(1, Math.round(model.percent))}%`} backgroundColor={colorOf(from, picked, model.id)} />
@@ -208,9 +214,9 @@ export function registerUsage(on: On): void {
 
     const settings = tab === 'settings' ? await drawSettings($, table, data, { columns, isWide, isTight }) : undefined
     const body = settings ? settings.body
-      : data === undefined ? <Text color="inactive">{problem ?? 'Counting…'}</Text>
+      : data === undefined ? <Text color="inactive">{problem ?? words.counting}</Text>
       : tab === 'days' ? days(data) : tab === 'models' ? models(data) : overview(data)
-    const foot = settings?.foot ?? problem ?? (data ? `As of ${data.time} · This computer only · Tokens include cache and subagents` : ' ')
+    const foot = fit(settings?.foot ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
     const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' ? was.last : was.tab }))
 
     return (
@@ -218,15 +224,16 @@ export function registerUsage(on: On): void {
         <Box justifyContent="space-between" alignItems="center" gap="sm">
           {bar}
           <Box gap={0.5} alignItems="center">
-            <Button key="refresh" dimColor onPress={() => refresh($)}>{isLoading ? 'Counting…' : 'Refresh'}</Button>
-            {pill(table, 'settings', settings ? 'Close settings' : 'Settings', settings !== undefined, toggleSettings, '⚙\uFE0E')}
+            {isTight ? pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')
+              : <Button key="refresh" dimColor onPress={() => refresh($)}>{isLoading ? words.counting : words.refresh}</Button>}
+            {pill(table, 'settings', settings ? words.closeSettings : words.settings, settings !== undefined, toggleSettings, '⚙\uFE0E')}
           </Box>
         </Box>
         <Box flexDirection={isTight ? 'column' : 'row'} justifyContent="space-between" gap={GAP / 2}>
-          <Box gap={0.5}>{TABS.map(([key, label]) => pill(table, `tab-${key}`, label, tab === key, showTab(key)))}</Box>
+          <Box gap={0.5}>{TABS.map(key => pill(table, `tab-${key}`, words[key], tab === key, showTab(key)))}</Box>
           <Box gap={0.5}>
             {settings ? settings.tabs
-              : RANGES.map(([key, label]) => pill(table, `range-${key}`, label, range === key, showRange(key)))}
+              : RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key, showRange(key)))}
           </Box>
         </Box>
         <Box flexDirection="column" height={lines} overflow="hidden">{body}</Box>

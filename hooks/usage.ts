@@ -1,8 +1,10 @@
 import type { Range, UsageData } from '../types'
+import { EN } from './words'
+import type { Words } from './words'
 
 // What the usage panel shows, worked out from the counter's sums by day.
 
-export const RANGES: readonly (readonly [Range, string])[] = [['all', 'All'], ['30', '30D'], ['7', '7D']]
+export const RANGES: readonly Range[] = ['all', '30', '7']
 
 // One hue a model, in this order: neighbors in a stack stay apart for color
 // blind readers too. Past the last a model is gray.
@@ -14,14 +16,13 @@ const GRAY = '#8C8A80'
 export const CLAY = '#D97757'
 
 const DAY = 86_400_000
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const timeOf = (day: string) => Date.parse(`${day}T00:00:00Z`)
 const dayAt = (time: number) => new Date(time).toISOString().slice(0, 10)
 const firstDay = (data: UsageData, range: Range) => (range === 'all' ? '' : dayAt(timeOf(data.today) - (Number(range) - 1) * DAY))
 const sum = (list: readonly number[]) => list.reduce((total, n) => total + n, 0)
 
-export const dayName = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 1] ?? ''} ${Number(day.slice(8))}`
-export const hourName = (hour: number): string => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`
+const monthName = (day: string, words: Words): string => words.months[Number(day.slice(5, 7)) - 1] ?? ''
+export const dayName = (day: string, words = EN): string => words.day(Number(day.slice(8)), monthName(day, words))
 
 // claude-opus-5-5 is Opus 5.5, claude-haiku-4-5-20251001 is Haiku 4.5.
 export const modelName = (id: string): string => {
@@ -29,19 +30,19 @@ export const modelName = (id: string): string => {
   return [family.charAt(0).toUpperCase() + family.slice(1), version.join('.')].filter(Boolean).join(' ')
 }
 
-export const whole = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',')
+export const whole = (n: number, words = EN): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, words.group)
 
 // 15289269091 is 15.3B.
-export const short = (n: number): string => {
-  for (const [size, unit] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
+export const short = (n: number, words = EN): string => {
+  for (const [i, size] of [1e9, 1e6, 1e3].entries()) {
     if (n < size * 0.9995) continue
     const value = n / size
-    return `${value.toFixed(value < 99.95 ? 1 : 0).replace(/\.0$/, '')}${unit}`
+    return `${value.toFixed(value < 99.95 ? 1 : 0).replace(/\.0$/, '').replace('.', words.decimal)}${words.units[i] ?? ''}`
   }
   return String(Math.round(n))
 }
 
-export const percent = (n: number): string => (n > 0 && n < 1 ? '<1%' : `${Math.round(n)}%`)
+export const percent = (n: number, words = EN): string => words.percent(n > 0 && n < 1 ? '<1' : String(Math.round(n)))
 
 // Every model ever used, first used first, so that a new one takes the next
 // color and none changes with the range.
@@ -133,18 +134,18 @@ export const ticks = (most: number): number[] => {
 }
 
 // The largest shares, the rest as one, so that they fit.
-export const topModels = (models: readonly ModelShare[], most: number): ModelShare[] => {
+export const topModels = (models: readonly ModelShare[], most: number, words = EN): ModelShare[] => {
   if (models.length <= most) return [...models]
   const rest = models.slice(most - 1)
   const all = (pick: (model: ModelShare) => number) => sum(rest.map(pick))
   return [...models.slice(0, most - 1), {
-    id: '', name: `${rest.length} others`, tokens: all(m => m.tokens), percent: all(m => m.percent), input: all(m => m.input), output: all(m => m.output), cache: all(m => m.cache),
+    id: '', name: words.others(rest.length), tokens: all(m => m.tokens), percent: all(m => m.percent), input: all(m => m.input), output: all(m => m.output), cache: all(m => m.cache),
   }]
 }
 
 // A square a day, a column a week from Monday, the running week last; with
 // room for it, the months above and what the shades mean below.
-export const calendar = (data: UsageData, weeks: number, color: string, isLabeled: boolean): { source: string; alt: string } => {
+export const calendar = (data: UsageData, weeks: number, color: string, isLabeled: boolean, words = EN): { source: string; alt: string } => {
   const end = timeOf(data.today)
   const weekday = (new Date(end).getUTCDay() + 6) % 7
   const start = end - (weekday + (weeks - 1) * 7) * DAY
@@ -157,8 +158,8 @@ export const calendar = (data: UsageData, weeks: number, color: string, isLabele
   const fill = (shade: number | undefined) => (shade === undefined ? 'fill="#808080" fill-opacity="0.2"' : `fill="${color}" fill-opacity="${shade}"`)
   const shadeOf = (n: number) => (n === 0 ? undefined : SHADES[Math.min(3, Math.floor((busy.indexOf(n) / busy.length) * 4))])
   const square = (x: number, y: number, shade: number | undefined) => `<rect x="${x}" y="${y}" width="11" height="11" rx="2.5" ${fill(shade)}/>`
-  const text = (x: number, y: number, words: string, anchor = 'start') =>
-    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="system-ui, sans-serif" font-size="11" fill="#8C8A80">${words}</text>`
+  const text = (x: number, y: number, said: string, anchor = 'start') =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="system-ui, sans-serif" font-size="11" fill="#8C8A80">${said}</text>`
 
   const top = isLabeled ? 17 : 0
   const width = weeks * 14 - 3
@@ -168,14 +169,16 @@ export const calendar = (data: UsageData, weeks: number, color: string, isLabele
     // A month is named over the week that holds its first day, if it has room.
     for (let week = 0; week < weeks - 1; week++) {
       const last = dayAt(start + (week * 7 + 6) * DAY)
-      if (Number(last.slice(8)) <= 7) parts.push(text(week * 14, 11, dayName(last).split(' ')[0] ?? ''))
+      if (Number(last.slice(8)) <= 7) parts.push(text(week * 14, 11, monthName(last, words)))
     }
     const foot = height - 11
-    parts.push(text(width - 5 * 14 - 34, foot + 9.5, 'Less', 'end'), text(width, foot + 9.5, 'More', 'end'))
-    ;[undefined, ...SHADES].forEach((shade, i) => parts.push(square(width - 5 * 14 - 29 + i * 14, foot, shade)))
+    // About what the last word takes.
+    const more = Math.max(26, words.more.length * 6.5)
+    parts.push(text(width - 5 * 14 - 8 - more, foot + 8, words.less, 'end'), text(width, foot + 8, words.more, 'end'))
+    ;[undefined, ...SHADES].forEach((shade, i) => parts.push(square(width - 5 * 14 - 3 - more + i * 14, foot, shade)))
   }
   return {
     source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${parts.join('')}</svg>`,
-    alt: `Activity over the last ${weeks} weeks: ${busy.length} active days`,
+    alt: words.activity(weeks, busy.length),
   }
 }

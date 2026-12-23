@@ -1,4 +1,5 @@
 import type { Mode, Slot } from '../types'
+import { FLAGS, waving } from './flags'
 import { HATS, OUTFITS, SHOES, shade } from './wardrobe'
 import type { Rect } from './wardrobe'
 
@@ -16,6 +17,8 @@ export type Look = {
   hasBow: boolean
   color: string
   isSitting: boolean
+  // By its name in flags.ts; empty is none.
+  flag: string
   wear: Partial<Record<Slot, Worn>> & { extras: string[] }
 }
 
@@ -33,6 +36,9 @@ const bowAt = (x: number, y: number): Rect[] => [
 
 // How far aside he holds the envelope: under a hat, clear of it.
 export const asideOf = ({ wear }: Look) => (HATS.some(({ id }) => id === wear.hat?.id) ? 9 : 0)
+
+// He flies his flag when his hands are free.
+export const isFlying = (mode: Mode, { flag }: Pick<Look, 'flag'>) => flag in FLAGS && /^(idle|sleep|hello|poke)$/.test(mode)
 
 // Sitting, he is this much lower, and only his feet show, in front of him.
 const SEAT = 4
@@ -53,7 +59,8 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   const glance = spell > 30 && spell < 42 ? -1 : spell > 50 && spell < 62 ? 1 : mode === 'read' ? 1 : 0
   const isWaving = mode === 'hello' || spell > 85
   const left = y + 5 - (isTapping ? 2 * b : 0)
-  const right = y + 5 - (isTapping ? 2 - 2 * b : isWaving ? 4 + 2 * b : 0)
+  const flag = isFlying(mode, look) ? FLAGS[look.flag] : undefined
+  const right = y + 5 - (isTapping ? 2 - 2 * b : isWaving ? (flag ? 0 : 4) + 2 * b : 0)
   const isHolding = mode === 'done' || mode === 'wait'
 
   const eye = (x: number): Rect[] =>
@@ -101,8 +108,17 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   // Blue: black ones would look like a hole in him on a dark chat.
   const tint = '#3F56A6'
 
+  // The pole is in his right hand. The flag keeps below what else is over
+  // there: his greeting, the heart, the letters of his sleep.
+  const top = mode === 'hello' ? 11 - b : mode === 'sleep' ? 14 : mode === 'poke' ? 13 : Math.max(1, right - 13)
+  const standard: Rect[] = flag === undefined ? [] : [
+    [32, top, 1, Math.min(FLOOR, right + 6) - top, '#A98A62'], [32, top - 1, 1, 1, '#E5B94E'],
+    ...shift(waving(flag, mode === 'sleep' ? 0 : mode === 'hello' ? t * 2 : t), 33, top),
+  ]
+
   // Limbs run under the body so no seam shows where they meet.
   return shift([
+    ...standard,
     ...(outfit?.behind ? on(outfit.behind(dye('outfit'))) : []),
     ...arms,
     ...legs,

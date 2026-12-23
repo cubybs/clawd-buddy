@@ -10,6 +10,15 @@ export const PICKED = '#80808052'
 // A gap down counts in half lines: this is 8 px either way.
 export const GAP = 0.8
 const PILL = 1.5
+// A letter of the small text in columns, a little more than most take.
+export const SMALL = 0.75
+
+// What has no room is left out from the last dot on, not cut within a word.
+export const fit = (text: string, columns: number): string => {
+  const parts = text.split(' · ')
+  while (parts.length > 1 && parts.join(' · ').length * SMALL >= columns) parts.pop()
+  return parts.join(' · ')
+}
 
 export const pill = ({ Box, Text, Button }: Table, key: string, label: string, isPicked: boolean, onPress: () => unknown, mark?: string) => (
   <Button key={key} plain label={label} onPress={async () => { await onPress() }}>
