@@ -1,18 +1,25 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { Range, Tab, UsageData } from '../types'
+import type { Game, Range, Tab, UsageData } from '../types'
+import { awardsNow, checkAwards, discover, keepScore } from './awards'
 import type { ChartProps } from './chart'
 import type { Look } from './figure'
+import type { GameProps, Scored } from './game'
 import { FILL, GAP, SMALL, fit, pill } from './parts'
-import { colorsNow, dressNow, drawSettings, languageNow } from './settings'
+import { petNow } from './pet-page'
+import { trophyOf } from './ranks'
+import { colorsNow, dressNow, drawSettings } from './settings'
+import { languageNow } from './speech'
+import { drawTrophies, shelfCount } from './trophies'
 import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
 
 const FRESH_MS = 60_000
-const TABS = ['overview', 'days', 'models'] as const
+const TABS = ['overview', 'days', 'models', 'trophies'] as const
+const GAMES = ['run', 'rain', 'duel'] as const
 
 const usage = atom({ plugin: 'clawd-buddy', key: 'usage' } as const, { isLoading: false }, { shape: 'usage-1' })
-const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', last: 'overview' }, { shape: 'view-4' })
+const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', last: 'overview', game: 'run' }, { shape: 'view-5' })
 
 let isCounting = false
 let countedAt = 0
@@ -34,6 +41,7 @@ async function refresh($: EngineInterface): Promise<void> {
   } finally {
     isCounting = false
   }
+  await checkAwards($)
 }
 
 export async function toggleUsage($: EngineInterface): Promise<boolean> {
@@ -41,6 +49,12 @@ export async function toggleUsage($: EngineInterface): Promise<boolean> {
   await update($, view, was => ({ ...was, isOpen }))
   await $.store.set('isUsageOpen', isOpen)
   return isOpen
+}
+
+// A secret has been found, or a game is picked: the panel opens on it.
+export async function playGame($: EngineInterface, game: Game): Promise<void> {
+  await update($, view, was => ({ ...was, isOpen: true, tab: 'game' as const, game }))
+  await discover($, game)
 }
 
 // Once the desktop app is there, which joins after the session has started.
@@ -77,6 +91,12 @@ export function registerUsage(on: On): void {
     return next(e)
   })
 
+  on('ui.message', { element: 'game' }, async ($, e, next) => {
+    const { game, score } = e.data as Scored
+    await keepScore($, game, score)
+    return next(e)
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
 
@@ -86,11 +106,13 @@ export function registerUsage(on: On): void {
     const { words } = await languageNow($)
     const problem = failure && words.problem
     const amount = (n: number) => short(n, words)
-    const { isOpen, tab, range } = await read($, view)
+    const { isOpen, tab, range, game } = await read($, view)
     const picked = await colorsNow($)
     const columns = e.props.bodyColumns
     const isWide = columns >= 84
     const isTight = columns < 54
+    // Its tabs, and beside them the ranges, are two rows where one is too short.
+    const isStacked = columns < 62
 
     const brief = data && words.brief(
       amount(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens),
@@ -212,12 +234,34 @@ export function registerUsage(on: On): void {
       )
     }
 
-    const settings = tab === 'settings' ? await drawSettings($, table, data, { columns, isWide, isTight }) : undefined
+    const { play } = words
+    const room = { columns, isWide, isTight }
+    const settings = tab === 'settings' ? await drawSettings($, table, data, room) : undefined
+    const arcade = async () => {
+      const { start, again, score, best, yours, his, youWon, heWon, draw } = play
+      const props: GameProps = {
+        game, look: await lookOf($), pet: await petNow($), best: (await awardsNow($)).scores[game], rows: lines,
+        words: { start, again, score, best, yours, his, youWon, heWon, draw },
+      }
+      return <Client key="game" module="./game.tsx" props={props} width="100%" height={lines} />
+    }
     const body = settings ? settings.body
+      : tab === 'game' ? await arcade()
+      : tab === 'trophies' ? await drawTrophies($, table, room, lines, to => playGame($, to))
       : data === undefined ? <Text color="inactive">{problem ?? words.counting}</Text>
       : tab === 'days' ? days(data) : tab === 'models' ? models(data) : overview(data)
-    const foot = fit(settings?.foot ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
+    const foot = fit(settings?.foot ?? (tab === 'game' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
     const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' ? was.last : was.tab }))
+
+    // Beside the settings' own there is room for these in a wide panel alone.
+    const tabs = settings && !isWide && !isStacked ? pill(table, 'settings-back', words.closeSettings, false, toggleSettings, '‹')
+      : TABS.map(key => pill(table, `tab-${key}`, key === 'trophies' ? play.trophies : words[key], tab === key, showTab(key)))
+    const { earned } = await awardsNow($)
+    const beside = settings ? settings.tabs
+      : tab === 'trophies' ? <Box height={1.5} alignItems="center" paddingX="sm"><Text color="inactive" tabular>{await shelfCount($)}</Text></Box>
+      // Only what has been found: the others are still a secret.
+      : tab === 'game' ? GAMES.filter(one => one === game || earned[trophyOf(one)] !== undefined).map(one => pill(table, `game-${one}`, play.games[one], one === game, () => playGame($, one)))
+      : RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key, showRange(key)))
 
     return (
       <Box flexDirection="column" gap={GAP}>
@@ -229,12 +273,9 @@ export function registerUsage(on: On): void {
             {pill(table, 'settings', settings ? words.closeSettings : words.settings, settings !== undefined, toggleSettings, '⚙\uFE0E')}
           </Box>
         </Box>
-        <Box flexDirection={isTight ? 'column' : 'row'} justifyContent="space-between" gap={GAP / 2}>
-          <Box gap={0.5}>{TABS.map(key => pill(table, `tab-${key}`, words[key], tab === key, showTab(key)))}</Box>
-          <Box gap={0.5}>
-            {settings ? settings.tabs
-              : RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key, showRange(key)))}
-          </Box>
+        <Box flexDirection={isStacked ? 'column' : 'row'} justifyContent="space-between" gap={GAP / 2}>
+          <Box gap={0.5}>{tabs}</Box>
+          <Box gap={0.5}>{beside}</Box>
         </Box>
         <Box flexDirection="column" height={lines} overflow="hidden">{body}</Box>
         <Text size="footnote" color="inactive" wrap="truncate-end">{foot}</Text>

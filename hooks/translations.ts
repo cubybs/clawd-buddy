@@ -1,3 +1,4 @@
+import { PLAY_DE, PLAY_ES, PLAY_FR, PLAY_IT, PLAY_PL, PLAY_PT, PLAY_TR } from './play-words'
 import type { Words } from './words'
 
 // A space that does not break, before a unit or a percent sign.
@@ -40,14 +41,16 @@ export const DE: Words = {
   modes: {
     idle: 'Bereit', sleep: 'Schläft', think: 'Denkt nach', edit: 'Schreibt', run: 'Führt aus', read: 'Liest', search: 'Sucht',
     web: 'Im Internet', browse: 'Surft', test: 'Testet', install: 'Installiert', git: 'Nutzt Git', plan: 'Plant', tool: 'Nutzt ein Tool',
-    hello: 'Hallo!', ponder: 'Grübelt', juggle: 'Subagenten', wait: 'Du bist dran', done: 'Fertig!', error: 'Hoppla', poke: 'Hey!', sweep: 'Räumt auf',
+    hello: 'Hallo!', ponder: 'Grübelt', juggle: 'Subagenten', wait: 'Du bist dran', done: 'Fertig!', error: 'Hoppla', poke: 'Hey!', sweep: 'Räumt auf', dizzy: 'Schwindelig', cheer: 'Hurra!',
   },
   pieces: {
     top: 'Zylinder', party: 'Partyhut', wizard: 'Zauberhut', crown: 'Krone', cap: 'Cap', beanie: 'Mütze', santa: 'Nikolaus', cowboy: 'Cowboy',
     tee: 'T-Shirt', sailor: 'Streifen', suit: 'Anzug', hoodie: 'Hoodie', overalls: 'Latzhose', cape: 'Umhang', scarf: 'Schal', sweater: 'Pullover',
     sneakers: 'Sneaker', boots: 'Stiefel', rain: 'Gummistiefel', dress: 'Anzugschuhe', slippers: 'Hausschuhe', skates: 'Rollschuhe', socks: 'Socken', elf: 'Elfenschuhe',
     bow: 'Schleife', glasses: 'Brille', shades: 'Sonnenbrille', mustache: 'Schnurrbart',
+    helmet: 'Raumhelm', space: 'Raumanzug', golden: 'Goldschuhe',
   },
+  play: PLAY_DE,
 }
 
 export const ES: Words = {
@@ -87,14 +90,16 @@ export const ES: Words = {
   modes: {
     idle: 'Listo', sleep: 'Durmiendo', think: 'Pensando', edit: 'Editando', run: 'Ejecutando', read: 'Leyendo', search: 'Buscando',
     web: 'En la web', browse: 'Navegando', test: 'Probando', install: 'Instalando', git: 'Usando git', plan: 'Planificando', tool: 'Con una tool',
-    hello: '¡Hola!', ponder: 'Pensando mucho', juggle: 'Subagentes', wait: 'Tu turno', done: '¡Hecho!', error: 'Ups', poke: '¡Eh!', sweep: 'Ordenando',
+    hello: '¡Hola!', ponder: 'Pensando mucho', juggle: 'Subagentes', wait: 'Tu turno', done: '¡Hecho!', error: 'Ups', poke: '¡Eh!', sweep: 'Ordenando', dizzy: 'Mareado', cheer: '¡Hurra!',
   },
   pieces: {
     top: 'Chistera', party: 'De fiesta', wizard: 'De mago', crown: 'Corona', cap: 'Gorra', beanie: 'De lana', santa: 'De Navidad', cowboy: 'Vaquero',
     tee: 'Camiseta', sailor: 'De rayas', suit: 'Traje', hoodie: 'Sudadera', overalls: 'Peto', cape: 'Capa', scarf: 'Bufanda', sweater: 'Jersey',
     sneakers: 'Zapatillas', boots: 'Botas', rain: 'De agua', dress: 'De vestir', slippers: 'Pantuflas', skates: 'Patines', socks: 'Calcetines', elf: 'De elfo',
     bow: 'Lazo', glasses: 'Gafas', shades: 'Gafas de sol', mustache: 'Bigote',
+    helmet: 'Casco espacial', space: 'Traje espacial', golden: 'Zapatos de oro',
   },
+  play: PLAY_ES,
 }
 
 export const FR: Words = {
@@ -134,14 +139,16 @@ export const FR: Words = {
   modes: {
     idle: 'Prêt', sleep: 'Sieste', think: 'Réfléchit', edit: 'Écrit', run: 'Exécute', read: 'Lit', search: 'Cherche',
     web: 'Sur le web', browse: 'Navigue', test: 'Teste', install: 'Installe', git: 'Utilise git', plan: 'Planifie', tool: 'Utilise un outil',
-    hello: 'Salut !', ponder: 'Réfléchit fort', juggle: 'Sous-agents', wait: 'À vous', done: 'Fini !', error: 'Oups', poke: 'Hé !', sweep: 'Range',
+    hello: 'Salut !', ponder: 'Réfléchit fort', juggle: 'Sous-agents', wait: 'À vous', done: 'Fini !', error: 'Oups', poke: 'Hé !', sweep: 'Range', dizzy: 'A le tournis', cheer: 'Hourra !',
   },
   pieces: {
     top: 'Haut-forme', party: 'De fête', wizard: 'De magicien', crown: 'Couronne', cap: 'Casquette', beanie: 'Bonnet', santa: 'De Noël', cowboy: 'Cow-boy',
     tee: 'T-shirt', sailor: 'Marinière', suit: 'Costume', hoodie: 'Sweat', overalls: 'Salopette', cape: 'Cape', scarf: 'Écharpe', sweater: 'Pull',
     sneakers: 'Baskets', boots: 'Bottes', rain: 'De pluie', dress: 'De ville', slippers: 'Chaussons', skates: 'Patins', socks: 'Chaussettes', elf: "D'elfe",
     bow: 'Nœud', glasses: 'Lunettes', shades: 'De soleil', mustache: 'Moustache',
+    helmet: 'Casque spatial', space: 'Combi spatiale', golden: 'Souliers dorés',
   },
+  play: PLAY_FR,
 }
 
 export const IT: Words = {
@@ -181,14 +188,16 @@ export const IT: Words = {
   modes: {
     idle: 'Pronto', sleep: 'Dorme', think: 'Pensa', edit: 'Scrive', run: 'Esegue', read: 'Legge', search: 'Cerca',
     web: 'Sul web', browse: 'Naviga', test: 'Prova', install: 'Installa', git: 'Usa git', plan: 'Pianifica', tool: 'Usa un tool',
-    hello: 'Ciao!', ponder: 'Riflette a fondo', juggle: 'Subagenti', wait: 'Tocca a te', done: 'Fatto!', error: 'Ops', poke: 'Ehi!', sweep: 'Riordina',
+    hello: 'Ciao!', ponder: 'Riflette a fondo', juggle: 'Subagenti', wait: 'Tocca a te', done: 'Fatto!', error: 'Ops', poke: 'Ehi!', sweep: 'Riordina', dizzy: 'Gli gira la testa', cheer: 'Urrà!',
   },
   pieces: {
     top: 'Cilindro', party: 'Da festa', wizard: 'Da mago', crown: 'Corona', cap: 'Berretto', beanie: 'Di lana', santa: 'Di Natale', cowboy: 'Da cowboy',
     tee: 'T-shirt', sailor: 'A righe', suit: 'Completo', hoodie: 'Felpa', overalls: 'Salopette', cape: 'Mantello', scarf: 'Sciarpa', sweater: 'Maglione',
     sneakers: 'Sneaker', boots: 'Stivali', rain: 'Da pioggia', dress: 'Eleganti', slippers: 'Pantofole', skates: 'Pattini', socks: 'Calzini', elf: 'Da elfo',
     bow: 'Fiocco', glasses: 'Occhiali', shades: 'Da sole', mustache: 'Baffi',
+    helmet: 'Casco spaziale', space: 'Tuta spaziale', golden: "Scarpe d'oro",
   },
+  play: PLAY_IT,
 }
 
 export const PT: Words = {
@@ -228,14 +237,16 @@ export const PT: Words = {
   modes: {
     idle: 'Pronto', sleep: 'Cochilando', think: 'Pensando', edit: 'Editando', run: 'Executando', read: 'Lendo', search: 'Buscando',
     web: 'Na web', browse: 'Navegando', test: 'Testando', install: 'Instalando', git: 'Usando git', plan: 'Planejando', tool: 'Com uma tool',
-    hello: 'Olá!', ponder: 'Pensando muito', juggle: 'Subagentes', wait: 'Sua vez', done: 'Pronto!', error: 'Opa', poke: 'Ei!', sweep: 'Arrumando',
+    hello: 'Olá!', ponder: 'Pensando muito', juggle: 'Subagentes', wait: 'Sua vez', done: 'Pronto!', error: 'Opa', poke: 'Ei!', sweep: 'Arrumando', dizzy: 'Tonto', cheer: 'Oba!',
   },
   pieces: {
     top: 'Cartola', party: 'De festa', wizard: 'De mago', crown: 'Coroa', cap: 'Boné', beanie: 'Gorro', santa: 'De Natal', cowboy: 'De caubói',
     tee: 'Camiseta', sailor: 'Listras', suit: 'Terno', hoodie: 'Moletom', overalls: 'Macacão', cape: 'Capa', scarf: 'Cachecol', sweater: 'Suéter',
     sneakers: 'Tênis', boots: 'Botas', rain: 'Galochas', dress: 'Sociais', slippers: 'Pantufas', skates: 'Patins', socks: 'Meias', elf: 'De elfo',
     bow: 'Laço', glasses: 'Óculos', shades: 'De sol', mustache: 'Bigode',
+    helmet: 'Elmo espacial', space: 'Traje espacial', golden: 'Sapato de ouro',
   },
+  play: PLAY_PT,
 }
 
 export const TR: Words = {
@@ -275,14 +286,16 @@ export const TR: Words = {
   modes: {
     idle: 'Hazır', sleep: 'Uyuyor', think: 'Düşünüyor', edit: 'Yazıyor', run: 'Çalıştırıyor', read: 'Okuyor', search: 'Arıyor',
     web: 'İnternette', browse: 'Geziniyor', test: 'Test ediyor', install: 'Kuruyor', git: 'Git kullanıyor', plan: 'Planlıyor', tool: 'Araç kullanıyor',
-    hello: 'Selam!', ponder: 'Derin düşünüyor', juggle: 'Alt ajanlar', wait: 'Sıra sende', done: 'Bitti!', error: 'Eyvah', poke: 'Hey!', sweep: 'Topluyor',
+    hello: 'Selam!', ponder: 'Derin düşünüyor', juggle: 'Alt ajanlar', wait: 'Sıra sende', done: 'Bitti!', error: 'Eyvah', poke: 'Hey!', sweep: 'Topluyor', dizzy: 'Başı dönüyor', cheer: 'Yaşasın!',
   },
   pieces: {
     top: 'Silindir', party: 'Parti', wizard: 'Büyücü', crown: 'Taç', cap: 'Kep', beanie: 'Bere', santa: 'Noel', cowboy: 'Kovboy',
     tee: 'Tişört', sailor: 'Çizgili', suit: 'Takım', hoodie: 'Kapüşonlu', overalls: 'Tulum', cape: 'Pelerin', scarf: 'Atkı', sweater: 'Kazak',
     sneakers: 'Spor', boots: 'Bot', rain: 'Yağmur botu', dress: 'Klasik', slippers: 'Terlik', skates: 'Paten', socks: 'Çorap', elf: 'Elf',
     bow: 'Fiyonk', glasses: 'Gözlük', shades: 'Güneş', mustache: 'Bıyık',
+    helmet: 'Uzay kaskı', space: 'Uzay giysisi', golden: 'Altın ayakkabı',
   },
+  play: PLAY_TR,
 }
 
 export const PL: Words = {
@@ -322,12 +335,14 @@ export const PL: Words = {
   modes: {
     idle: 'Gotowy', sleep: 'Drzemie', think: 'Myśli', edit: 'Pisze', run: 'Uruchamia', read: 'Czyta', search: 'Szuka',
     web: 'W sieci', browse: 'Przegląda', test: 'Testuje', install: 'Instaluje', git: 'Używa gita', plan: 'Planuje', tool: 'Używa narzędzia',
-    hello: 'Hej!', ponder: 'Intensywnie myśli', juggle: 'Subagenci', wait: 'Twoja kolej', done: 'Gotowe!', error: 'Ups', poke: 'Hej!', sweep: 'Sprząta',
+    hello: 'Hej!', ponder: 'Intensywnie myśli', juggle: 'Subagenci', wait: 'Twoja kolej', done: 'Gotowe!', error: 'Ups', poke: 'Hej!', sweep: 'Sprząta', dizzy: 'Kręci mu się w głowie', cheer: 'Hura!',
   },
   pieces: {
     top: 'Cylinder', party: 'Imprezowa', wizard: 'Czarodzieja', crown: 'Korona', cap: 'Z daszkiem', beanie: 'Zimowa', santa: 'Mikołaja', cowboy: 'Kowboja',
     tee: 'T-shirt', sailor: 'W paski', suit: 'Garnitur', hoodie: 'Bluza', overalls: 'Ogrodniczki', cape: 'Peleryna', scarf: 'Szalik', sweater: 'Sweter',
     sneakers: 'Sneakersy', boots: 'Botki', rain: 'Kalosze', dress: 'Eleganckie', slippers: 'Kapcie', skates: 'Wrotki', socks: 'Skarpetki', elf: 'Elfa',
     bow: 'Kokarda', glasses: 'Okulary', shades: 'Słoneczne', mustache: 'Wąsy',
+    helmet: 'Hełm kosmiczny', space: 'Skafander', golden: 'Złote buty',
   },
+  play: PLAY_PL,
 }

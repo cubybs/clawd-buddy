@@ -94,24 +94,32 @@ your choice.
 
 Unfold the panel described below and click the gear at its top right.
 
-- **Mascot:** eight hats, eight outfits, eight pairs of shoes, and a bow, glasses, shades
-  or a mustache. Click a thing to put it on, and again to take it off.
-- **Colors:** choose him, a thing he wears, the calendar or a model, then drag on the
+- **Mascot:** nine hats, nine outfits, nine pairs of shoes, and a bow, glasses, shades
+  or a mustache. Click a thing to put it on, and again to take it off. One of each has
+  to be won with a trophy first.
+- **Colors:** choose him, a thing he wears, his pet, the calendar or a model, then drag on the
   color wheel, pick a swatch or type a color like `#338CED`.
 
 He keeps his clothes on in every pose, and in new sessions too.
 
+## Give him a pet
+
+On the page **Pets** behind the gear, pick a duck, a cat, a dog or a snail, and give it a
+name. An owl, a ghost, a dragon and a unicorn wait for a trophy. The pet stands beside
+him, sleeps when he sleeps, and likes to be clicked.
+
 ## Teach him a language
 
-On the third page behind the gear, **Language**, pick English, Deutsch, Español, Français,
+On the last page behind the gear, **Language**, pick English, Deutsch, Español, Français,
 Italiano, Português, Türkçe or Polski. The panel, its numbers and dates, and his greeting
 change, and he waves the flag. He holds it whenever his hands are free. Pick another flag
 for the same language below, or none.
 
 Claude's own answers stay in the language you write in.
 
-To add a language, put its words in `hooks/translations.ts`, a line in `LANGUAGES` in
-`hooks/words.ts`, and its flags in `hooks/flags.ts`.
+To add a language, put its words in `hooks/translations.ts` and
+`hooks/play-words.ts`, a line in
+`LANGUAGES` in `hooks/words.ts`, and its flags in `hooks/flags.ts`.
 
 ## See your usage
 
@@ -128,6 +136,35 @@ It counts the session logs Claude Code keeps on this computer, with Node.js, whi
 be installed. Only times, models and token counts are read, and nothing leaves the
 computer. Tokens include cache and subagents, and each reply counts once, though the
 logs hold it several times; tools that count every line show more.
+
+## Win trophies
+
+The panel's tab **Trophies** shows your rank and twenty trophies. The rank goes by all
+tokens ever counted on this computer:
+
+| Rank | Tokens | Rank | Tokens |
+| --- | --- | --- | --- |
+| Rookie | 0 | Emerald | 5 billion |
+| Bronze | 10 million | Diamond | 10 billion |
+| Silver | 100 million | Master | 25 billion |
+| Gold | 500 million | Grandmaster | 50 billion |
+| Platinum | 2 billion | Legend | 100 billion |
+
+Click a trophy to see how to win it, how far you are and what it unlocks. He cheers when
+you win one. Ranks and trophies stay yours, even once old logs are gone.
+
+Three trophies are secrets, each with a game behind it. Their hints are on the shelf.
+
+<details>
+<summary>Spoiler: where the games are</summary>
+
+- **Jump:** click him five times, fast.
+- **Catch:** click his pet five times, fast.
+- **Duel:** click the badge of your rank three times, fast.
+
+Once found, a game has a button on its trophy.
+
+</details>
 
 ## Good to know
 

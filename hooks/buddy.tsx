@@ -4,12 +4,18 @@ import type { Mode } from '../types'
 import { DARK, asideOf, beat, body, hop, shift } from './figure'
 import type { Look } from './figure'
 import { bubble } from './flags'
+import { PET_TALL, PET_WIDE, petAt } from './pets'
+import type { Mood } from './pets'
+import { CUP } from './sprites'
 import type { Rect } from './wardrobe'
 
-// A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square.
-const COLUMNS = 14
+// A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square. A
+// pet has four cells more, to his left.
+export const COLUMNS = 14
+export const PET_COLUMNS = 4
 const ROWS = 3
 const PX = COLUMNS / 48
+const LEFT = PET_COLUMNS / PX
 const PY = ROWS / 28
 
 const PAPER = '#F5F4EE'
@@ -139,6 +145,18 @@ const props = (mode: Mode, t: number, aside: number, hello: string): Rect[] => {
         ...[[6, 8], [aside ? 45 : 40, 6], [37, 16]].flatMap(([x = 0, y = 0], i): Rect[] =>
           (t + i * 3) % 8 < 5 ? [[x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]] : []),
       ]
+    case 'cheer':
+      return [
+        ...shift(CUP, aside, 2 - hop(t)),
+        ...[[6, 8], [aside ? 46 : 41, 7], [11, 3], [37, 17]].flatMap(([x = 0, y = 0], i): Rect[] =>
+          (t + i * 3) % 8 < 5 ? [[x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]] : []),
+      ]
+    case 'dizzy':
+      // Stars go round his head.
+      return [0, 1, 2].flatMap((i): Rect[] => {
+        const [x, y] = ORBIT[(t + i * 2) % 6] ?? ORBIT[0]
+        return [[x + 1, y - 2, 1, 3, GOLD], [x, y - 1, 3, 1, GOLD]]
+      })
     case 'error':
       return beat(t) ? [] : [[35, 8, 2, 6, RED], [35, 16, 2, 2, RED]]
     case 'poke':
@@ -150,11 +168,25 @@ const props = (mode: Mode, t: number, aside: number, hello: string): Rect[] => {
   }
 }
 
-type State = { t: number; isHovered: boolean }
+// His pet does as he does, in its own way.
+const moodOf = (mode: Mode): Mood => (mode === 'sleep' ? 'asleep' : /^(done|cheer|hello)$/.test(mode) ? 'glad' : 'awake')
+const GLAD = 10
 
-const Buddy: ClientModule<{ mode: Mode; words: string; hello: string; helpers: number } & Look, State> = ({ mode, words, hello, helpers: count, ...look }, surface) => {
+const petted = (kind: string, color: string, mode: Mode, t: number, since: number | undefined): Rect[] => {
+  const isGlad = since !== undefined && t - since < GLAD
+  const up = isGlad ? Math.floor((t - since) / 3) : 0
+  return [
+    ...shift(petAt(kind, color, isGlad ? 'glad' : moodOf(mode), t), 0, 28 - PET_TALL),
+    ...(isGlad ? shift([[0, 0, 2, 1, PINK], [3, 0, 2, 1, PINK], [0, 1, 5, 1, PINK], [1, 2, 3, 1, PINK], [2, 3, 1, 1, PINK]], 4, 10 - up) : []),
+  ]
+}
+
+export type BuddyProps = { mode: Mode; words: string; hello: string; helpers: number; pet: { kind: string; color: string; name: string } | null } & Look
+type State = { t: number; pointed: 'him' | 'pet' | undefined; since?: number }
+
+const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: count, pet, ...look }, surface) => {
   const { Box, Text } = surface.elements
-  const state = surface.state ?? { t: 1, isHovered: false }
+  const state = surface.state ?? { t: 1, pointed: undefined }
 
   if (surface.state === undefined) {
     surface.setState(state)
@@ -164,28 +196,38 @@ const Buddy: ClientModule<{ mode: Mode; words: string; hello: string; helpers: n
         surface.setState({ ...now, t: now.t + 1 })
       }
     })
-    surface.onPointer(e => {
-      const now = surface.state
-      if (e.type === 'down') surface.post('poke')
-      if (now && (e.type === 'enter' || e.type === 'leave')) {
-        surface.setState({ ...now, isHovered: e.type === 'enter' })
-      }
-    })
   }
+  // Set at every call: the pet may have come or gone.
+  surface.onPointer(e => {
+    const now = surface.state
+    if (now === undefined) return
+    const on = pet && (e.fine?.x ?? e.x + 0.5) < PET_WIDE * PX ? 'pet' : 'him'
+    if (e.type === 'down') {
+      surface.post(on === 'pet' ? 'pet' : 'poke')
+      if (on === 'pet') surface.setState({ ...now, since: now.t })
+    } else {
+      const pointed = e.type === 'leave' ? undefined : on
+      if (pointed !== now.pointed) surface.setState({ ...now, pointed })
+    }
+  })
+
+  const { t, pointed, since } = state
+  const him = [...body(mode, t, look), ...props(mode, t, asideOf(look), hello), ...helpers(mode, count, t)]
+  const rects = pet ? [...shift(him, LEFT, 0), ...petted(pet.kind, pet.color, mode, t, since)] : him
 
   return (
-    <Box width={COLUMNS} height={ROWS}>
-      {[...body(mode, state.t, look), ...props(mode, state.t, asideOf(look), hello), ...helpers(mode, count, state.t)].map(([x, y, wide, tall, color]) => (
+    <Box width={COLUMNS + (pet ? PET_COLUMNS : 0)} height={ROWS}>
+      {rects.map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (
-        <Box position="absolute" left={9} top={state.t % 16 < 8 ? 0.4 : 0.1}>
+        <Box position="absolute" left={9 + (pet ? PET_COLUMNS : 0)} top={t % 16 < 8 ? 0.4 : 0.1}>
           <Text dimColor>zz</Text>
         </Box>
       )}
-      {state.isHovered && (
+      {pointed && (
         <Box position="absolute" right={0} top={0} backgroundColor={DARK}>
-          <Text color={PAPER} wrap="truncate-end">{words}</Text>
+          <Text color={PAPER} wrap="truncate-end">{pointed === 'pet' && pet ? pet.name : words}</Text>
         </Box>
       )}
     </Box>

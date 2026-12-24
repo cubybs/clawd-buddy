@@ -2,8 +2,12 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Mode } from '../types'
-import { languageNow, registerSettings, startSettings } from './settings'
-import { lookOf, refreshUsage, registerUsage, startUsage, toggleUsage } from './usage-panel'
+import type { BuddyProps } from './buddy'
+import { startAwards } from './awards'
+import { petNow, startPets } from './pet-page'
+import { registerSettings, startSettings } from './settings'
+import { languageNow } from './speech'
+import { lookOf, playGame, refreshUsage, registerUsage, startUsage, toggleUsage } from './usage-panel'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
@@ -36,6 +40,18 @@ let before: Mode = 'idle'
 let isBusy = false
 let turn = 0
 
+// Five clicks in a row lead to a game: on him to one, on his pet to another.
+const SECRET = 5
+const QUICK_MS = 650
+const DIZZY_MS = 1_300
+let clicked = { on: '', at: 0, times: 0 }
+
+async function countClick($: EngineInterface, on: string): Promise<number> {
+  const at = await $.clock.now()
+  clicked = { on, at, times: clicked.on === on && at - clicked.at < QUICK_MS ? clicked.times + 1 : 1 }
+  return clicked.times
+}
+
 async function go($: EngineInterface, next: Mode): Promise<void> {
   current = next
   const mine = ++turn
@@ -50,6 +66,7 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
   // Still busy once the turn is over: background agents are at work.
   if (next === 'done') then(4_000, () => (isBusy ? 'juggle' : 'idle'))
   if (next === 'error') then(2_500, () => (isBusy ? 'think' : 'idle'))
+  if (next === 'dizzy') then(DIZZY_MS + 900, () => (before === 'sleep' ? 'idle' : before))
   if (next === 'poke') then(900, () => (before === 'sleep' ? 'idle' : before))
   await update($, mode, () => next)
 }
@@ -61,6 +78,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await go($, 'hello')
     await startSettings($)
+    await startPets($)
+    await startAwards($)
     await startUsage($)
     return next(e)
   })
@@ -127,11 +146,11 @@ export const register: Register = on => {
       await update($, crew, () => 0)
     }
     if (e.status === 'waiting' && current !== 'wait') {
-      if (current !== 'poke') before = current
+      if (!/^(poke|dizzy)$/.test(current)) before = current
       await go($, 'wait')
     } else if (e.status === 'busy' && current === 'wait') {
       await go($, before)
-    } else if (e.status === 'idle' && !/^(idle|sleep|hello|done|error|poke)$/.test(current)) {
+    } else if (e.status === 'idle' && !/^(idle|sleep|hello|done|error|poke|dizzy)$/.test(current)) {
       await go($, 'idle')
     }
     return next(e)
@@ -139,10 +158,15 @@ export const register: Register = on => {
 
   on('ui.message', async ($, e, next) => {
     if (e.data === 'poke') {
-      if (current !== 'poke') before = current
-      await go($, 'poke')
-      await toggleUsage($)
+      const times = await countClick($, 'him')
+      if (times > SECRET) return next(e)
+      if (!/^(poke|dizzy)$/.test(current)) before = current
+      await go($, times === SECRET ? 'dizzy' : 'poke')
+      // The clicks right after the first are a game, not a wish to fold it again.
+      if (times === 1) await toggleUsage($)
+      if (times === SECRET) $.clock.after(DIZZY_MS, () => void playGame($, 'run'))
     }
+    if (e.data === 'pet' && (await countClick($, 'pet')) === SECRET) await playGame($, 'rain')
     return next(e)
   })
 
@@ -153,14 +177,16 @@ export const register: Register = on => {
     const now = await read($, mode)
     const helpers = await read($, crew)
     const look = await lookOf($)
+    const pet = await petNow($)
     const { hello, words } = await languageNow($)
+    const width = pet ? 18 : 14
     const { Box, Client } = $.ui.resolve(e)
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
-        <Box position="absolute" anchor="above" right={0} width={14} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: words.modes[now], hello, helpers, ...look }} width={14} height={3} />
+        <Box position="absolute" anchor="above" right={0} width={width} height={3}>
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: words.modes[now], hello, helpers, pet, ...look } satisfies BuddyProps} width={width} height={3} />
         </Box>
       </Box>
     )

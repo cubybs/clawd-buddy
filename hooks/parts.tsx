@@ -3,6 +3,7 @@ import type { Elements } from 'claude-code'
 // What the panel and its settings are both built from.
 
 export type Table = Elements['desktop']
+export type Room = { columns: number; isWide: boolean; isTight: boolean }
 
 // See-through grays: they suit a light and a dark theme alike.
 export const FILL = '#80808029'

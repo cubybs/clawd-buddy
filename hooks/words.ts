@@ -1,15 +1,18 @@
 import type { Mode } from '../types'
+import { PLAY_EN } from './play-words'
+import type { Play } from './play-words'
 import { DE, ES, FR, IT, PL, PT, TR } from './translations'
 
 // Every text of the panel and of his, and how a language writes its numbers.
-// To add a language: its words in translations.ts, a line in LANGUAGES below,
-// and its flags in flags.ts.
+// To add a language: its words in translations.ts and
+// play-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
 
 export type Piece =
   | 'top' | 'party' | 'wizard' | 'crown' | 'cap' | 'beanie' | 'santa' | 'cowboy'
   | 'tee' | 'sailor' | 'suit' | 'hoodie' | 'overalls' | 'cape' | 'scarf' | 'sweater'
   | 'sneakers' | 'boots' | 'rain' | 'dress' | 'slippers' | 'skates' | 'socks' | 'elf'
   | 'bow' | 'glasses' | 'shades' | 'mustache'
+  | 'helmet' | 'space' | 'golden'
 
 export type Words = {
   decimal: string
@@ -82,6 +85,7 @@ export type Words = {
 
   modes: Record<Mode, string>
   pieces: Record<Piece, string>
+  play: Play
 }
 
 export const EN: Words = {
@@ -121,14 +125,16 @@ export const EN: Words = {
   modes: {
     idle: 'Ready', sleep: 'Napping', think: 'Thinking', edit: 'Editing', run: 'Running', read: 'Reading', search: 'Searching',
     web: 'On the web', browse: 'Browsing', test: 'Testing', install: 'Installing', git: 'Using git', plan: 'Planning', tool: 'Using a tool',
-    hello: 'Hello!', ponder: 'Thinking hard', juggle: 'Subagents', wait: 'Your turn', done: 'Done!', error: 'Oops', poke: 'Hey!', sweep: 'Tidying up',
+    hello: 'Hello!', ponder: 'Thinking hard', juggle: 'Subagents', wait: 'Your turn', done: 'Done!', error: 'Oops', poke: 'Hey!', sweep: 'Tidying up', dizzy: 'Dizzy', cheer: 'Hooray!',
   },
   pieces: {
     top: 'Top hat', party: 'Party hat', wizard: 'Wizard', crown: 'Crown', cap: 'Cap', beanie: 'Beanie', santa: 'Santa hat', cowboy: 'Cowboy',
     tee: 'T-shirt', sailor: 'Stripes', suit: 'Suit', hoodie: 'Hoodie', overalls: 'Overalls', cape: 'Hero cape', scarf: 'Scarf', sweater: 'Sweater',
     sneakers: 'Sneakers', boots: 'Boots', rain: 'Rain boots', dress: 'Dress shoes', slippers: 'Slippers', skates: 'Skates', socks: 'Socks', elf: 'Elf shoes',
     bow: 'Bow', glasses: 'Glasses', shades: 'Shades', mustache: 'Mustache',
+    helmet: 'Space helmet', space: 'Space suit', golden: 'Golden shoes',
   },
+  play: PLAY_EN,
 }
 
 export type Language = {

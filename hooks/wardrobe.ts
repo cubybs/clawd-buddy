@@ -1,4 +1,5 @@
 import type { Slot } from '../types'
+import type { Trophy } from './ranks'
 import type { Piece } from './words'
 
 // What he can wear, as the pixels of figure.ts: from the left edge and the top
@@ -25,9 +26,10 @@ export const shade = (color: string, by = 0.6): string =>
   `#${[1, 3, 5].map(i => Math.round(Number.parseInt(color.slice(i, i + 2), 16) * by).toString(16).padStart(2, '0')).join('')}`
 
 type Draw = (color: string) => Rect[]
-export type Hat = { id: Piece; color: string; draw: Draw }
+// A few have to be won first.
+export type Hat = { id: Piece; color: string; lock?: Trophy; draw: Draw }
 export type Outfit = {
-  id: Piece; color: string; draw: Draw
+  id: Piece; color: string; lock?: Trophy; draw: Draw
   // How much of an arm's four pixels it covers, and in what color if not its own.
   sleeve: 0 | 2 | 3
   sleeveColor?: string
@@ -35,7 +37,7 @@ export type Outfit = {
   behind?: Draw
 }
 export type Shoe = {
-  id: Piece; color: string
+  id: Piece; color: string; lock?: Trophy
   // From a leg's left edge and its foot, and what a sitting one's sole shows.
   draw: Draw
   sole: string
@@ -51,6 +53,10 @@ export const HATS: readonly Hat[] = [
   { id: 'beanie', color: TEAL, draw: c => [[6, -9, 4, 3, PAPER], [4, -6, 8, 1, c], [3, -5, 10, 2, c], [2, -3, 12, 3, shade(c, 0.75)], [4, -3, 1, 3, c], [7, -3, 1, 3, c], [10, -3, 1, 3, c]] },
   { id: 'santa', color: RED, draw: c => [[7, -8, 6, 1, c], [5, -7, 10, 2, c], [3, -5, 10, 1, c], [2, -4, 12, 2, c], [14, -6, 2, 1, c], [14, -5, 3, 3, PAPER], [1, -2, 14, 2, PAPER]] },
   { id: 'cowboy', color: BROWN, draw: c => [[4, -8, 3, 1, c], [9, -8, 3, 1, c], [3, -7, 10, 5, c], [3, -4, 10, 1, shade(c)], [-2, -3, 2, 1, c], [16, -3, 2, 1, c], [-1, -2, 18, 2, c]] },
+  { id: 'helmet', color: '#C9CDD8', lock: 'ten', draw: c => [
+    [11, -8, 2, 2, RED], [11, -6, 1, 2, c], [2, -4, 12, 2, c], [0, -3, 16, 3, c], [-2, -1, 3, 8, c], [15, -1, 3, 8, c], [0, 6, 16, 2, shade(c, 0.75)],
+    [1, -1, 14, 1, '#5C86B8'], [12, 0, 2, 1, '#EAF6FF'], [13, 1, 1, 1, '#EAF6FF'], [-3, 2, 1, 3, RED], [18, 2, 1, 3, RED],
+  ] },
 ]
 
 export const OUTFITS: readonly Outfit[] = [
@@ -62,6 +68,9 @@ export const OUTFITS: readonly Outfit[] = [
   { id: 'cape', color: RED, sleeve: 0, behind: c => [[-2, 5, 20, 5, c], [-3, 9, 22, 5, c], [-4, 13, 24, 3, c]], draw: c => [[0, 6, 16, 1, c], [7, 6, 2, 1, GOLD], [6, 8, 4, 1, GOLD], [5, 9, 6, 1, GOLD], [7, 10, 2, 1, GOLD]] },
   { id: 'scarf', color: TEAL, sleeve: 0, draw: c => [[-1, 6, 18, 2, c], [2, 6, 2, 2, PAPER], [7, 6, 2, 2, PAPER], [11, 8, 3, 4, c], [11, 10, 3, 1, PAPER]] },
   { id: 'sweater', color: RED, sleeve: 3, draw: c => [[0, 6, 16, 6, c], [0, 7, 16, 1, PAPER], ...Array.from({ length: 8 }, (_, i): Rect => [i * 2, i % 2 ? 9 : 10, 2, 1, PAPER]), [0, 11, 16, 1, GREEN]] },
+  { id: 'space', color: '#C9CDD8', lock: 'hundred', sleeve: 3, draw: c => [
+    [0, 7, 16, 5, c], [0, 7, 1, 5, shade(c, 0.75)], [15, 7, 1, 5, shade(c, 0.75)], [4, 8, 8, 3, SLATE], [5, 9, 1, 1, RED], [7, 9, 1, 1, GOLD], [9, 9, 2, 1, '#7FD6E8'], [0, 11, 16, 1, '#E8772E'],
+  ] },
 ]
 
 export const SHOES: readonly Shoe[] = [
@@ -73,9 +82,10 @@ export const SHOES: readonly Shoe[] = [
   { id: 'skates', color: BLUE, sole: PAPER, dot: GOLD, draw: c => [[0, -4, 2, 2, PAPER], [0, -3, 2, 1, c], [0, -2, 3, 1, c], [0, -1, 1, 1, GOLD], [2, -1, 1, 1, GOLD]] },
   { id: 'socks', color: GREEN, sole: PAPER, draw: c => [[0, -4, 2, 1, PAPER], [0, -3, 2, 1, c], [0, -2, 2, 1, PAPER], [0, -1, 3, 1, c]] },
   { id: 'elf', color: TEAL, sole: '#2B7367', dot: GOLD, draw: c => [[0, -3, 2, 1, GOLD], [0, -2, 3, 2, c], [3, -3, 1, 2, c]] },
+  { id: 'golden', color: '#F0B92C', lock: 'week', sole: '#FFF0B5', dot: PAPER, draw: c => [[-1, -5, 1, 2, PAPER], [-1, -4, 2, 1, PAPER], [0, -3, 2, 1, c], [0, -2, 3, 1, c], [0, -1, 3, 1, '#FFF0B5']] },
 ]
 
 // The bow is one more, which `/bow` puts on too.
 export const EXTRAS = ['glasses', 'shades', 'mustache'] as const
 
-export const PIECES: Record<Slot, readonly { id: Piece; color: string }[]> = { hat: HATS, outfit: OUTFITS, shoes: SHOES }
+export const PIECES: Record<Slot, readonly { id: Piece; color: string; lock?: Trophy }[]> = { hat: HATS, outfit: OUTFITS, shoes: SHOES }

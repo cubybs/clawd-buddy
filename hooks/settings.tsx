@@ -1,28 +1,32 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { Mode, Page, Slot, Tongue, UsageData, Wearing } from '../types'
+import type { Page, Slot, Tongue, UsageData, Wearing } from '../types'
+import { awardsNow, checkAwards } from './awards'
 import { PICKER, WHEEL } from './color'
 import { body, pictureOf } from './figure'
 import type { Look } from './figure'
 import { FLAGS, bubble } from './flags'
 import { FILL, GAP, PICKED, pill } from './parts'
-import type { Table } from './parts'
+import type { Room, Table } from './parts'
+import { petNow, pets } from './pet-page'
+import { strike } from './pose'
+import type { Trophy } from './ranks'
+import { languageNow } from './speech'
+import { lockOn } from './sprites'
 import { CLAY, PALETTE, colorOf, hexOf, modelIds, modelName } from './usage'
 import type { Colors } from './usage'
 import { EXTRAS, PIECES } from './wardrobe'
 import type { Pick, WheelProps } from './wheel'
-import { LANGUAGES, languageOf } from './words'
-import type { Language } from './words'
+import { LANGUAGES } from './words'
 
-// Behind the panel's gear: what he wears, every color, and the language.
+// Behind the panel's gear: what he wears, his pet, every color, and the language.
 
 const NOTHING: Wearing = { hat: '', outfit: '', shoes: '', extras: [] }
 const bow = atom({ plugin: 'clawd-buddy', key: 'hasBow' } as const, false)
 const wear = atom({ plugin: 'clawd-buddy', key: 'wear' } as const, NOTHING, { shape: 'wear-1' })
 const colors = atom({ plugin: 'clawd-buddy', key: 'colors' } as const, {}, { shape: 'colors-1' })
 const tongue = atom({ plugin: 'clawd-buddy', key: 'tongue' } as const, { language: 'en', flag: '' }, { shape: 'tongue-1' })
-const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const settings = atom({ plugin: 'clawd-buddy', key: 'settings' } as const, { page: 'mascot', paint: 'mascot' }, { shape: 'settings-1' })
 
 const SLOTS: readonly Slot[] = ['hat', 'outfit', 'shoes']
@@ -35,10 +39,6 @@ const EYEWEAR = ['glasses', 'shades']
 
 export async function colorsNow($: EngineInterface): Promise<Colors> {
   return read($, colors)
-}
-
-export async function languageNow($: EngineInterface): Promise<Language> {
-  return languageOf((await read($, tongue)).language)
 }
 
 export async function dressNow($: EngineInterface): Promise<Omit<Look, 'isSitting'>> {
@@ -72,26 +72,13 @@ async function registerCommands($: EngineInterface): Promise<void> {
 }
 
 const HELLO_MS = 3_000
-let greetings = 0
-let greetedIn: Mode = 'idle'
-
-// He says hello with his flag, then goes on with what he did, unless
-// something new has come up meanwhile.
-async function greet($: EngineInterface): Promise<void> {
-  const mine = ++greetings
-  const was = await read($, mode)
-  if (was !== 'hello') greetedIn = was
-  await update($, mode, () => 'hello')
-  $.clock.after(HELLO_MS, () => {
-    if (mine === greetings) void update($, mode, now => (now === 'hello' ? greetedIn : now))
-  })
-}
 
 async function speak($: EngineInterface, change: Partial<Tongue>): Promise<void> {
   await update($, tongue, was => ({ ...was, ...change }))
   await $.store.set('tongue', await read($, tongue))
   if (change.language !== undefined) await registerCommands($)
-  if (change.flag !== '') await greet($)
+  // He says hello with his flag.
+  if (change.flag !== '') await strike($, 'hello', HELLO_MS)
 }
 
 async function toggleBow($: EngineInterface): Promise<boolean> {
@@ -104,6 +91,7 @@ async function toggleBow($: EngineInterface): Promise<boolean> {
 async function putOn($: EngineInterface, change: (was: Wearing) => Wearing): Promise<void> {
   await update($, wear, change)
   await $.store.set('wear', await read($, wear))
+  await checkAwards($)
 }
 
 // While the wheel is dragged the color shows at once, and is kept at the end.
@@ -135,29 +123,38 @@ export function registerSettings(on: On): void {
   })
 }
 
-export type Room = { columns: number; isWide: boolean; isTight: boolean }
-
 async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isTight }: Room) {
   const { Box, Text, Button, Svg } = table
   const { words } = await languageNow($)
   const on = await read($, wear)
   const hasBow = await read($, bow)
   const picked = await read($, colors)
+  const { earned } = await awardsNow($)
+  const { awards } = words.play
   const look: Look = { ...(await dressNow($)), isSitting: false }
   const bare: Look = { hasBow: false, color: look.color, isSitting: false, flag: '', wear: { extras: [] } }
 
-  // Nine to a row, whatever its width: he himself fills up a wide one.
+  // As many to a row whatever its width: he himself fills up a wide one. Where it
+  // is tight there is none to take a thing off, which a second click does too.
+  const across = isTight ? 9 : 10
   const mirror = isWide ? 16 : 0
   const naming = namingOf([...SLOTS.map(slot => words[slot]), words.extras], isTight)
   const between = isTight ? 0.3 : 0.5
-  const tile = Math.min(6, (columns - mirror - (isWide ? 2 : 0) - naming - 1) / 9 - between)
+  const tile = Math.min(6, (columns - mirror - (isWide ? 2 : 0) - naming - 1) / across - between)
   const wide = Math.floor(tile * 8.4) - 6
   const lines = (wide * 16) / 22 / 20 + 0.35
 
-  const picture = (key: string, label: string, isOn: boolean, worn: Look, crop: keyof typeof CROPS, onPress: () => Promise<unknown>) => (
-    <Button key={key} plain label={label} onPress={async () => { await onPress() }}>
+  const picture = (key: string, label: string, isOn: boolean, worn: Look, crop: keyof typeof CROPS, onPress: () => Promise<unknown>, lock?: Trophy) => (
+    <Button
+      key={key} plain label={label}
+      onPress={async () => {
+        // Asked anew: it may have been won since this was drawn.
+        if (lock !== undefined && (await awardsNow($)).earned[lock] === undefined) $.ui.toast(words.play.locked(awards[lock][1]))
+        else await onPress()
+      }}
+    >
       <Box width={tile} height={lines} padding={0} alignItems="center" justifyContent="center" borderStyle="round" borderColor={isOn ? 'text' : '#00000000'} backgroundColor={isOn ? PICKED : FILL}>
-        <Svg {...pictureOf(body('tool', 0, worn), CROPS[crop], wide)} alt={label} />
+        <Svg {...pictureOf(body('tool', 0, worn), CROPS[crop], wide, lock !== undefined && earned[lock] === undefined ? lockOn(CROPS[crop]) : undefined)} alt={label} />
       </Box>
     </Button>
   )
@@ -195,11 +192,11 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
           const pieces = PIECES[slot]
           const worn = pieces.find(({ id }) => id === on[slot])
           return row(title, worn ? words.pieces[worn.id] : words.none, [
-            picture(`${slot}-none`, `${title}: ${words.none}`, on[slot] === '', bare, slot, () => putOn($, was => ({ ...was, [slot]: '' }))),
-            ...pieces.map(({ id, color }) => picture(
+            isTight ? null : picture(`${slot}-none`, `${title}: ${words.none}`, on[slot] === '', bare, slot, () => putOn($, was => ({ ...was, [slot]: '' }))),
+            ...pieces.map(({ id, color, lock }) => picture(
               `${slot}-${id}`, `${title}: ${words.pieces[id]}`, on[slot] === id,
               { ...bare, wear: { extras: [], [slot]: { id, color: picked[`${slot}:${id}`] ?? color } } }, slot,
-              () => putOn($, was => ({ ...was, [slot]: was[slot] === id ? '' : id })),
+              () => putOn($, was => ({ ...was, [slot]: was[slot] === id ? '' : id })), lock,
             )),
           ])
         })}
@@ -223,6 +220,7 @@ async function palette($: EngineInterface, table: Table, data: UsageData | undef
   const picked = await read($, colors)
   const { paint: painted } = await read($, settings)
   const { wear: worn } = await dressNow($)
+  const pet = await petNow($)
 
   const own = [
     ['mascot', words.mascot, picked.mascot ?? CLAY] as const,
@@ -231,6 +229,7 @@ async function palette($: EngineInterface, table: Table, data: UsageData | undef
       const piece = PIECES[slot].find(({ id }) => id === worn[slot]?.id)
       return piece ? [[`${slot}:${piece.id}`, words.pieces[piece.id], worn[slot]?.color ?? piece.color] as const] : []
     }),
+    ...(pet ? [[`pet:${pet.kind}`, pet.name, pet.color] as const] : []),
   ]
   const things = [
     ...own,
@@ -380,11 +379,13 @@ export async function drawSettings($: EngineInterface, table: Table, data: Usage
   const to = (next: Page) => () => update($, settings, was => ({ ...was, page: next }))
   return {
     tabs: [
-      ...(['mascot', 'colors', 'language'] as const).map(one => pill(table, `page-${one}`, words[one], page === one, to(one))),
+      ...(['mascot', 'pets', 'colors', 'language'] as const).map(one => pill(table, `page-${one}`, one === 'pets' ? words.play.pets : words[one], page === one, to(one))),
       // Where it is tight there is no room for it beside the color.
       isTight && page === 'colors' ? pill(table, 'colors-reset', words.resetAll, false, () => resetColors($), '↺') : null,
     ],
-    body: page === 'mascot' ? await wardrobe($, table, room) : page === 'colors' ? await palette($, table, data, room) : await languages($, table, room),
-    foot: page === 'mascot' ? words.dressHint : page === 'colors' ? words.colorHint : words.languageHint,
+    body: page === 'mascot' ? await wardrobe($, table, room)
+      : page === 'pets' ? await pets($, table, room, { ...(await dressNow($)), isSitting: false })
+      : page === 'colors' ? await palette($, table, data, room) : await languages($, table, room),
+    foot: page === 'mascot' ? words.dressHint : page === 'pets' ? words.play.petHint : page === 'colors' ? words.colorHint : words.languageHint,
   }
 }

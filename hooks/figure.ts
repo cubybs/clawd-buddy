@@ -50,9 +50,10 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   // How far the body sinks onto its legs, and the whole of him sideways.
   const sunk = mode === 'sleep' ? 2 + (t % 24 < 12 ? 0 : 1) : mode === 'poke' ? 2 * b : mode === 'idle' && t % 24 < 12 ? 1 : 0
   const sink = isSitting ? SEAT - (sunk > 0 ? 0 : 1) : sunk
-  const jump = mode === 'done' ? hop(t) - 1 : 0
+  const jump = mode === 'done' || mode === 'cheer' ? hop(t) - 1 : 0
   const y = 12 + sink - Math.max(0, jump)
-  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0 : 0
+  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0
+    : mode === 'dizzy' ? [0, 2, 2, 0, -2, -2][t % 6] ?? 0 : 0
   const step = mode === 'run' || mode === 'ponder' ? b : 0
   // Idle, he glances left, then right, then gives a little wave.
   const spell = mode === 'idle' ? t % 110 : 0
@@ -61,12 +62,14 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   const left = y + 5 - (isTapping ? 2 * b : 0)
   const flag = isFlying(mode, look) ? FLAGS[look.flag] : undefined
   const right = y + 5 - (isTapping ? 2 - 2 * b : isWaving ? (flag ? 0 : 4) + 2 * b : 0)
-  const isHolding = mode === 'done' || mode === 'wait'
+  const isHolding = mode === 'done' || mode === 'wait' || mode === 'cheer'
 
   const eye = (x: number): Rect[] =>
     mode === 'sleep' || (mode === 'idle' && t % 40 === 0) ? [[x, y + 3, 2, 1, DARK]]
     : mode === 'error' ? [[x, y + 2, 1, 1, DARK], [x + 1, y + 3, 1, 1, DARK]]
     : mode === 'poke' ? [[x, y + 2, 2, 3, DARK]]
+    // Round and round.
+    : mode === 'dizzy' ? [[x - 1, y + 1, 4, 4, '#F5F4EE'], [x + (t % 4 === 0 || t % 4 === 3 ? 0 : 1), y + (t % 4 < 2 ? 2 : 3), 1, 1, DARK]]
     : [[x, y + 2, 2, 2, DARK]]
 
   const hat = HATS.find(({ id }) => id === wear.hat?.id)
@@ -136,11 +139,12 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   ], dx, 0)
 }
 
-// A part of the grid as a picture this many CSS pixels wide.
-export const pictureOf = (rects: readonly Rect[], [x, y, w, h]: readonly [number, number, number, number], width: number): { source: string; width: number; height: number } => {
-  const height = Math.round((width * h) / w)
-  // Neighbors of one color share a path, and what lies outside is left out: many
-  // pictures have to fit into one drawing.
+// A part of the grid: its left, its top, how wide and how tall.
+export type Frame = readonly [number, number, number, number]
+
+// Neighbors of one color share a path, and what lies outside is left out: many
+// pictures have to fit into one drawing.
+const pathsOf = (rects: readonly Rect[], [x, y, w, h]: Frame): string => {
   const parts: { color: string; d: string }[] = []
   for (const [left, top, wide, tall, color] of rects) {
     if (left >= x + w || left + wide <= x || top >= y + h || top + tall <= y) continue
@@ -149,8 +153,16 @@ export const pictureOf = (rects: readonly Rect[], [x, y, w, h]: readonly [number
     if (last?.color === color) last.d += d
     else parts.push({ color, d })
   }
+  return parts.map(({ color, d }) => `<path fill="${color}" d="${d}"/>`).join('')
+}
+
+// As a picture this many CSS pixels wide, faint if something lies over it.
+export const pictureOf = (rects: readonly Rect[], frame: Frame, width: number, over?: readonly Rect[]): { source: string; width: number; height: number } => {
+  const [x, y, w, h] = frame
+  const height = Math.round((width * h) / w)
+  const paths = pathsOf(rects, frame)
   return {
-    source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" shape-rendering="crispEdges">${parts.map(({ color, d }) => `<path fill="${color}" d="${d}"/>`).join('')}</svg>`,
+    source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" shape-rendering="crispEdges">${over ? `<g opacity=".35">${paths}</g>${pathsOf(over, frame)}` : paths}</svg>`,
     width,
     height,
   }

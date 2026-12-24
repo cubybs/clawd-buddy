@@ -5,7 +5,7 @@ import type { Look } from '../hooks/figure'
 import { EXTRAS, HATS, OUTFITS, PIECES, SHOES } from '../hooks/wardrobe'
 import type { Mode, Slot } from '../types'
 
-const MODES: readonly Mode[] = ['idle', 'sleep', 'think', 'edit', 'run', 'read', 'tool', 'hello', 'ponder', 'juggle', 'wait', 'done', 'error', 'poke', 'sweep']
+const MODES: readonly Mode[] = ['idle', 'sleep', 'think', 'edit', 'run', 'read', 'tool', 'hello', 'ponder', 'juggle', 'wait', 'done', 'error', 'poke', 'sweep', 'dizzy', 'cheer']
 const SKIN = '#D97757'
 const bare: Look = { hasBow: false, color: SKIN, isSitting: false, flag: '', wear: { extras: [] } }
 const wearing = (slot: Slot, id: string, color = '#123456'): Look => ({ ...bare, wear: { extras: [], [slot]: { id, color } } })
@@ -32,7 +32,7 @@ describe('every piece', () => {
         expect(body('tool', 0, { ...wearing(slot, id), isSitting }).some(rect => rect[4] === '#123456')).toBe(true)
       }
     }
-    expect([HATS.length, OUTFITS.length, SHOES.length]).toEqual([8, 8, 8])
+    expect([HATS.length, OUTFITS.length, SHOES.length]).toEqual([9, 9, 9])
   })
 
   test('leaves him as he was when it is off, or no longer known', () => {

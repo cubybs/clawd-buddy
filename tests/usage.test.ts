@@ -183,7 +183,7 @@ test('every tab is as tall as the others', async ($, on) => {
   for (const columns of [40, 60, 90, 120]) {
     const ui = await $.ui.mount({ ...BAND, viewport: { columns, rows: 40 }, props: { ...BAND.props, bodyColumns: columns } })
     const heights = new Set<unknown>()
-    for (const key of ['tab-overview', 'tab-days', 'tab-models', 'settings', 'page-colors', 'page-mascot']) {
+    for (const key of ['tab-overview', 'tab-days', 'tab-models', 'tab-trophies', 'settings', 'page-colors', 'page-pets', 'page-language', 'page-mascot']) {
       await ui.press({ key })
       const body = (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflow === 'hidden')
       expect(body.length).toBe(1)
@@ -192,6 +192,8 @@ test('every tab is as tall as the others', async ($, on) => {
     expect(heights.size).toBe(1)
     // The gear leads back to where it was opened.
     await ui.press({ key: 'settings' })
+    expect(await ui.find({ type: 'Button', key: 'badge' })).toBeDefined()
+    await ui.press({ key: 'tab-models' })
     expect(await ui.find({ type: 'Button', key: 'range-all' })).toBeDefined()
     expect((await ui.findAll({ type: 'Text' })).some(found => found.text === 'Opus 5')).toBe(true)
     await ui.unmount()
@@ -214,7 +216,7 @@ test('colors are picked, typed, kept and reset', async ($, on) => {
   await ui.press({ key: 'swatch-#338CED' })
   expect((await look()).color).toBe('#338CED')
   await ui.input({ key: 'hex', text: 'blue' })
-  expect(toasts.length).toBe(1)
+  expect(toasts.at(-1)).toBe('Type a color like #338CED.')
 
   await ui.press({ key: 'paint-claude-opus-5' })
   await ui.input({ key: 'hex', text: 'abcdef' })
