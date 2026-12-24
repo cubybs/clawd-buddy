@@ -125,7 +125,7 @@ export const EN: Words = {
   modes: {
     idle: 'Ready', sleep: 'Napping', think: 'Thinking', edit: 'Editing', run: 'Running', read: 'Reading', search: 'Searching',
     web: 'On the web', browse: 'Browsing', test: 'Testing', install: 'Installing', git: 'Using git', plan: 'Planning', tool: 'Using a tool',
-    hello: 'Hello!', ponder: 'Thinking hard', juggle: 'Subagents', wait: 'Your turn', done: 'Done!', error: 'Oops', poke: 'Hey!', sweep: 'Tidying up', dizzy: 'Dizzy', cheer: 'Hooray!',
+    hello: 'Hello!', ponder: 'Thinking hard', juggle: 'Subagents', wait: 'Your turn', done: 'Done!', error: 'Oops', poke: 'Hey!', sweep: 'Tidying up', cheer: 'Hooray!',
   },
   pieces: {
     top: 'Top hat', party: 'Party hat', wizard: 'Wizard', crown: 'Crown', cap: 'Cap', beanie: 'Beanie', santa: 'Santa hat', cowboy: 'Cowboy',

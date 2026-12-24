@@ -2,24 +2,24 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import type { Game, Range, Tab, UsageData } from '../types'
-import { awardsNow, checkAwards, discover, keepScore } from './awards'
+import { awardsNow, checkAwards, keepScore } from './awards'
 import type { ChartProps } from './chart'
 import type { Look } from './figure'
 import type { GameProps, Scored } from './game'
 import { FILL, GAP, SMALL, fit, pill } from './parts'
 import { petNow } from './pet-page'
-import { trophyOf } from './ranks'
+import { RIVALS } from './rivals'
 import { colorsNow, dressNow, drawSettings } from './settings'
 import { languageNow } from './speech'
 import { drawTrophies, shelfCount } from './trophies'
 import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
 
 const FRESH_MS = 60_000
-const TABS = ['overview', 'days', 'models', 'trophies'] as const
-const GAMES = ['run', 'rain', 'duel'] as const
+const TABS = ['overview', 'days', 'models', 'trophies', 'games'] as const
+const GAMES = ['run', 'duel'] as const
 
 const usage = atom({ plugin: 'clawd-buddy', key: 'usage' } as const, { isLoading: false }, { shape: 'usage-1' })
-const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', last: 'overview', game: 'run' }, { shape: 'view-5' })
+const view = atom({ plugin: 'clawd-buddy', key: 'view' } as const, { isOpen: false, tab: 'overview', range: 'all', last: 'overview', game: 'run' }, { shape: 'view-6' })
 
 let isCounting = false
 let countedAt = 0
@@ -51,10 +51,8 @@ export async function toggleUsage($: EngineInterface): Promise<boolean> {
   return isOpen
 }
 
-// A secret has been found, or a game is picked: the panel opens on it.
-export async function playGame($: EngineInterface, game: Game): Promise<void> {
-  await update($, view, was => ({ ...was, isOpen: true, tab: 'game' as const, game }))
-  await discover($, game)
+async function playGame($: EngineInterface, game: Game): Promise<void> {
+  await update($, view, was => ({ ...was, tab: 'games' as const, game }))
 }
 
 // Once the desktop app is there, which joins after the session has started.
@@ -112,7 +110,7 @@ export function registerUsage(on: On): void {
     const isWide = columns >= 84
     const isTight = columns < 54
     // Its tabs, and beside them the ranges, are two rows where one is too short.
-    const isStacked = columns < 62
+    const isStacked = columns < 68
 
     const brief = data && words.brief(
       amount(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens),
@@ -242,25 +240,24 @@ export function registerUsage(on: On): void {
       const props: GameProps = {
         game, look: await lookOf($), pet: await petNow($), best: (await awardsNow($)).scores[game], rows: lines,
         words: { start, again, score, best, yours, his, youWon, heWon, draw },
+        hits: Object.fromEntries(RIVALS.map(({ id, name }) => [id, play.hit(name)])),
       }
       return <Client key="game" module="./game.tsx" props={props} width="100%" height={lines} />
     }
     const body = settings ? settings.body
-      : tab === 'game' ? await arcade()
+      : tab === 'games' ? await arcade()
       : tab === 'trophies' ? await drawTrophies($, table, room, lines, to => playGame($, to))
       : data === undefined ? <Text color="inactive">{problem ?? words.counting}</Text>
       : tab === 'days' ? days(data) : tab === 'models' ? models(data) : overview(data)
-    const foot = fit(settings?.foot ?? (tab === 'game' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
+    const foot = fit(settings?.foot ?? (tab === 'games' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
     const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' ? was.last : was.tab }))
 
     // Beside the settings' own there is room for these in a wide panel alone.
     const tabs = settings && !isWide && !isStacked ? pill(table, 'settings-back', words.closeSettings, false, toggleSettings, '‹')
-      : TABS.map(key => pill(table, `tab-${key}`, key === 'trophies' ? play.trophies : words[key], tab === key, showTab(key)))
-    const { earned } = await awardsNow($)
+      : TABS.map(key => pill(table, `tab-${key}`, key === 'trophies' ? play.trophies : key === 'games' ? play.arcade : words[key], tab === key, showTab(key)))
     const beside = settings ? settings.tabs
       : tab === 'trophies' ? <Box height={1.5} alignItems="center" paddingX="sm"><Text color="inactive" tabular>{await shelfCount($)}</Text></Box>
-      // Only what has been found: the others are still a secret.
-      : tab === 'game' ? GAMES.filter(one => one === game || earned[trophyOf(one)] !== undefined).map(one => pill(table, `game-${one}`, play.games[one], one === game, () => playGame($, one)))
+      : tab === 'games' ? GAMES.map(one => pill(table, `game-${one}`, play.games[one], one === game, () => playGame($, one)))
       : RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key, showRange(key)))
 
     return (

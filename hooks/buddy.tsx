@@ -151,12 +151,6 @@ const props = (mode: Mode, t: number, aside: number, hello: string): Rect[] => {
         ...[[6, 8], [aside ? 46 : 41, 7], [11, 3], [37, 17]].flatMap(([x = 0, y = 0], i): Rect[] =>
           (t + i * 3) % 8 < 5 ? [[x, y - 1, 1, 3, GOLD], [x - 1, y, 3, 1, GOLD]] : []),
       ]
-    case 'dizzy':
-      // Stars go round his head.
-      return [0, 1, 2].flatMap((i): Rect[] => {
-        const [x, y] = ORBIT[(t + i * 2) % 6] ?? ORBIT[0]
-        return [[x + 1, y - 2, 1, 3, GOLD], [x, y - 1, 3, 1, GOLD]]
-      })
     case 'error':
       return beat(t) ? [] : [[35, 8, 2, 6, RED], [35, 16, 2, 2, RED]]
     case 'poke':
@@ -203,8 +197,8 @@ const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: c
     if (now === undefined) return
     const on = pet && (e.fine?.x ?? e.x + 0.5) < PET_WIDE * PX ? 'pet' : 'him'
     if (e.type === 'down') {
-      surface.post(on === 'pet' ? 'pet' : 'poke')
       if (on === 'pet') surface.setState({ ...now, since: now.t })
+      else surface.post('poke')
     } else {
       const pointed = e.type === 'leave' ? undefined : on
       if (pointed !== now.pointed) surface.setState({ ...now, pointed })

@@ -7,7 +7,7 @@ import { pictureOf } from './figure'
 import { FILL, GAP, PICKED } from './parts'
 import type { Room, Table } from './parts'
 import { PETS } from './pets'
-import { RANKS, TROPHIES, standing } from './ranks'
+import { RANKS, TROPHIES, countOf, standing } from './ranks'
 import type { Trophy, TrophySpec } from './ranks'
 import { languageNow } from './speech'
 import { BADGE, ICONS, badge, faded, rankColor, sprite } from './sprites'
@@ -22,11 +22,6 @@ const shelf = atom({ plugin: 'clawd-buddy', key: 'shelf' } as const, { picked: '
 const ACROSS = 10
 const ICON = [0, 0, 11, 11] as const
 const DONE = '#4FA85E'
-// Three clicks on the badge this close together are the secret of the duel.
-const CLICKS = 3
-const QUICK_MS = 700
-let clicks = 0
-let clickedAt = 0
 
 const rewardOf = (id: Trophy, words: Words): string | undefined => {
   const piece = Object.values(PIECES).flat().find(({ lock }) => lock === id)
@@ -43,11 +38,9 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
   const amount = (n: number) => short(n, words)
   const { rank, at, next: above, share } = standing(won.tokens)
 
-  // A secret's name is not told before it is found.
-  const isHidden = ({ id, secret }: TrophySpec) => secret !== undefined && won.earned[id] === undefined
   const shareOf = (one: TrophySpec) => Math.min(1, one.of(known) / one.goal)
   // Nothing picked yet: the one that is closest.
-  const closest = TROPHIES.filter(one => won.earned[one.id] === undefined && !isHidden(one)).sort((a, b) => shareOf(b) - shareOf(a))[0]
+  const closest = TROPHIES.filter(one => won.earned[one.id] === undefined).sort((a, b) => shareOf(b) - shareOf(a))[0]
   const { picked } = await read($, shelf)
   const now = TROPHIES.find(({ id }) => id === picked) ?? closest ?? TROPHIES[0]
   if (now === undefined) return null
@@ -57,19 +50,7 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
       <Box height={0.3} width={`${Math.max(1, Math.round(part * 100))}%`} backgroundColor={color} />
     </Box>
   )
-  const onBadge = async () => {
-    const time = await $.clock.now()
-    clicks = time - clickedAt < QUICK_MS ? clicks + 1 : 1
-    clickedAt = time
-    if (clicks < CLICKS) return
-    clicks = 0
-    await play('duel')
-  }
-  const emblem = (wide: number) => (
-    <Button key="badge" plain label={say.ranks[rank]} onPress={onBadge}>
-      <Svg {...pictureOf(badge(rank), BADGE, wide)} alt={say.ranks[rank]} />
-    </Button>
-  )
+  const emblem = (wide: number) => <Svg {...pictureOf(badge(rank), BADGE, wide)} alt={say.ranks[rank]} />
   // One for each rank there is, lit up to the one reached.
   const ladder = (
     <Box gap={0.4}>
@@ -83,10 +64,10 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
   const tile = Math.min(6, (columns - side - (isWide ? 2 : 0) + between) / ACROSS - between)
   const tall = isTight ? 1.7 : isWide ? 2.2 : 2.1
   const shown = (one: TrophySpec, wide: number) => {
-    const rects = sprite(ICONS[isHidden(one) ? 'secret' : one.id])
+    const rects = sprite(ICONS[one.id])
     return pictureOf(won.earned[one.id] === undefined ? faded(rects) : rects, ICON, wide)
   }
-  const nameOf = (one: TrophySpec) => (isHidden(one) ? '???' : say.awards[one.id][0])
+  const nameOf = (one: TrophySpec) => say.awards[one.id][0]
 
   const grid = (
     <Box flexDirection="column" gap={between * 0.84}>
@@ -107,7 +88,7 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
   const day = won.earned[now.id]
   const reward = rewardOf(now.id, words)
   const has = Math.min(now.goal, now.of(known))
-  const { secret } = now
+  const { game } = now
   const detail = (
     <Box flexGrow={1} minHeight={0} gap={isTight ? 1 : 1.6} alignItems="center" paddingX={isTight ? 0.8 : 1.4} backgroundColor={FILL}>
       <Box flexShrink={0}><Svg {...shown(now, isTight ? 33 : 44)} alt={nameOf(now)} /></Box>
@@ -119,14 +100,14 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
             <Box flexShrink={0}><Text size="footnote" weight="semibold" color={DONE}>{`✓ ${dayName(day, words)}`}</Text></Box>
             {reward ? <Text size="footnote" color="inactive" wrap="truncate-end">{say.reward(reward)}</Text> : null}
           </Box>
-        ) : secret ? null : (
+        ) : (
           <Box gap={1} alignItems="center">
             <Box flexGrow={1} minWidth={0} flexDirection="column">{bar(shareOf(now), rankColor(rank))}</Box>
             <Box flexShrink={0}><Text size="footnote" color="text" tabular>{now.isTokens ? `${amount(has)} / ${amount(now.goal)}` : `${whole(has, words)} / ${whole(now.goal, words)}`}</Text></Box>
           </Box>
         )}
       </Box>
-      {secret && day !== undefined ? <Box flexShrink={0}><Button key="play" onPress={() => play(secret)}>{`▶ ${say.games[secret]}`}</Button></Box> : null}
+      {game ? <Box flexShrink={0}><Button key="play" onPress={() => play(game)}>{`▶ ${say.games[game]}`}</Button></Box> : null}
     </Box>
   )
 
@@ -167,5 +148,5 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
 
 export async function shelfCount($: EngineInterface): Promise<string> {
   const { earned } = await awardsNow($)
-  return `${TROPHIES.filter(({ id }) => earned[id] !== undefined).length} / ${TROPHIES.length}`
+  return `${countOf(earned)} / ${TROPHIES.length}`
 }

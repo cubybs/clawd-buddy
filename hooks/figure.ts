@@ -52,8 +52,7 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   const sink = isSitting ? SEAT - (sunk > 0 ? 0 : 1) : sunk
   const jump = mode === 'done' || mode === 'cheer' ? hop(t) - 1 : 0
   const y = 12 + sink - Math.max(0, jump)
-  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0
-    : mode === 'dizzy' ? [0, 2, 2, 0, -2, -2][t % 6] ?? 0 : 0
+  const dx = mode === 'error' ? (t % 2 ? 1 : -1) : mode === 'ponder' ? [0, 1, 2, 1, 0, -1, -2, -1][Math.floor(t / 2) % 8] ?? 0 : 0
   const step = mode === 'run' || mode === 'ponder' ? b : 0
   // Idle, he glances left, then right, then gives a little wave.
   const spell = mode === 'idle' ? t % 110 : 0
@@ -68,8 +67,6 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
     mode === 'sleep' || (mode === 'idle' && t % 40 === 0) ? [[x, y + 3, 2, 1, DARK]]
     : mode === 'error' ? [[x, y + 2, 1, 1, DARK], [x + 1, y + 3, 1, 1, DARK]]
     : mode === 'poke' ? [[x, y + 2, 2, 3, DARK]]
-    // Round and round.
-    : mode === 'dizzy' ? [[x - 1, y + 1, 4, 4, '#F5F4EE'], [x + (t % 4 === 0 || t % 4 === 3 ? 0 : 1), y + (t % 4 < 2 ? 2 : 3), 1, 1, DARK]]
     : [[x, y + 2, 2, 2, DARK]]
 
   const hat = HATS.find(({ id }) => id === wear.hat?.id)

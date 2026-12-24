@@ -10,12 +10,12 @@ const INKS: Record<string, string> = {
   W: '#E3DFD2', S: '#9A978C', K: '#55534C', N: '#9C7A54', C: '#D97757',
 }
 
-export const sprite = (rows: readonly string[]): Rect[] =>
-  rows.flatMap((row, y) => [...row.matchAll(/([A-Z])\1*/g)].map((run): Rect => [run.index ?? 0, y, run[0].length, 1, INKS[run[1] ?? ''] ?? '#808080']))
+export const sprite = (rows: readonly string[], inks = INKS): Rect[] =>
+  rows.flatMap((row, y) => [...row.matchAll(/([A-Z])\1*/g)].map((run): Rect => [run.index ?? 0, y, run[0].length, 1, inks[run[1] ?? ''] ?? '#808080']))
 
 const FLAME = ['.....O.....', '....OO.....', '....OOO.O..', '..O.OOOOO..', '..OOOOOOOO.', '.OOOYYOOOO.', '.OOYYYYOOO.', '.OOYYWYYOO.', '.OOYWWWYOO.', '..OOYWYOO..', '...OOOOO...']
 
-export const ICONS: Record<Trophy | 'secret', readonly string[]> = {
+export const ICONS: Record<Trophy, readonly string[]> = {
   first: ['...........', '..GG...GG..', '.GGGG.GGGG.', '..GGGGGGG..', '.....G.....', '.....G.....', '.NNNNNNNNN.', '.NNNNNNNNN.', '..OOOOOOO..', '..OOOOOOO..', '...OOOOO...'],
   week: FLAME,
   month: FLAME.map(row => row.replace(/O/g, 'V').replace(/Y/g, 'P')),
@@ -32,11 +32,10 @@ export const ICONS: Record<Trophy | 'secret', readonly string[]> = {
   models: ['.....R.....', '.....S.....', '.SSSSSSSSS.', '.SSSSSSSSS.', '.STTSSSTTS.', '.STTSSSTTS.', '.SSSSSSSSS.', '.SSWWWWWSS.', '.SSSSSSSSS.', '...S...S...', '..SS...SS..'],
   style: ['...........', 'VV.......VV', 'VVVV...VVVV', 'VVVVVVVVVVV', 'VVVVPPPVVVV', 'VVVVPPPVVVV', 'VVVVPPPVVVV', 'VVVVVVVVVVV', 'VVVV...VVVV', 'VV.......VV', '...........'],
   friend: ['...PP.PP...', '...PP.PP...', '...PP.PP...', 'PP.......PP', 'PP.PPPPP.PP', 'PP.PPPPP.PP', '..PPPPPPP..', '.PPPPPPPPP.', '.PPPPPPPPP.', '.PPPPPPPPP.', '..PPP.PPP..'],
-  dizzy: ['...VVVVV...', '..VV...VV..', '.VV.VVV.VV.', '.V.VV.VV.V.', '.V.V...V.V.', '.V.V.V.V.V.', '.V.V.VVV.V.', '.V.VV...VV.', '.VV.VVVVV..', '..VV.......', '...VVVVVV..'],
-  rain: ['.YY.....YY.', 'YYYY...YYYY', 'YYYY...YYYY', '.YY..YY.YY.', '....YYYY...', '....YYYY...', '.....YY....', 'N.........N', 'NNNNNNNNNNN', '.NNNNNNNNN.', '..NNNNNNN..'],
+  jump: ['...........', '....CCC....', '...CCCCC...', '..CCKCKCC..', '...CCCCC...', '...C.C.C...', '...........', '.....G.....', '....GGG....', '...GGGGG...', '...G...G...'],
+  leap: ['.....Y.....', '....YYY....', 'YYYYYYYYYYY', '.YYYYYYYYY.', '..YYYYYYY..', '..YYY.YYY..', '..Y.....Y..', '...........', '..OO...OO..', '...OO.OO...', '....OOO....'],
   duel: ['BB..BB.....', '.BBBB......', '..BB.......', '.BBBB......', 'BB..BB.....', '......CCC..', '.....CC.CC.', '.....C...C.', '.....C...C.', '.....CC.CC.', '......CCC..'],
   master: ['.YYYYYYYYY.', 'YYYYYYYYYYY', 'Y.YWYYYYY.Y', 'Y.YWYYYYY.Y', 'YYYWYYYYYYY', '..YYYYYYY..', '...YYYYY...', '.....Y.....', '.....Y.....', '...NNNNN...', '..NNNNNNN..'],
-  secret: ['...SSSSS...', '..SS...SS..', '..SS...SS..', '.......SS..', '.....SSS...', '.....SS....', '.....SS....', '...........', '.....SS....', '.....SS....', '...........'],
 }
 // The shape alone, of what is still to come.
 export const faded = (rects: readonly Rect[]): Rect[] => rects.map(([x, y, w, h]): Rect => [x, y, w, h, '#80808066'])

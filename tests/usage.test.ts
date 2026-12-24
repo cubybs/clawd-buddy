@@ -183,7 +183,7 @@ test('every tab is as tall as the others', async ($, on) => {
   for (const columns of [40, 60, 90, 120]) {
     const ui = await $.ui.mount({ ...BAND, viewport: { columns, rows: 40 }, props: { ...BAND.props, bodyColumns: columns } })
     const heights = new Set<unknown>()
-    for (const key of ['tab-overview', 'tab-days', 'tab-models', 'tab-trophies', 'settings', 'page-colors', 'page-pets', 'page-language', 'page-mascot']) {
+    for (const key of ['tab-overview', 'tab-days', 'tab-models', 'tab-games', 'tab-trophies', 'settings', 'page-colors', 'page-pets', 'page-language', 'page-mascot']) {
       await ui.press({ key })
       const body = (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflow === 'hidden')
       expect(body.length).toBe(1)
@@ -192,7 +192,7 @@ test('every tab is as tall as the others', async ($, on) => {
     expect(heights.size).toBe(1)
     // The gear leads back to where it was opened.
     await ui.press({ key: 'settings' })
-    expect(await ui.find({ type: 'Button', key: 'badge' })).toBeDefined()
+    expect(await ui.find({ type: 'Button', key: 'trophy-first' })).toBeDefined()
     await ui.press({ key: 'tab-models' })
     expect(await ui.find({ type: 'Button', key: 'range-all' })).toBeDefined()
     expect((await ui.findAll({ type: 'Text' })).some(found => found.text === 'Opus 5')).toBe(true)
@@ -279,16 +279,9 @@ test('a click on him opens the panel, and he sits down on it', async ($, on) => 
   const isSitting = async () => ((await him.find({ type: 'Client' }))?.props as { props: { isSitting: boolean } }).props.isSitting
   expect(await isSitting()).toBe(false)
   await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
-  await clock.advance(500)
   expect(await isSitting()).toBe(true)
   await clock.advance(1_000)
-  // A double click is one wish.
   await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
-  await clock.advance(150)
-  await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
-  await clock.advance(500)
-  expect(await isSitting()).toBe(false)
-  await clock.advance(1_000)
   expect(await isSitting()).toBe(false)
   await him.unmount()
 })

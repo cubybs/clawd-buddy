@@ -41,7 +41,7 @@ export const DE: Words = {
   modes: {
     idle: 'Bereit', sleep: 'Schläft', think: 'Denkt nach', edit: 'Schreibt', run: 'Führt aus', read: 'Liest', search: 'Sucht',
     web: 'Im Internet', browse: 'Surft', test: 'Testet', install: 'Installiert', git: 'Nutzt Git', plan: 'Plant', tool: 'Nutzt ein Tool',
-    hello: 'Hallo!', ponder: 'Grübelt', juggle: 'Subagenten', wait: 'Du bist dran', done: 'Fertig!', error: 'Hoppla', poke: 'Hey!', sweep: 'Räumt auf', dizzy: 'Schwindelig', cheer: 'Hurra!',
+    hello: 'Hallo!', ponder: 'Grübelt', juggle: 'Subagenten', wait: 'Du bist dran', done: 'Fertig!', error: 'Hoppla', poke: 'Hey!', sweep: 'Räumt auf', cheer: 'Hurra!',
   },
   pieces: {
     top: 'Zylinder', party: 'Partyhut', wizard: 'Zauberhut', crown: 'Krone', cap: 'Cap', beanie: 'Mütze', santa: 'Nikolaus', cowboy: 'Cowboy',
@@ -90,7 +90,7 @@ export const ES: Words = {
   modes: {
     idle: 'Listo', sleep: 'Durmiendo', think: 'Pensando', edit: 'Editando', run: 'Ejecutando', read: 'Leyendo', search: 'Buscando',
     web: 'En la web', browse: 'Navegando', test: 'Probando', install: 'Instalando', git: 'Usando git', plan: 'Planificando', tool: 'Con una tool',
-    hello: '¡Hola!', ponder: 'Pensando mucho', juggle: 'Subagentes', wait: 'Tu turno', done: '¡Hecho!', error: 'Ups', poke: '¡Eh!', sweep: 'Ordenando', dizzy: 'Mareado', cheer: '¡Hurra!',
+    hello: '¡Hola!', ponder: 'Pensando mucho', juggle: 'Subagentes', wait: 'Tu turno', done: '¡Hecho!', error: 'Ups', poke: '¡Eh!', sweep: 'Ordenando', cheer: '¡Hurra!',
   },
   pieces: {
     top: 'Chistera', party: 'De fiesta', wizard: 'De mago', crown: 'Corona', cap: 'Gorra', beanie: 'De lana', santa: 'De Navidad', cowboy: 'Vaquero',
@@ -139,7 +139,7 @@ export const FR: Words = {
   modes: {
     idle: 'Prêt', sleep: 'Sieste', think: 'Réfléchit', edit: 'Écrit', run: 'Exécute', read: 'Lit', search: 'Cherche',
     web: 'Sur le web', browse: 'Navigue', test: 'Teste', install: 'Installe', git: 'Utilise git', plan: 'Planifie', tool: 'Utilise un outil',
-    hello: 'Salut !', ponder: 'Réfléchit fort', juggle: 'Sous-agents', wait: 'À vous', done: 'Fini !', error: 'Oups', poke: 'Hé !', sweep: 'Range', dizzy: 'A le tournis', cheer: 'Hourra !',
+    hello: 'Salut !', ponder: 'Réfléchit fort', juggle: 'Sous-agents', wait: 'À vous', done: 'Fini !', error: 'Oups', poke: 'Hé !', sweep: 'Range', cheer: 'Hourra !',
   },
   pieces: {
     top: 'Haut-forme', party: 'De fête', wizard: 'De magicien', crown: 'Couronne', cap: 'Casquette', beanie: 'Bonnet', santa: 'De Noël', cowboy: 'Cow-boy',
@@ -188,7 +188,7 @@ export const IT: Words = {
   modes: {
     idle: 'Pronto', sleep: 'Dorme', think: 'Pensa', edit: 'Scrive', run: 'Esegue', read: 'Legge', search: 'Cerca',
     web: 'Sul web', browse: 'Naviga', test: 'Prova', install: 'Installa', git: 'Usa git', plan: 'Pianifica', tool: 'Usa un tool',
-    hello: 'Ciao!', ponder: 'Riflette a fondo', juggle: 'Subagenti', wait: 'Tocca a te', done: 'Fatto!', error: 'Ops', poke: 'Ehi!', sweep: 'Riordina', dizzy: 'Gli gira la testa', cheer: 'Urrà!',
+    hello: 'Ciao!', ponder: 'Riflette a fondo', juggle: 'Subagenti', wait: 'Tocca a te', done: 'Fatto!', error: 'Ops', poke: 'Ehi!', sweep: 'Riordina', cheer: 'Urrà!',
   },
   pieces: {
     top: 'Cilindro', party: 'Da festa', wizard: 'Da mago', crown: 'Corona', cap: 'Berretto', beanie: 'Di lana', santa: 'Di Natale', cowboy: 'Da cowboy',
@@ -237,7 +237,7 @@ export const PT: Words = {
   modes: {
     idle: 'Pronto', sleep: 'Cochilando', think: 'Pensando', edit: 'Editando', run: 'Executando', read: 'Lendo', search: 'Buscando',
     web: 'Na web', browse: 'Navegando', test: 'Testando', install: 'Instalando', git: 'Usando git', plan: 'Planejando', tool: 'Com uma tool',
-    hello: 'Olá!', ponder: 'Pensando muito', juggle: 'Subagentes', wait: 'Sua vez', done: 'Pronto!', error: 'Opa', poke: 'Ei!', sweep: 'Arrumando', dizzy: 'Tonto', cheer: 'Oba!',
+    hello: 'Olá!', ponder: 'Pensando muito', juggle: 'Subagentes', wait: 'Sua vez', done: 'Pronto!', error: 'Opa', poke: 'Ei!', sweep: 'Arrumando', cheer: 'Oba!',
   },
   pieces: {
     top: 'Cartola', party: 'De festa', wizard: 'De mago', crown: 'Coroa', cap: 'Boné', beanie: 'Gorro', santa: 'De Natal', cowboy: 'De caubói',
@@ -286,7 +286,7 @@ export const TR: Words = {
   modes: {
     idle: 'Hazır', sleep: 'Uyuyor', think: 'Düşünüyor', edit: 'Yazıyor', run: 'Çalıştırıyor', read: 'Okuyor', search: 'Arıyor',
     web: 'İnternette', browse: 'Geziniyor', test: 'Test ediyor', install: 'Kuruyor', git: 'Git kullanıyor', plan: 'Planlıyor', tool: 'Araç kullanıyor',
-    hello: 'Selam!', ponder: 'Derin düşünüyor', juggle: 'Alt ajanlar', wait: 'Sıra sende', done: 'Bitti!', error: 'Eyvah', poke: 'Hey!', sweep: 'Topluyor', dizzy: 'Başı dönüyor', cheer: 'Yaşasın!',
+    hello: 'Selam!', ponder: 'Derin düşünüyor', juggle: 'Alt ajanlar', wait: 'Sıra sende', done: 'Bitti!', error: 'Eyvah', poke: 'Hey!', sweep: 'Topluyor', cheer: 'Yaşasın!',
   },
   pieces: {
     top: 'Silindir', party: 'Parti', wizard: 'Büyücü', crown: 'Taç', cap: 'Kep', beanie: 'Bere', santa: 'Noel', cowboy: 'Kovboy',
@@ -335,7 +335,7 @@ export const PL: Words = {
   modes: {
     idle: 'Gotowy', sleep: 'Drzemie', think: 'Myśli', edit: 'Pisze', run: 'Uruchamia', read: 'Czyta', search: 'Szuka',
     web: 'W sieci', browse: 'Przegląda', test: 'Testuje', install: 'Instaluje', git: 'Używa gita', plan: 'Planuje', tool: 'Używa narzędzia',
-    hello: 'Hej!', ponder: 'Intensywnie myśli', juggle: 'Subagenci', wait: 'Twoja kolej', done: 'Gotowe!', error: 'Ups', poke: 'Hej!', sweep: 'Sprząta', dizzy: 'Kręci mu się w głowie', cheer: 'Hura!',
+    hello: 'Hej!', ponder: 'Intensywnie myśli', juggle: 'Subagenci', wait: 'Twoja kolej', done: 'Gotowe!', error: 'Ups', poke: 'Hej!', sweep: 'Sprząta', cheer: 'Hura!',
   },
   pieces: {
     top: 'Cylinder', party: 'Imprezowa', wizard: 'Czarodzieja', crown: 'Korona', cap: 'Z daszkiem', beanie: 'Zimowa', santa: 'Mikołaja', cowboy: 'Kowboja',

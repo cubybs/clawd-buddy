@@ -5,7 +5,7 @@ import type { Awards, Game, UsageData } from '../types'
 export type Rank = 'rookie' | 'bronze' | 'silver' | 'gold' | 'platinum' | 'emerald' | 'diamond' | 'master' | 'grandmaster' | 'legend'
 export type Trophy =
   | 'first' | 'week' | 'month' | 'regular' | 'hundred' | 'billion' | 'ten' | 'bigday' | 'talk' | 'talker'
-  | 'owl' | 'bird' | 'weekend' | 'models' | 'style' | 'friend' | 'dizzy' | 'rain' | 'duel' | 'master'
+  | 'owl' | 'bird' | 'weekend' | 'models' | 'style' | 'friend' | 'jump' | 'leap' | 'duel' | 'master'
 
 // By all tokens ever counted, cache and subagents too.
 export const RANKS: readonly (readonly [Rank, number])[] = [
@@ -63,13 +63,13 @@ export const factsOf = (data: UsageData): Facts => {
   return facts
 }
 
-// What a record is in each game, for the last trophy.
-export const RECORDS: Record<Game, number> = { run: 300, rain: 50, duel: 1 }
+// What the last trophy takes in each game.
+export const RECORDS: Record<Game, number> = { run: 500, duel: 10 }
 
 export type Known = { facts: Facts | undefined; worn: number; hasPet: boolean; scores: Record<Game, number> }
-export type TrophySpec = { id: Trophy; goal: number; isTokens?: true; of: (known: Known) => number; secret?: Game }
+export type TrophySpec = { id: Trophy; goal: number; isTokens?: true; of: (known: Known) => number; game?: Game }
 const counted = (id: Trophy, fact: keyof Facts, goal: number, isTokens?: true): TrophySpec => ({ id, goal, isTokens, of: ({ facts }) => facts?.[fact] ?? 0 })
-const found = (id: Trophy, secret: Game): TrophySpec => ({ id, goal: 1, of: () => 0, secret })
+const played = (id: Trophy, game: Game, goal: number): TrophySpec => ({ id, goal, of: ({ scores }) => scores[game], game })
 
 export const TROPHIES: readonly TrophySpec[] = [
   counted('first', 'activeDays', 1), counted('week', 'streak', 7), counted('month', 'streak', 30), counted('regular', 'activeDays', 50), counted('hundred', 'activeDays', 100),
@@ -77,10 +77,10 @@ export const TROPHIES: readonly TrophySpec[] = [
   counted('owl', 'night', 100), counted('bird', 'early', 100), counted('weekend', 'weekendDays', 10), counted('models', 'models', 5),
   { id: 'style', goal: 3, of: ({ worn }) => worn },
   { id: 'friend', goal: 1, of: ({ hasPet }) => (hasPet ? 1 : 0) },
-  found('dizzy', 'run'), found('rain', 'rain'), found('duel', 'duel'),
-  { id: 'master', goal: 3, of: ({ scores }) => (Object.keys(RECORDS) as Game[]).filter(game => scores[game] >= RECORDS[game]).length },
+  played('jump', 'run', 100), played('leap', 'run', 300), played('duel', 'duel', 1),
+  { id: 'master', goal: 2, of: ({ scores }) => (Object.keys(RECORDS) as Game[]).filter(game => scores[game] >= RECORDS[game]).length },
 ]
-export const trophyOf = (game: Game): Trophy => TROPHIES.find(({ secret }) => secret === game)?.id ?? 'dizzy'
+export const countOf = (earned: Awards['earned']): number => TROPHIES.filter(({ id }) => earned[id] !== undefined).length
 
 // What was earned stays, whatever becomes of the logs: the best is kept.
 export const earn = (was: Awards, known: Omit<Known, 'scores'>, day: string): { awards: Awards; fresh: Trophy[]; isPromoted: boolean } => {

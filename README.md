@@ -153,18 +153,16 @@ tokens ever counted on this computer:
 Click a trophy to see how to win it, how far you are and what it unlocks. He cheers when
 you win one. Ranks and trophies stay yours, even once old logs are gone.
 
-Three trophies are secrets, each with a game behind it. Their hints are on the shelf.
+## Play with him
 
-<details>
-<summary>Spoiler: where the games are</summary>
+The panel's tab **Games** has two:
 
-- **Jump:** click him five times, fast. The panel waits until you are done.
-- **Catch:** click his pet five times, fast.
-- **Duel:** click the badge of your rank three times, fast.
+- **Jump:** he runs, and other chatbots come his way: ChatGPT, Gemini, Copilot, Grok and
+  DeepSeek. Click or press space to jump over them, and catch tokens for 5 points each.
+  If he has a pet, it runs along.
+- **Tic-tac-toe:** you against Claude. He can be beaten.
 
-Once found, a game has a button on its trophy.
-
-</details>
+Your best score and your wins are kept, and count for four of the trophies.
 
 ## Good to know
 
@@ -185,5 +183,6 @@ Restart Claude afterwards.
 ## Credits
 
 Unofficial fan project, not made or endorsed by Anthropic. The Clawd character
-belongs to Anthropic. Inspired by
+belongs to Anthropic. The chatbots in Jump are drawings of our own, not logos; their names
+belong to their makers, who have nothing to do with this either. Inspired by
 [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk).

@@ -1,6 +1,6 @@
 {
   "name": "clawd-buddy",
-  "version": "0.10.1",
-  "description": "A pixel mascot floating over the chat box that acts out what Claude is doing, with a wardrobe, pets, trophies, secret games and a folding usage panel",
+  "version": "0.11.0",
+  "description": "A pixel mascot floating over the chat box that acts out what Claude is doing, with a wardrobe, pets, trophies, two games and a folding usage panel",
   "types": "./types/index.d.ts"
 }

@@ -1,4 +1,7 @@
-// The rules of his three games, without a drawing, so that they can be tested:
+import { RIVALS, sizeOf } from './rivals'
+import type { Rival } from './rivals'
+
+// The rules of his two games, without a drawing, so that they can be tested:
 // twenty steps a second, in the pixels of the mascot, and chance from a seed.
 
 export const STEP_MS = 50
@@ -14,16 +17,17 @@ const chance = (seed: number): [number, number] => {
   return [((next >>> 8) % 65_536) / 65_536, next]
 }
 
-// Jump: he runs, bugs and errors come at him, tokens hang in the air.
+// Jump: he runs, other chatbots come at him, tokens hang in the air.
 
-export type Hurdle = { kind: 'bug' | 'error' | 'token'; x: number; up: number }
-export type Run = { phase: Phase; t: number; seed: number; up: number; lift: number; far: number; tokens: number; things: Hurdle[]; gap: number }
-export const HURDLES = { bug: [9, 6], error: [11, 12], token: [6, 6] } as const
+export type Hurdle = { kind: Rival | 'token'; x: number; up: number }
+export type Run = { phase: Phase; t: number; seed: number; up: number; lift: number; far: number; tokens: number; things: Hurdle[]; gap: number; by?: Rival }
+export const TOKEN = 6
+export const spanOf = (kind: Hurdle['kind']) => (kind === 'token' ? [TOKEN, TOKEN] as const : sizeOf(kind))
 // Where he runs, by the left edge of his body, and how wide it is.
 export const RUNNER = 26
 const BODY = 16
-const LIFT = 6.4
-const FALL = 0.78
+const LIFT = 7
+const FALL = 0.82
 
 export const newRun = (seed: number): Run => ({ phase: 'ready', t: 0, seed, up: 0, lift: 0, far: 0, tokens: 0, things: [], gap: 60 })
 export const runScore = ({ far, tokens }: Run) => Math.floor(far / 12) + tokens * 5
@@ -44,7 +48,7 @@ export const stepRun = (was: Run, wide: number): Run => {
   const lift = was.up > 0 ? was.lift - FALL : 0
   const up = Math.max(0, was.up + (was.up > 0 ? lift : 0))
   let { seed, tokens, gap } = was
-  const things = was.things.map(one => ({ ...one, x: one.x - speed - (one.kind === 'bug' ? 0.5 : 0) })).filter(({ x }) => x > -14)
+  const things = was.things.map(one => ({ ...one, x: one.x - speed })).filter(({ x }) => x > -14)
 
   gap -= speed
   if (gap <= 0) {
@@ -52,71 +56,26 @@ export const stepRun = (was: Run, wide: number): Run => {
     let more: number
     ;[roll, seed] = chance(seed)
     ;[more, seed] = chance(seed)
-    const kind = roll < 0.55 ? 'bug' : 'error'
+    const kind = RIVALS[Math.floor(roll * RIVALS.length)]?.id ?? 'chatgpt'
     things.push({ kind, x: wide + 4, up: 0 })
-    if (more > 0.45) things.push({ kind: 'token', x: wide + 5, up: 22 })
+    if (more > 0.45) things.push({ kind: 'token', x: wide + 7, up: 28 })
     // Room to land and to see the next one coming, less of it the faster he is.
     gap = speed * (24 + more * 22)
   }
 
   const left: Hurdle[] = []
-  let isHit = false
+  let by: Rival | undefined
   for (const one of things) {
-    const [w, h] = HURDLES[one.kind]
+    const [w, h] = spanOf(one.kind)
     // Kinder than the picture: a pixel or two may touch.
     const isTouching = one.x + w - 2 > RUNNER + 1 && one.x + 2 < RUNNER + BODY - 1 && one.up < up + 22 && one.up + h - 2 > up
     if (isTouching && one.kind === 'token') tokens++
     else {
-      if (isTouching) isHit = true
+      if (isTouching && one.kind !== 'token') by = one.kind
       left.push(one)
     }
   }
-  return { ...was, phase: isHit ? 'over' : 'play', t: isHit ? 0 : t, seed, up, lift, far: was.far + speed, tokens, things: left, gap }
-}
-
-// Catch: tokens rain down, and bugs among them.
-
-export type Drop = { kind: 'token' | 'gem' | 'bug'; x: number; y: number; v: number }
-export type Rain = { phase: Phase; t: number; seed: number; x: number; to: number; lives: number; score: number; hurt: number; drops: Drop[]; wait: number }
-const REACH = 12
-const PACE = 11
-// As wide a field as one can still cross in time.
-export const fieldOf = (wide: number) => Math.min(190, wide)
-
-export const newRain = (seed: number): Rain => ({ phase: 'ready', t: 0, seed, x: 60, to: 60, lives: 3, score: 0, hurt: 0, drops: [], wait: 10 })
-export const begin = (was: Rain): Rain =>
-  was.phase === 'ready' ? { ...was, phase: 'play', t: 0, seed: was.seed + was.t * 7_919 } : was.phase === 'over' && was.t > PAUSE ? { ...newRain(was.seed), phase: 'play', x: was.x, to: was.to } : was
-export const steer = (was: Rain, to: number, wide: number): Rain => ({ ...was, to: Math.min(fieldOf(wide) - REACH, Math.max(REACH, to)) })
-
-export const stepRain = (was: Rain, wide: number): Rain => {
-  const t = was.t + 1
-  const x = was.x + Math.min(PACE, Math.max(-PACE, was.to - was.x))
-  if (was.phase !== 'play') return { ...was, t, x }
-  let { seed, lives, score, wait } = was
-  let hurt = Math.max(0, was.hurt - 1)
-  const pace = 1 + t / 900
-  const drops: Drop[] = []
-  for (const drop of was.drops) {
-    const one = { ...drop, y: drop.y + drop.v * pace }
-    const isCaught = one.y > GROUND - 22 && one.y < GROUND - 6 && Math.abs(one.x - x) < REACH
-    if (isCaught && one.kind === 'bug') {
-      if (hurt === 0) {
-        lives--
-        hurt = 16
-      }
-    } else if (isCaught) score += one.kind === 'gem' ? 5 : 1
-    else if (one.y < GROUND) drops.push(one)
-  }
-  if (--wait <= 0) {
-    let at: number
-    let roll: number
-    ;[at, seed] = chance(seed)
-    ;[roll, seed] = chance(seed)
-    const kind = roll < 0.07 ? 'gem' : roll < Math.min(0.5, 0.25 + t / 5_000) ? 'bug' : 'token'
-    drops.push({ kind, x: 8 + at * (fieldOf(wide) - 16), y: -6, v: kind === 'gem' ? 2.4 : 1.5 + roll * 0.7 })
-    wait = Math.max(5, 14 / pace)
-  }
-  return { ...was, phase: lives <= 0 ? 'over' : 'play', t: lives <= 0 ? 0 : t, seed, x, lives, score, hurt, drops, wait }
+  return { ...was, phase: by ? 'over' : 'play', by, t: by ? 0 : t, seed, up, lift, far: was.far + speed, tokens, things: left, gap }
 }
 
 // Duel: three in a row against him. The person is 1, he is 2.

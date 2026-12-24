@@ -2,10 +2,11 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { body, pictureOf } from '../hooks/figure'
 import type { Look } from '../hooks/figure'
-import { GROUND, HURDLES, RUNNER, begin, fieldOf, jump, lineOf, newDuel, newRain, newRun, place, runScore, steer, stepDuel, stepRain, stepRun } from '../hooks/games'
-import type { Duel, Rain, Run } from '../hooks/games'
+import { GROUND, RUNNER, jump, lineOf, newDuel, newRun, place, runScore, spanOf, stepDuel, stepRun } from '../hooks/games'
+import type { Duel, Run } from '../hooks/games'
 import { PETS, PET_TALL, PET_WIDE, petAt } from '../hooks/pets'
 import { RANKS, TROPHIES, earn, factsOf, standing } from '../hooks/ranks'
+import { RIVALS, rivalRects } from '../hooks/rivals'
 import { BADGE, CUP, ICONS, badge, faded, lockOn, sprite } from '../hooks/sprites'
 import { PIECES } from '../hooks/wardrobe'
 import { LANGUAGES } from '../hooks/words'
@@ -40,6 +41,14 @@ describe('the drawings', () => {
     }
     for (const [rank] of RANKS) inside(badge(rank), BADGE, rank)
     inside(CUP, [0, 0, 48, 28], 'cup')
+    for (const { id, rows } of RIVALS) {
+      const [wide, tall] = spanOf(id)
+      expect(new Set(rows.map(row => row.length)).size).toBe(1)
+      inside(rivalRects(id), [0, 0, wide + 0.01, tall + 0.01], id)
+      if (rivalRects(id).some(rect => rect[4] === '#808080')) throw new Error(`${id} has an unknown color`)
+      // Not so large that he could not get over it.
+      expect(wide < 15 && tall < 15).toBe(true)
+    }
     // A locked one is faint, under a padlock.
     expect(pictureOf(sprite(ICONS.first), [0, 0, 11, 11], 33, lockOn([0, 0, 11, 11])).source).toContain('opacity=".35"')
   })
@@ -71,7 +80,7 @@ const WEEK: UsageData = {
   today: '2026-12-03', time: '10:00',
   days: Object.fromEntries(['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'].map((name, i) => [name, day(20, 200e6, i < 6 ? 2 : 6)])),
 }
-const NONE: Awards = { tokens: 0, earned: {}, scores: { run: 0, rain: 0, duel: 0 } }
+const NONE: Awards = { tokens: 0, earned: {}, scores: { run: 0, duel: 0 } }
 
 describe('what is earned', () => {
   test('is worked out from the days', () => {
@@ -90,9 +99,9 @@ describe('what is earned', () => {
     const later = earn(awards, { facts: factsOf({ ...WEEK, days: {} }), worn: 0, hasPet: true }, '2026-12-09')
     expect([later.fresh, later.isPromoted, later.awards.tokens]).toEqual([['friend'], false, 1.6e9])
     expect(later.awards.earned.week).toBe('2026-12-03')
-    // All three records make the last one.
-    expect(earn({ ...awards, scores: { run: 300, rain: 50, duel: 1 } }, known, '').fresh).toEqual(['master'])
-    expect(earn({ ...awards, scores: { run: 299, rain: 50, duel: 1 } }, known, '').fresh).toEqual([])
+    // The games' own go by the best score, and by the rounds won.
+    const after = (run: number, duel: number) => earn({ ...awards, scores: { run, duel } }, known, '').fresh
+    expect([after(99, 0), after(100, 1), after(300, 9), after(499, 10), after(500, 10)]).toEqual([[], ['jump', 'duel'], ['jump', 'leap', 'duel'], ['jump', 'leap', 'duel'], ['jump', 'leap', 'duel', 'master']])
   })
 })
 
@@ -113,12 +122,16 @@ describe('jump', () => {
     return run
   }
 
-  test('can be played for the trophy, and is lost by doing nothing', () => {
+  test('can be played for the last trophy, and is lost by doing nothing', () => {
     for (const wide of WIDTHS) for (let seed = 1; seed < 9; seed++) {
       const score = runScore(play(wide, seed))
-      if (score < 300) throw new Error(`${wide} wide, seed ${seed}: ${score}`)
-      expect(play(wide, seed, true).phase).toBe('over')
+      if (score < 500) throw new Error(`${wide} wide, seed ${seed}: ${score}`)
+      const lost = play(wide, seed, true)
+      expect([lost.phase, RIVALS.some(({ id }) => id === lost.by)]).toEqual(['over', true])
     }
+    // Every one of them comes along.
+    const met = new Set(Array.from({ length: 60 }, (_, seed) => play(200, seed, true).by))
+    expect(met.size).toBe(RIVALS.length)
   })
 
   test('starts anew by a click, though not by the one that lost it', () => {
@@ -127,42 +140,6 @@ describe('jump', () => {
     let rested = over
     for (let i = 0; i < 8; i++) rested = stepRun(rested, 200)
     expect(jump(rested)).toMatchObject({ phase: 'play', far: 0, tokens: 0, things: [] })
-    expect(HURDLES.error[1] < 20).toBe(true)
-  })
-})
-
-describe('catch', () => {
-  // Weighs every place by what comes down there while he can still reach it.
-  const best = (rain: Rain, wide: number): number => {
-    let most = -Infinity
-    let to = rain.x
-    for (let x = 12; x <= fieldOf(wide) - 12; x += 6) {
-      let worth = -Math.abs(x - rain.x) / 500
-      for (const one of rain.drops) {
-        const falls = Math.max(0, (GROUND - 22 - one.y) / (one.v * 1.3))
-        if (falls > 25 || Math.abs(one.x - x) > 14) continue
-        const isReached = Math.abs(x - rain.x) / 11 <= falls + 6
-        if (one.kind === 'bug') worth -= 12 / (1 + falls / 8)
-        else if (isReached) worth += (one.kind === 'gem' ? 5 : 1) * (2 - falls / 25)
-      }
-      if (worth > most) [most, to] = [worth, x]
-    }
-    return to
-  }
-
-  test('can be played for the trophy, and three bugs end it', () => {
-    for (const wide of WIDTHS) for (let seed = 1; seed < 9; seed++) {
-      let rain = begin(newRain(seed))
-      for (let i = 0; i < 4_000 && rain.phase === 'play' && rain.score < 60; i++) {
-        rain = steer(rain, best(rain, wide), wide)
-        rain = stepRain(rain, wide)
-        if (rain.x < 12 || rain.x > fieldOf(wide) - 12 || rain.drops.some(({ x }) => x < 0 || x > wide)) throw new Error(JSON.stringify(rain))
-      }
-      if (rain.score < 50) throw new Error(`${wide} wide, seed ${seed}: ${rain.score}`)
-    }
-    let idle = begin(newRain(5))
-    for (let i = 0; i < 9_000 && idle.phase === 'play'; i++) idle = stepRain(idle, 122)
-    expect([idle.phase, idle.lives]).toEqual(['over', 0])
   })
 })
 
@@ -206,9 +183,9 @@ describe('the duel', () => {
   })
 })
 
-test('cheering and dizzy he stays in the picture', () => {
+test('cheering he stays in the picture', () => {
   const look: Look = { hasBow: true, color: '#D97757', isSitting: false, flag: '', wear: { hat: { id: 'helmet', color: '#C9CDD8' }, extras: [] } }
-  for (const mode of ['dizzy', 'cheer'] as const) for (const isSitting of [false, true]) for (let t = 0; t < 60; t++) inside(body(mode, t, { ...look, isSitting }), [0, 0, 48, 28], mode)
+  for (const mode of ['cheer'] as const) for (const isSitting of [false, true]) for (let t = 0; t < 60; t++) inside(body(mode, t, { ...look, isSitting }), [0, 0, 48, 28], mode)
 })
 
 const BAND = {
@@ -267,11 +244,9 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
   for (const text of ['10 billion tokens · Unlocks: Space helmet', '1.6B / 10B']) expect(await texts()).toContain(text)
   await ui.press({ key: 'trophy-weekend' })
   for (const text of ['What weekend?', '2 / 10']) expect(await texts()).toContain(text)
-  // A secret is a hint and no more.
-  await ui.press({ key: 'trophy-rain' })
-  expect(await texts()).toContain('???')
-  expect((await texts()).includes('Token rain')).toBe(false)
-  expect(await ui.find({ type: 'Button', key: 'play' })).toBe(undefined)
+  // From a game's trophy it is one click to the game, won or not.
+  await ui.press({ key: 'trophy-duel' })
+  for (const text of ['Challenger', 'Beat Claude at Tic-tac-toe', '0 / 1', '▶ Tic-tac-toe']) expect((await texts()).concat((await ui.find({ type: 'Button', key: 'play' }))?.text ?? '')).toContain(text)
 
   // Nothing new: nothing is told again, in the next session either.
   await $.session.start(START)
@@ -295,17 +270,23 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
 })
 
 test('another session has won something: it is not lost, nor told twice', async ($, on) => {
-  const { saved, toasts, clock } = world(on, { isUsageOpen: true, awards: { tokens: 1.6e9, earned: { first: '2026-11-26', week: '2026-12-02', billion: '2026-12-02', owl: '2026-12-01' }, scores: { run: 10, rain: 0, duel: 0 } } })
+  const { saved, toasts, clock } = world(on, { isUsageOpen: true, awards: { tokens: 1.6e9, earned: { first: '2026-11-26', week: '2026-12-02', billion: '2026-12-02', owl: '2026-12-01' }, scores: { run: 10, rain: 3, duel: 0 } } })
   await $.session.start(START)
   await clock.advance(10)
   expect(toasts).toEqual([])
-  saved.awards = { ...(saved.awards as Awards), earned: { ...(saved.awards as Awards).earned, dizzy: '2026-12-03' }, scores: { run: 90, rain: 5, duel: 0 } }
+  // The way it was kept when Jump was still a secret to be found.
+  saved.awards = { ...(saved.awards as Awards), earned: { ...(saved.awards as Awards).earned, dizzy: '2026-12-03', rain: '2026-12-03' }, scores: { run: 90, rain: 5, duel: 0 } }
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'settings' })
   await ui.press({ key: 'page-pets' })
   await ui.press({ key: 'pet-cat' })
   expect(toasts).toEqual(['Trophy won: Best friends'])
-  expect(saved.awards).toMatchObject({ earned: { dizzy: '2026-12-03', friend: '2026-12-03' }, scores: { run: 90, rain: 5, duel: 0 } })
+  expect(saved.awards).toMatchObject({ earned: { jump: '2026-12-03', friend: '2026-12-03' }, scores: { run: 90, duel: 0 } })
+  // The ghost it had unlocked is still his to take.
+  await ui.press({ key: 'pet-ghost' })
+  expect((saved.pet as { kind: string }).kind).toBe('ghost')
+  await ui.press({ key: 'tab-trophies' })
+  expect((await ui.findAll({ type: 'Text' })).some(found => found.text === '6 / 20')).toBe(true)
   await ui.unmount()
 })
 
@@ -350,101 +331,30 @@ test('he gets a pet, which is named, colored, petted and kept', async ($, on) =>
   await ui.unmount()
 })
 
-test('five quick clicks on him lead to a game, and its score is kept', async ($, on) => {
-  const { saved, toasts, clock } = world(on)
-  await $.session.start(START)
-  await clock.advance(10_000)
-  const him = await $.ui.mount(CELL)
-  const ui = await $.ui.mount(BAND)
-  const now = async () => ((await him.find({ type: 'Client' }))?.props as { props: { mode: string; isSitting: boolean } }).props
-  const click = async (times: number, ms: number) => {
-    for (let i = 0; i < times; i++) {
-      await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
-      await clock.advance(ms)
-    }
-  }
-  // At one's leisure each click opens or folds the panel, as ever.
-  await click(5, 1_000)
-  expect([(await now()).isSitting, toasts.length]).toEqual([true, 1])
-  await click(1, 1_000)
-  expect((await now()).isSitting).toBe(false)
-
-  // The panel would carry him off from under the pointer: it stays as it is
-  // until the last click, whether it is folded or open.
-  const stays = async (isSitting: boolean) => {
-    for (let i = 0; i < 4; i++) {
-      await click(1, 400)
-      expect(await now()).toMatchObject({ mode: 'poke', isSitting })
-    }
-    await click(1, 400)
-    expect(await now()).toMatchObject({ mode: 'dizzy', isSitting })
-    await click(2, 100)
-    expect((await now()).isSitting).toBe(isSitting)
-    await clock.advance(1_500)
-  }
-  await stays(false)
-  expect(await ui.find({ type: 'Client', key: 'game' })).toBeDefined()
-  expect(toasts.at(-1)).toBe('Secret found · Trophy won: Dizzy')
-  expect((saved.awards as Awards).earned.dizzy).toBeDefined()
-  await clock.advance(1_500)
-  expect(await now()).toMatchObject({ mode: 'idle', isSitting: true })
-  await ui.press({ key: 'tab-overview' })
-  await stays(true)
-  expect(await ui.find({ type: 'Client', key: 'game' })).toBeDefined()
-  await him.unmount()
-
-  const says = async () => (await ui.findAll({ type: 'Text', in: 'game' })).map(found => found.text)
-  expect(await says()).toContain('Click to start')
-  await ui.pointer({ type: 'down', x: 20, y: 5, button: 'left', in: 'game' })
-  expect((await says()).includes('Click to start')).toBe(false)
-  // Nobody jumps: the first bug ends it.
-  await ui.advance(8_000)
-  const score = Number((await says()).find(text => text.startsWith('Score '))?.slice(6))
-  expect(score > 5 && score < 100).toBe(true)
-  expect((saved.awards as Awards).scores.run).toBe(score)
-  expect((await says()).some(text => text.endsWith('Click to play again'))).toBe(true)
-  await ui.key({ key: ' ', in: 'game' })
-  expect((await says()).some(text => text.endsWith('Click to play again'))).toBe(false)
-
-  // Only what has been found is offered, there and on the shelf.
-  expect(await ui.find({ type: 'Button', key: 'game-rain' })).toBe(undefined)
-  await ui.press({ key: 'tab-trophies' })
-  await ui.press({ key: 'trophy-dizzy' })
-  await ui.press({ key: 'play' })
-  expect(await ui.find({ type: 'Client', key: 'game' })).toBeDefined()
-  await ui.unmount()
-})
-
-test('the pet and the badge have a secret each', async ($, on) => {
+test('both games are in the open, and what is won in them is kept', async ($, on) => {
   const { saved, toasts, clock } = world(on, { isUsageOpen: true, pet: { kind: 'cat', names: {} } })
   await $.session.start(START)
   await clock.advance(10_000)
-  const him = await $.ui.mount(CELL)
   const ui = await $.ui.mount(BAND)
-  for (let i = 0; i < 5; i++) {
-    await him.pointer({ type: 'down', x: 2, y: 2, button: 'left' })
-    await clock.advance(150)
-  }
-  expect(toasts.at(-1)).toBe('Secret found · Trophy won: Token rain')
-  const props = async () => ((await ui.find({ type: 'Client', key: 'game' }))?.props as { props: { game: string; pet: { kind: string } } }).props
-  expect([(await props()).game, (await props()).pet.kind]).toEqual(['rain', 'cat'])
-  await ui.pointer({ type: 'down', x: 50, y: 5, button: 'left', in: 'game' })
-  await ui.pointer({ type: 'move', x: 40, y: 5, in: 'game' })
-  await ui.key({ key: 'left', in: 'game' })
-  await ui.advance(2_000)
-
-  await ui.press({ key: 'tab-trophies' })
-  await ui.press({ key: 'badge' })
-  await clock.advance(2_000)
-  await ui.press({ key: 'badge' })
-  await ui.press({ key: 'badge' })
-  expect(await ui.find({ type: 'Client', key: 'game' })).toBe(undefined)
-  await ui.press({ key: 'badge' })
-  expect((await props()).game).toBe('duel')
-  expect(toasts.at(-1)).toBe('Secret found · Trophy won: Challenger')
-
-  // Played by its keys until it is won: that is counted.
   const says = async () => (await ui.findAll({ type: 'Text', in: 'game' })).map(found => found.text)
+  await ui.press({ key: 'tab-games' })
+  expect(await says()).toContain('Click to start')
+  await ui.pointer({ type: 'down', x: 20, y: 5, button: 'left', in: 'game' })
+  expect((await says()).includes('Click to start')).toBe(false)
+  // Whoever comes along wears its name, and stops him if he does not jump.
+  const names = RIVALS.map(({ name }) => name)
+  await ui.advance(1_500)
+  expect((await says()).filter(text => names.includes(text)).length > 0).toBe(true)
+  await ui.advance(8_000)
+  expect((await says()).some(text => names.some(name => text === `${name} got in the way!`))).toBe(true)
+  const score = Number((await says()).find(text => /^Score \d+$/.test(text))?.slice(6))
+  expect(score > 5 && score < 100).toBe(true)
+  expect((saved.awards as Awards).scores).toEqual({ run: score, duel: 0 })
+  await ui.key({ key: ' ', in: 'game' })
+  expect((await says()).some(text => text.includes('Click to play again'))).toBe(false)
+
+  // The other one, by its keys until it is won: that is counted, and cheered.
+  await ui.press({ key: 'game-duel' })
   expect(await says()).toContain('Your turn')
   await ui.key({ key: '5', in: 'game' })
   expect(await says()).toContain('He is thinking…')
@@ -456,8 +366,12 @@ test('the pet and the badge have a secret each', async ($, on) => {
       await ui.key({ key: 'return', in: 'game' })
     }
   }
-  expect((saved.awards as Awards).scores.duel).toBe(1)
-  for (const key of ['game-rain', 'game-duel']) expect(await ui.find({ type: 'Button', key })).toBeDefined()
-  await him.unmount()
+  expect([(saved.awards as Awards).scores.duel, toasts.at(-1)]).toEqual([1, 'Trophy won: Challenger'])
+
+  // By mouse, and from the trophy.
+  await ui.press({ key: 'tab-trophies' })
+  await ui.press({ key: 'trophy-leap' })
+  await ui.press({ key: 'play' })
+  expect(await says()).toContain('Click to start')
   await ui.unmount()
 })

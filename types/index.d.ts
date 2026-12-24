@@ -2,17 +2,17 @@ export type Mode =
   | 'idle' | 'sleep' | 'think' | 'edit' | 'run' | 'read'
   | 'search' | 'web' | 'browse' | 'test' | 'install' | 'git' | 'plan' | 'tool'
   | 'hello' | 'ponder' | 'juggle' | 'wait' | 'done' | 'error' | 'poke' | 'sweep'
-  | 'dizzy' | 'cheer'
+  | 'cheer'
 
-export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'game' | 'settings'
+export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'games' | 'settings'
 export type Range = 'all' | '30' | '7'
 export type Page = 'mascot' | 'pets' | 'colors' | 'language'
 
-// His games, each found by a secret click.
-export type Game = 'run' | 'rain' | 'duel'
+// Jump, and three in a row.
+export type Game = 'run' | 'duel'
 
 // What a person has won: the most tokens ever counted, the day of each trophy of
-// hooks/ranks.ts, and the best score of each game, in the last one the wins.
+// hooks/ranks.ts, and the best score in Jump and the rounds won in the other game.
 export type Awards = { tokens: number; earned: Record<string, string>; scores: Record<Game, number> }
 
 // His pet by its name in hooks/pets.ts, empty for none, and what each is called.

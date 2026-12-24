@@ -5,7 +5,7 @@ import type { Look } from '../hooks/figure'
 import { EXTRAS, HATS, OUTFITS, PIECES, SHOES } from '../hooks/wardrobe'
 import type { Mode, Slot } from '../types'
 
-const MODES: readonly Mode[] = ['idle', 'sleep', 'think', 'edit', 'run', 'read', 'tool', 'hello', 'ponder', 'juggle', 'wait', 'done', 'error', 'poke', 'sweep', 'dizzy', 'cheer']
+const MODES: readonly Mode[] = ['idle', 'sleep', 'think', 'edit', 'run', 'read', 'tool', 'hello', 'ponder', 'juggle', 'wait', 'done', 'error', 'poke', 'sweep', 'cheer']
 const SKIN = '#D97757'
 const bare: Look = { hasBow: false, color: SKIN, isSitting: false, flag: '', wear: { extras: [] } }
 const wearing = (slot: Slot, id: string, color = '#123456'): Look => ({ ...bare, wear: { extras: [], [slot]: { id, color } } })

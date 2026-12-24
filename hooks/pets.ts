@@ -48,7 +48,7 @@ export const PETS: readonly PetKind[] = [
     [4, 11, 2, 1, GOLD], [8, 11, 2, 1, GOLD], [3, 1, 8, 10, c], [2, 0, 2, 2, c], [10, 0, 2, 2, c], [5, 7, 4, 3, WHITE], [6, 8, 1, 1, c], [8, 7, 1, 1, c],
     [1, 5 - b, 2, 5, shade(c, 0.7)], [11, 5 - b, 2, 5, shade(c, 0.7)], [3, 2, 4, 4, WHITE], [7, 2, 4, 4, WHITE], [6, 5, 2, 2, BEAK], eye(5, 3, shut), eye(9, 3, shut),
   ] },
-  { id: 'ghost', color: '#B9C4EA', lock: 'dizzy', isFloating: true, draw: (c, b, shut) => [
+  { id: 'ghost', color: '#B9C4EA', lock: 'jump', isFloating: true, draw: (c, b, shut) => [
     [4, 0, 5, 1, c], [3, 1, 7, 1, c], [2, 2, 9, 7, c], [2 + b, 9, 2, 1, c], [5 + b, 9, 2, 1, c], [8 + b, 9, 2, 1, c],
     [2, 2, 1, 6, shade(c, 0.85)], eye(6, 3, shut), eye(9, 3, shut), [7, 6, 2, 1, DARK], [4, 5, 1, 1, PINK],
   ] },
