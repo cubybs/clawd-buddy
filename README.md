@@ -12,7 +12,7 @@
 You need Claude Code and Git.
 
 ```
-claude plugin install clawd-buddy --marketplace raiz0tsky/clawd-buddy
+claude plugin install clawd-buddy --marketplace cubybs/clawd-buddy
 ```
 
 Then start a new session in the desktop app's Code tab.
@@ -21,12 +21,12 @@ Then start a new session in the desktop app's Code tab.
 <summary>Other ways to install</summary>
 
 **In the desktop app:** click + next to the prompt box, then Plugins, Add marketplace
-with `raiz0tsky/clawd-buddy`, then Add plugin.
+with `cubybs/clawd-buddy`, then Add plugin.
 
 **At the prompt of a terminal session:**
 
 ```
-/plugin install clawd-buddy --marketplace raiz0tsky/clawd-buddy
+/plugin install clawd-buddy --marketplace cubybs/clawd-buddy
 ```
 
 </details>
@@ -181,6 +181,9 @@ claude plugin update clawd-buddy@clawd-buddy-local
 Restart Claude afterwards.
 
 ## Credits
+
+Built on [clawd-buddy](https://github.com/raiz0tsky/clawd-buddy) by raiz0tsky, who made the
+mascot and what he acts out.
 
 Unofficial fan project, not made or endorsed by Anthropic. The Clawd character
 belongs to Anthropic. The chatbots in Jump are drawings of our own, not logos; their names
