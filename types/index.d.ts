@@ -29,8 +29,9 @@ export type Party = { isOn: boolean; hasFlame: boolean; birthday: string; own: s
 export type Streak = { from: string; to: string }
 
 // Him as the boss: `bye` is while he shrinks again. How loud his music is, of 1,
-// where a person's own song lies, and whether that is the one to play.
-export type Ultra = { phase: 'off' | 'on' | 'bye'; volume: number; song: string; isOwn: boolean }
+// where a person's own song lies, and which one to play.
+export type Tune = 'plan' | 'theme' | 'own'
+export type Ultra = { phase: 'off' | 'on' | 'bye'; volume: number; song: string; tune: Tune }
 
 // A language of hooks/words.ts, and the flag of hooks/flags.ts he holds; empty is none.
 export type Tongue = { language: string; flag: string }

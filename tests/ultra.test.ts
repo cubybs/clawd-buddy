@@ -31,7 +31,7 @@ const world = (on: On, platform: 'windows' | 'macos', stored: Record<string, unk
   const players: Player[] = []
   const clips: { clip: unknown; gain: number | undefined; signal: AbortSignal | undefined }[] = []
   const toasts: string[] = []
-  const FILES = ['C:\\Music\\Claude plan.mp3', '/music/plan.m4a']
+  const FILES = ['C:\\Music\\My song.mp3', '/music/mine.m4a']
   const said = (value: unknown) => ({ value }) as never
   on('store.get', (_, e) => said(saved[(e as { key: string }).key]))
   on('store.set', (_, e) => {
@@ -136,7 +136,7 @@ describe('the boss', () => {
     await ui.press({ key: 'ultra' })
     expect([(await boss())?.width, (await boss())?.height, (await boss())?.props.look.isUltra]).toEqual([42, 11, true])
     expect(await ui.find({ type: 'Button', key: 'song-theme' }) !== undefined).toBe(true)
-    expect(players.map(({ song, isOpen }) => [song.split('\\').slice(-2).join('/'), isOpen])).toEqual([['assets/ultra.wav', true]])
+    expect(players.map(({ song, isOpen }) => [song.split('\\').slice(-2).join('/'), isOpen])).toEqual([['assets/claudes-plan.mp3', true]])
 
     // Grown, he attacks when clicked, a different way each time.
     const label = async () => (await him.findAll({ type: 'Text', in: 'boss' })).map(one => JSON.stringify(one)).join()
@@ -187,12 +187,16 @@ describe('his music', () => {
     // What the ear hears as half as loud is far less than half of it.
     expect(players[0]?.gains[0]).toBe(0.64)
     expect(players[0]?.gains.at(-1)).toBe(0.5625)
-    expect(saved.sound).toEqual({ volume: 0.75, song: '', isOwn: false })
+    expect(saved.sound).toEqual({ volume: 0.75, song: '', tune: 'plan' })
 
     await ui.press({ key: 'mute' })
     expect([players[0]?.gains.at(-1), (saved.sound as { volume: number }).volume]).toEqual([0, 0])
     await ui.press({ key: 'mute' })
     expect(players[0]?.gains.at(-1)).toBe(0.5625)
+    // The theme, louder by nature, is turned down to where the other one is.
+    await ui.press({ key: 'song-theme' })
+    expect([players.length, players[0]?.isOpen, players[1]?.song.endsWith('ultra.wav'), players[1]?.gains[0]]).toEqual([2, false, true, 0.3094])
+    expect(saved.sound).toEqual({ volume: 0.75, song: '', tune: 'theme' })
   })
 
   test("is the person's own song, once they say where it is", async ($, on) => {
@@ -204,9 +208,9 @@ describe('his music', () => {
     await ui.input({ key: 'song', text: 'C:\\Music\\nothing.mp3' })
     expect([toasts.at(-1), players.length]).toEqual(['There is no mp3, m4a or wav file at that path.', 1])
     // As Windows copies a path.
-    await ui.input({ key: 'song', text: '"C:\\Music\\Claude plan.mp3"' })
-    expect(players.map(({ song, isOpen }) => [song.endsWith('ultra.wav') ? 'theme' : song, isOpen])).toEqual([['theme', false], ['C:\\Music\\Claude plan.mp3', true]])
-    expect(saved.sound).toEqual({ volume: 0.5, song: 'C:\\Music\\Claude plan.mp3', isOwn: true })
+    await ui.input({ key: 'song', text: '"C:\\Music\\My song.mp3"' })
+    expect(players.map(({ song, isOpen }) => [song.endsWith('claudes-plan.mp3') ? 'plan' : song, isOpen])).toEqual([['plan', false], ['C:\\Music\\My song.mp3', true]])
+    expect(saved.sound).toEqual({ volume: 0.3, song: 'C:\\Music\\My song.mp3', tune: 'own' })
 
     // What cannot be played gives way to the theme.
     players[1]?.end?.(3)
@@ -215,13 +219,13 @@ describe('his music', () => {
   })
 
   test('is silent when a session starts, whatever was before', async ($, on) => {
-    const { clock, players, clips } = world(on, 'windows', { sound: { phase: 'on', volume: 1, song: 'C:\\Music\\Claude plan.mp3', isOwn: true } })
+    const { clock, players, clips } = world(on, 'windows', { sound: { phase: 'on', volume: 1, song: 'C:\\Music\\My song.mp3', tune: 'own' } })
     const { boss } = await open($, clock)
     expect([await boss(), players.length, clips.length]).toEqual([undefined, 0, 0])
   })
 
   test("is played by the engine where that has a player, and starts anew for another volume", async ($, on) => {
-    const { clock, players, clips } = world(on, 'macos', { sound: { volume: 0.5, song: '/music/plan.m4a', isOwn: true } })
+    const { clock, players, clips } = world(on, 'macos', { sound: { volume: 0.5, song: '/music/mine.m4a', isOwn: true } })
     const { ui } = await open($, clock)
     await ui.press({ key: 'ultra' })
     await clock.advance(10)
@@ -232,6 +236,9 @@ describe('his music', () => {
     await ui.press({ key: 'song-theme' })
     await clock.advance(10)
     expect(clips[2]?.clip).toEqual({ asset: 'assets/ultra.wav' })
+    await ui.press({ key: 'song-plan' })
+    await clock.advance(10)
+    expect(clips[3]?.clip).toEqual({ asset: 'assets/claudes-plan.mp3' })
   })
 
   test('knows a file however its path is written', () => {

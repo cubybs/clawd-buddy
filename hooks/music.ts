@@ -4,7 +4,12 @@ import type { Child, EngineInterface } from 'claude-code'
 // has no player of its own, Windows' own does it, which takes a new volume while
 // it plays; elsewhere `$.audio` does, and starts anew for it.
 
-export const THEME = 'assets/ultra.wav'
+// Those that come with him: Claude's Plan by JeffGwoah, and our own of
+// scripts/theme.mjs, which is the louder one by nature.
+export const PLAN = { asset: 'assets/claudes-plan.mp3', level: 1 } as const
+export const THEME = { asset: 'assets/ultra.wav', level: 0.55 } as const
+export type Song = typeof PLAN | typeof THEME | { path: string; level: 1 }
+
 const KINDS: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav' }
 // A read takes 4 MiB at most; these fit together as base64, being whole threes.
 const PIECE = 3 * 1024 * 1024
@@ -50,6 +55,7 @@ const PLAYER = [
 let turn = 0
 let child: Child | undefined
 let stop: AbortController | undefined
+let level = 1
 
 export async function silence($: EngineInterface): Promise<void> {
   turn++
@@ -67,15 +73,15 @@ async function readSong($: EngineInterface, path: string, size: number): Promise
   return parts.join('')
 }
 
-// `song` is a file of the person's own; empty is the theme. Resolves once it has
-// been told to stop, and rejects if it cannot be played.
-export async function play($: EngineInterface, song: string, volume: number): Promise<void> {
+// Resolves once it has been told to stop, and rejects if it cannot be played.
+export async function play($: EngineInterface, song: Song, volume: number): Promise<void> {
   await silence($)
   const mine = ++turn
-  const gain = gainOf(volume)
+  level = song.level
+  const gain = gainOf(volume) * level
 
   if ((await $.session.info()).platform === 'windows') {
-    const file = song === '' ? `${$.plugin.root}/${THEME}`.replaceAll('/', '\\') : song
+    const file = 'path' in song ? song.path : `${$.plugin.root}/${song.asset}`.replaceAll('/', '\\')
     const { token } = await $.process.open({
       argv: ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', PLAYER],
       env: { BUDDY_SONG: file, BUDDY_GAIN: gain.toFixed(4) },
@@ -95,15 +101,15 @@ export async function play($: EngineInterface, song: string, volume: number): Pr
   const ending = new AbortController()
   stop = ending
   const how = { shouldLoop: true, gain, signal: ending.signal } as const
-  if (song === '') return $.audio.play({ asset: THEME }, how)
-  const { size } = await $.fs.stat(song)
+  if ('asset' in song) return $.audio.play({ asset: song.asset }, how)
+  const { size } = await $.fs.stat(song.path)
   if (size > MOST) throw new Error('too large')
-  const base64 = await readSong($, song, size)
-  if (mine === turn) await $.audio.play({ base64, mime: kindOf(song) ?? 'audio/mpeg' }, how)
+  const base64 = await readSong($, song.path, size)
+  if (mine === turn) await $.audio.play({ base64, mime: kindOf(song.path) ?? 'audio/mpeg' }, how)
 }
 
 // Whether it was done; if not, it has to be played anew.
 export async function setGain($: EngineInterface, volume: number): Promise<boolean> {
   if (child === undefined) return false
-  return $.process.send({ token: child, text: `${gainOf(volume).toFixed(4)}\n` }).then(() => true, () => false)
+  return $.process.send({ token: child, text: `${(gainOf(volume) * level).toFixed(4)}\n` }).then(() => true, () => false)
 }

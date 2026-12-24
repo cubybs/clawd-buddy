@@ -207,13 +207,14 @@ shrinks back.
 His music plays as long as he is a boss. Drag the steps beside the speaker to set how loud,
 or click the speaker to mute it; both stay at hand on every tab, and with the panel folded.
 
-Two songs to pick from:
+Three songs to pick from:
 
-- **Boss theme** is ours and comes with him; `scripts/theme.mjs` holds its notes.
-- **Claude's Plan**, or whatever song you like, from a file of your own. Songs belong to
-  their makers, so it does not come with him: type the path of an mp3, m4a or wav file in
-  the field below. On Windows, right-click the file and pick *Copy as path*. The file stays
-  where it is, and only its path is kept.
+- **Claude's Plan** by [JeffGwoah](https://www.youtube.com/watch?v=gFx-NjTw3sM), which plays
+  unless you pick another.
+- **Boss theme**, ours; `scripts/theme.mjs` holds its notes.
+- **Your own**: type the path of an mp3, m4a or wav file in the field below. On Windows,
+  right-click the file and pick *Copy as path*. The file stays where it is, and only its
+  path is kept.
 
 ## Good to know
 
@@ -235,6 +236,10 @@ Restart Claude afterwards.
 
 Built on [clawd-buddy](https://github.com/raiz0tsky/clawd-buddy) by raiz0tsky, who made the
 mascot and what he acts out.
+
+"Claude's Plan" (`assets/claudes-plan.mp3`) is by
+[JeffGwoah](https://www.youtube.com/@JeffGwoah) and included with permission. It remains the
+property of its makers: ask them before you use it anywhere else.
 
 Unofficial fan project, not made or endorsed by Anthropic. The Clawd character
 belongs to Anthropic. The chatbots in Jump are drawings of our own, not logos; their names
