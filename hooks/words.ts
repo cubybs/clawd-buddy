@@ -3,11 +3,13 @@ import { FEAST_EN } from './feast-words'
 import type { Feast } from './feast-words'
 import { PLAY_EN } from './play-words'
 import type { Play } from './play-words'
+import { BOSS_EN } from './ultra-words'
+import type { Boss } from './ultra-words'
 import { DE, ES, FR, IT, PL, PT, TR } from './translations'
 
 // Every text of the panel and of his, and how a language writes its numbers.
-// To add a language: its words in translations.ts, play-words.ts
-// and feast-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
+// To add a language: its words in translations.ts, play-words.ts, feast-words.ts
+// and ultra-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
 
 export type Piece =
   | 'top' | 'party' | 'wizard' | 'crown' | 'cap' | 'beanie' | 'santa' | 'cowboy'
@@ -90,6 +92,7 @@ export type Words = {
   pieces: Record<Piece, string>
   play: Play
   feast: Feast
+  boss: Boss
 }
 
 export const EN: Words = {
@@ -141,6 +144,7 @@ export const EN: Words = {
   },
   play: PLAY_EN,
   feast: FEAST_EN,
+  boss: BOSS_EN,
 }
 
 export type Language = {

@@ -117,8 +117,8 @@ for the same language below, or none.
 
 Claude's own answers stay in the language you write in.
 
-To add a language, put its words in `hooks/translations.ts`, `hooks/play-words.ts` and
-`hooks/feast-words.ts`, a line in `LANGUAGES` in `hooks/words.ts`, and its flags in `hooks/flags.ts`.
+To add a language, put its words in `hooks/translations.ts`, `hooks/play-words.ts`,
+`hooks/feast-words.ts` and `hooks/ultra-words.ts`, a line in `LANGUAGES` in `hooks/words.ts`, and its flags in `hooks/flags.ts`.
 
 ## See your usage
 
@@ -196,6 +196,24 @@ The panel's tab **Games** has two:
 - **Tic-tac-toe:** you against Claude. He can be beaten.
 
 Your best score and your wins are kept, and count for four of the trophies.
+
+## Go Ultra
+
+Click **⚡ Ultra** at the top of the panel, and he grows into a boss three times his size, with
+horns, a cape, fire around him and a health bar. Click him to attack: laser, stomp and roar take
+turns. His level, health, power and stamina come from your usage. Click **⚡ Ultra** again, and he
+shrinks back.
+
+His music plays as long as he is a boss. Drag the steps beside the speaker to set how loud,
+or click the speaker to mute it; both stay at hand on every tab, and with the panel folded.
+
+Two songs to pick from:
+
+- **Boss theme** is ours and comes with him; `scripts/theme.mjs` holds its notes.
+- **Claude's Plan**, or whatever song you like, from a file of your own. Songs belong to
+  their makers, so it does not come with him: type the path of an mp3, m4a or wav file in
+  the field below. On Windows, right-click the file and pick *Copy as path*. The file stays
+  where it is, and only its path is kept.
 
 ## Good to know
 

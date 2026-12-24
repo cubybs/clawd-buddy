@@ -4,7 +4,7 @@ export type Mode =
   | 'hello' | 'ponder' | 'juggle' | 'wait' | 'done' | 'error' | 'poke' | 'sweep'
   | 'cheer'
 
-export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'games' | 'year' | 'settings'
+export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'games' | 'year' | 'settings' | 'ultra'
 export type Range = 'all' | '30' | '7'
 export type Page = 'mascot' | 'pets' | 'colors' | 'feasts' | 'language'
 
@@ -27,6 +27,10 @@ export type Party = { isOn: boolean; hasFlame: boolean; birthday: string; own: s
 
 // The days in a row that the last one with a message belongs to; empty is none.
 export type Streak = { from: string; to: string }
+
+// Him as the boss: `bye` is while he shrinks again. How loud his music is, of 1,
+// where a person's own song lies, and whether that is the one to play.
+export type Ultra = { phase: 'off' | 'on' | 'bye'; volume: number; song: string; isOwn: boolean }
 
 // A language of hooks/words.ts, and the flag of hooks/flags.ts he holds; empty is none.
 export type Tongue = { language: string; flag: string }
@@ -69,6 +73,7 @@ declare module 'claude-code' {
       // `paint` is what the wheel colors, as `colors` names it.
       settings: Shaped<{ page: Page; paint: string }>
       wear: Shaped<Wearing>
+      ultra: Shaped<Ultra>
       tongue: Shaped<Tongue>
       // By what is painted: `mascot`, `calendar`, a model's id, a piece's, as `hat:top`,
       // or a pet's, as `pet:cat`.

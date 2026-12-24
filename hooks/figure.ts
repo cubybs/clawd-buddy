@@ -1,4 +1,5 @@
 import type { Mode, Slot } from '../types'
+import { CAPE, CORE, EYES, HORNS, fists } from './boss'
 import { FLAGS, waving } from './flags'
 import { HATS, OUTFITS, SHOES, shade } from './wardrobe'
 import type { Rect } from './wardrobe'
@@ -23,6 +24,8 @@ export type Look = {
   // By its name in flags.ts; empty is none.
   flag: string
   wear: Partial<Record<Slot, Worn>> & { extras: string[] }
+  // Grown into the boss.
+  isUltra?: boolean
 }
 
 export const shift = (rects: readonly Rect[], dx: number, dy: number) =>
@@ -47,7 +50,7 @@ export const isFlying = (mode: Mode, { flag }: Pick<Look, 'flag'>) => flag in FL
 const SEAT = 4
 
 export const body = (mode: Mode, t: number, look: Look): Rect[] => {
-  const { hasBow, color, isSitting, wear } = look
+  const { hasBow, color, isSitting, wear, isUltra } = look
   const b = beat(t)
   const isTapping = mode === 'edit' || mode === 'juggle'
   // How far the body sinks onto its legs, and the whole of him sideways.
@@ -122,11 +125,14 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
   // Limbs run under the body so no seam shows where they meet.
   return shift([
     ...standard,
+    ...(isUltra ? on(CAPE(t)) : []),
     ...(outfit?.behind ? on(outfit.behind(dye('outfit'))) : []),
     ...arms,
+    ...(isUltra ? fists(left, isHolding ? undefined : right, color) : []),
     ...legs,
     [12, y, 16, 12, color],
     ...(outfit ? on(outfit.draw(dye('outfit'))) : []),
+    ...(isUltra ? on(CORE(t)) : []),
     ...feet,
     ...(has('mustache') ? on([[5, 5, 6, 1, '#5A4030'], [4, 6, 3, 1, '#5A4030'], [9, 6, 3, 1, '#5A4030']]) : []),
     ...(has('glasses') ? on([[0, 1, 6, 5, frame], [10, 1, 6, 5, frame], [6, 2, 4, 1, frame], [1, 2, 4, 3, '#DCEBF2'], [11, 2, 4, 3, '#DCEBF2']]) : []),
@@ -136,6 +142,7 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
     ...(has('stars') ? on([0, 9].flatMap((x): Rect[] => [[x + 3, 0, 1, 1, GOLD], [x, 1, 7, 2, GOLD], [x + 1, 3, 5, 1, GOLD], [x + 1, 4, 2, 1, GOLD], [x + 4, 4, 2, 1, GOLD], [x + 3, 1, 1, 2, '#FFF7D6']]).concat([[7, 2, 2, 1, GOLD]])) : []),
     ...(has('antlers') ? on([...[[2, -7], [3, -5]].flatMap(([x = 0, y = 0]): Rect[] => [[x, y, 1, 3, BARK], [15 - x, y, 1, 3, BARK]]), ...[[0, -6, 2], [4, -4, 2], [3, -2, 1]].flatMap(([x = 0, y = 0, w = 0]): Rect[] => [[x, y, w, 1, BARK], [16 - x - w, y, w, 1, BARK]]), [0, -7, 1, 1, BARK], [15, -7, 1, 1, BARK], [5, -5, 1, 1, BARK], [10, -5, 1, 1, BARK], [3, -1, 1, 1, BARK], [12, -1, 1, 1, BARK], [7, 4, 2, 2, '#E0342C']]) : []),
     ...(has('ears') ? on([2, 10].flatMap((x): Rect[] => [[x + 1, -9, 2, 1, FUR], [x, -8, 4, 8, FUR], [x + 1, -7, 2, 6, '#F2A7C0']])) : []),
+    ...(isUltra ? [...on(HORNS), ...on(EYES(mode === 'sleep', glance, t))] : []),
     ...(hat ? on(hat.draw(dye('hat'))) : []),
     ...(has('pumpkin') ? on([[-7, 9, 1, 2, '#6B6862'], [-3, 9, 1, 2, '#6B6862'], [-6, 8, 3, 1, '#6B6862'], [-8, 11, 7, 5, '#EE8434'], [-7, 12, 1, 1, DARK], [-3, 12, 1, 1, DARK], [-6, 14, 3, 1, DARK]]) : []),
     // Under a hat the bow has no room on his head: he wears it as a tie.

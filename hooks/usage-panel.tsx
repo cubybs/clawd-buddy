@@ -14,12 +14,17 @@ import { colorsNow, dressNow, drawSettings } from './settings'
 import type { SkyProps } from './sky'
 import { languageNow } from './speech'
 import { drawTrophies, shelfCount } from './trophies'
+import { drawSound, drawUltra, toggleUltra, ultraNow } from './ultra'
 import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
 import { yearOn } from './year'
 import { showOf } from './year-page'
 
 // How tall the strip of a holiday's weather is, in the panel's first row.
 const SKY = 1.6
+
+// The boss's button.
+const ULTRA = '#D97757'
+const BOLT = '⚡\uFE0E'
 
 const FRESH_MS = 60_000
 const TABS = ['overview', 'days', 'models', 'trophies', 'games'] as const
@@ -119,7 +124,10 @@ export function registerUsage(on: On): void {
     const { words } = await languageNow($)
     const problem = failure && words.problem
     const amount = (n: number) => short(n, words)
-    const { isOpen, tab, range, game } = await read($, view)
+    const { isOpen, range, game, ...shown } = await read($, view)
+    const isUltra = (await ultraNow($)).phase === 'on'
+    // His page is there as long as he is.
+    const tab = shown.tab === 'ultra' && !isUltra ? shown.last : shown.tab
     const picked = await colorsNow($)
     const columns = e.props.bodyColumns
     const isWide = columns >= 84
@@ -131,25 +139,45 @@ export function registerUsage(on: On): void {
       amount(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens),
       amount(figures(data, '7').tokens),
     )
-    // Beside it are its title, a button and the gear.
-    const free = columns - words.usage.length - (!isOpen ? 5 : isTight ? 11 : 12 + words.refresh.length)
+    // While there is music, how loud it is can be changed from everywhere.
+    const hasSound = isUltra && (!isOpen || tab !== 'ultra')
+    // Beside it are its title, and the buttons at the right.
+    const free = columns - words.usage.length - (isOpen ? (isTight ? 15 : isStacked ? 22 : 21 + words.refresh.length) : isUltra ? 14 : 5) - (hasSound ? 15 : 0)
     const bar = (
       <Button key="usage-toggle" plain label={isOpen ? words.foldUsage : words.openUsage} onPress={() => toggleUsage($)}>
         <Box gap="sm" alignItems="center">
           <Box flexShrink={0}><Text color="inactive">{isOpen ? '▾' : '▸'}</Text></Box>
           <Box flexShrink={0}><Text color="text" weight="semibold" wrap="truncate-end">{words.usage}</Text></Box>
-          <Text size="footnote" color="inactive" wrap="truncate-end">{fit(brief ?? problem ?? words.counting, free)}</Text>
+          {free < 12 ? null : <Text size="footnote" color="inactive" wrap="truncate-end">{fit(brief ?? problem ?? words.counting, free)}</Text>}
         </Box>
       </Button>
     )
-    if (!isOpen) return bar
+    const toggleBoss = async () => {
+      const isOn = await toggleUltra($)
+      await update($, view, was => (isOn ? { ...was, tab: 'ultra' as const, last: was.tab === 'settings' || was.tab === 'ultra' ? was.last : was.tab } : { ...was, tab: was.tab === 'ultra' ? was.last : was.tab }))
+    }
+    const boss = (
+      <Button key="ultra" plain label={isUltra ? words.boss.off : words.boss.on} onPress={toggleBoss}>
+        <Box height={1.5} alignItems="center" paddingX="sm" backgroundColor={isUltra ? ULTRA : `${ULTRA}40`}>
+          <Text color={isUltra ? '#141413' : 'text'} weight="semibold" wrap="truncate-end">{isTight ? BOLT : `${BOLT} Ultra`}</Text>
+        </Box>
+      </Button>
+    )
+    const sound = hasSound ? await drawSound($, table, 10) : null
+    // Folded, it still has what ends the noise.
+    if (!isOpen) return !isUltra ? bar : (
+      <Box justifyContent="space-between" alignItems="center" gap="sm">
+        {bar}
+        <Box gap={0.5} alignItems="center">{sound}{boss}</Box>
+      </Box>
+    )
 
     // Every tab is as tall as the others, so that nothing jumps. What a tab
     // holds is measured in lines and has to fit; only the width changes this.
     const lines = isWide ? 10 : 11.5
 
     const showTab = (to: Tab) => () => update($, view, was => ({ ...was, tab: to }))
-    const showRange = (to: Range) => () => update($, view, was => ({ ...was, range: to, tab: was.tab === 'year' ? 'overview' : was.tab }))
+    const showRange = (to: Range) => () => update($, view, was => ({ ...was, range: to, tab: was.tab === 'year' || was.tab === 'ultra' ? 'overview' : was.tab }))
 
     const overview = (from: UsageData) => {
       const sum = figures(from, range)
@@ -260,13 +288,14 @@ export function registerUsage(on: On): void {
       return <Client key="game" module="./game.tsx" props={props} width="100%" height={lines} />
     }
     const body = settings ? settings.body
+      : tab === 'ultra' ? await drawUltra($, table, data, room, lines)
       : tab === 'games' ? await arcade()
       : tab === 'year' && data ? await showOf($, table, data, await lookOf($), lines)
       : tab === 'trophies' ? await drawTrophies($, table, room, lines, to => playGame($, to))
       : data === undefined ? <Text color="inactive">{problem ?? words.counting}</Text>
       : tab === 'days' ? days(data) : tab === 'models' ? models(data) : overview(data)
-    const foot = fit(settings?.foot ?? (tab === 'games' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? (tab === 'year' && data ? words.feast.year.foot(dayName(Object.keys(data.days).filter(day => day.startsWith(String(yearOn(data)))).sort()[0] ?? data.today, words)) : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
-    const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' ? was.last : was.tab }))
+    const foot = fit(settings?.foot ?? (tab === 'ultra' ? words.boss.foot : undefined) ?? (tab === 'games' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? (tab === 'year' && data ? words.feast.year.foot(dayName(Object.keys(data.days).filter(day => day.startsWith(String(yearOn(data)))).sort()[0] ?? data.today, words)) : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
+    const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' || was.tab === 'ultra' ? was.last : was.tab }))
 
     // Beside the settings' own there is room for these in a wide panel alone; a
     // narrow one has two rows for the settings' own.
@@ -277,7 +306,7 @@ export function registerUsage(on: On): void {
       : tab === 'trophies' ? <Box height={1.5} alignItems="center" paddingX="sm"><Text color="inactive" tabular>{await shelfCount($)}</Text></Box>
       : tab === 'games' ? GAMES.map(one => pill(table, `game-${one}`, play.games[one], one === game, () => playGame($, one)))
       : [
-        ...RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key && tab !== 'year', showRange(key))),
+        ...RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key && tab !== 'year' && tab !== 'ultra', showRange(key))),
         data ? pill(table, 'tab-year', `✦ ${yearOn(data)}`, tab === 'year', showTab('year')) : null,
       ]
 
@@ -293,7 +322,9 @@ export function registerUsage(on: On): void {
             </Box>
           ) : null}
           <Box gap={0.5} alignItems="center">
-            {isTight ? pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')
+            {sound}
+            {boss}
+            {isStacked ? pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')
               : <Button key="refresh" dimColor onPress={() => refresh($)}>{isLoading ? words.counting : words.refresh}</Button>}
             {pill(table, 'settings', settings ? words.closeSettings : words.settings, settings !== undefined, toggleSettings, '⚙\uFE0E')}
           </Box>

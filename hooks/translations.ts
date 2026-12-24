@@ -1,5 +1,6 @@
 import { FEAST_DE, FEAST_ES, FEAST_FR, FEAST_IT, FEAST_PL, FEAST_PT, FEAST_TR } from './feast-words'
 import { PLAY_DE, PLAY_ES, PLAY_FR, PLAY_IT, PLAY_PL, PLAY_PT, PLAY_TR } from './play-words'
+import { BOSS_DE, BOSS_ES, BOSS_FR, BOSS_IT, BOSS_PL, BOSS_PT, BOSS_TR } from './ultra-words'
 import type { Words } from './words'
 
 // A space that does not break, before a unit or a percent sign.
@@ -54,6 +55,7 @@ export const DE: Words = {
   },
   play: PLAY_DE,
   feast: FEAST_DE,
+  boss: BOSS_DE,
 }
 
 export const ES: Words = {
@@ -105,6 +107,7 @@ export const ES: Words = {
   },
   play: PLAY_ES,
   feast: FEAST_ES,
+  boss: BOSS_ES,
 }
 
 export const FR: Words = {
@@ -156,6 +159,7 @@ export const FR: Words = {
   },
   play: PLAY_FR,
   feast: FEAST_FR,
+  boss: BOSS_FR,
 }
 
 export const IT: Words = {
@@ -207,6 +211,7 @@ export const IT: Words = {
   },
   play: PLAY_IT,
   feast: FEAST_IT,
+  boss: BOSS_IT,
 }
 
 export const PT: Words = {
@@ -258,6 +263,7 @@ export const PT: Words = {
   },
   play: PLAY_PT,
   feast: FEAST_PT,
+  boss: BOSS_PT,
 }
 
 export const TR: Words = {
@@ -309,6 +315,7 @@ export const TR: Words = {
   },
   play: PLAY_TR,
   feast: FEAST_TR,
+  boss: BOSS_TR,
 }
 
 export const PL: Words = {
@@ -360,4 +367,5 @@ export const PL: Words = {
   },
   play: PLAY_PL,
   feast: FEAST_PL,
+  boss: BOSS_PL,
 }

@@ -10,6 +10,9 @@ import { festiveNow, giftNow, lightUp, startParty, streakNow } from './party'
 import { petNow, startPets } from './pet-page'
 import { openGift, registerSettings, startSettings } from './settings'
 import { languageNow } from './speech'
+import { BOSS_NAME, registerUltra, startUltra, ultraNow } from './ultra'
+import { stageOf } from './ultra-stage'
+import type { StageProps } from './ultra-stage'
 import { lookOf, refreshUsage, registerUsage, showDays, startUsage, toggleUsage } from './usage-panel'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
@@ -64,6 +67,7 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
 export const register: Register = on => {
   registerSettings(on)
   registerUsage(on)
+  registerUltra(on)
 
   on('session.start', async ($, e, next) => {
     await go($, 'hello')
@@ -71,6 +75,7 @@ export const register: Register = on => {
     await startSettings($)
     await startPets($)
     await startAwards($)
+    await startUltra($)
     await startUsage($)
     return next(e)
   })
@@ -174,8 +179,25 @@ export const register: Register = on => {
     const feast = day ? { id: day.id, isGift, said: isGift ? words.feast.gift : words.feast.names[day.id] } : null
     // On New Year's Eve it is the year to come.
     const call = day?.id === 'newyear' ? `${day.year + (day.isNew ? 0 : 1)}!` : day && specOf(day.id).hello
-    const width = widthOf({ pet, flame, feast })
     const { Box, Client } = $.ui.resolve(e)
+
+    const { phase } = await ultraNow($)
+    if (phase !== 'off') {
+      const { scale, width, height } = stageOf(e.props.floatRows, e.props.floatColumns)
+      const props: StageProps = {
+        mode: now, words: words.modes[now], name: BOSS_NAME, attacks: words.boss.attacks, hello: call ?? hello, helpers, pet, scale, isLeaving: phase === 'bye',
+        // Both his hands are fists, and a boss does not sit.
+        look: { ...look, isSitting: false, flag: '', isUltra: true },
+      }
+      return (
+        <Box mono width={0} height={1}>
+          <Box position="absolute" anchor="above" right={0} width={width} height={height}>
+            <Client key="boss" module="./ultra-stage.tsx" props={props} width={width} height={height} />
+          </Box>
+        </Box>
+      )
+    }
+    const width = widthOf({ pet, flame, feast })
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
