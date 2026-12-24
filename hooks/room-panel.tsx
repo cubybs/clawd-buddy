@@ -16,7 +16,7 @@ import { standing } from './ranks'
 import type { Trophy } from './ranks'
 import { RIVALS } from './rivals'
 import type { RoomProps } from './room'
-import { CALENDAR_WEEKS, GIFT, HOME, MANTEL, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from './room-art'
+import { BOSS_CLOSE, CALENDAR_WEEKS, GIFT, HOME, MANTEL, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from './room-art'
 import { colorsNow, drawColors, drawLanguages, drawLooks, drawPieces, openGift, resetColors } from './settings'
 import { languageNow } from './speech'
 import { BADGE, ICONS, badge } from './sprites'
@@ -175,7 +175,7 @@ export function registerRoom(on: On): void {
       const props: RoomProps = {
         ...him, frame, columns: wide, rows: tall, at, cares, isArena, isNight: part === 'night',
         from: isArena ? HOME : standOf(from, ALL), to: isArena ? HOME : standOf(at, frame),
-        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size: isArena ? 1.6 : 1.7 },
+        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size: isArena ? 1.6 : at === '' ? 1.7 : BOSS_CLOSE },
       }
       return [
         <Box position="absolute" top={0} left={0} width={wide} height={tall}><Svg {...pictureOf(rects, frame, Math.round(wide * COLUMN))} alt={say.title} /></Box>,

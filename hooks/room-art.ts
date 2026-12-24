@@ -237,30 +237,40 @@ export const wholeOf = (wide: number, tall: number): Frame => {
   const h = tall / by
   return [(ROOM_WIDE - w) / 2, (ROOM_TALL - h) * 0.8, w, h]
 }
-// A part of it as tall as it needs to be, down to the floor before his feet; and
-// how far left of its middle he stands.
-// Where there is little room, as much of him as `edge` has to stay in the picture.
-type Close = { middle: number; tall: number; stand: number; edge?: number }
+// How far he reaches to both sides of his middle with all he may have with him: a
+// helper on his left; on his right his flag, his greeting, a tool, a cup.
+export const REACH = [20, 28] as const
+// The boss is so much larger than he, as far as that goes in there.
+export const BOSS_CLOSE = 1.25
+// A close-up, down to the floor before his feet: the thing from its left to its
+// right, how tall a part of the room is on show at least, and where he stands.
+type Close = { from: number; to: number; tall: number; stand: number }
 const CLOSE: Partial<Record<Place, Close>> = {
-  usage: { middle: 117, tall: 106, stand: 104 },
-  wardrobe: { middle: 80, tall: 102, stand: 97 },
-  desk: { middle: 116, tall: 74, stand: 104 },
-  trophies: { middle: 166, tall: 84, stand: 152 },
-  streak: { middle: 163, tall: 70, stand: 148 },
-  language: { middle: 32, tall: 90, stand: 54, edge: 9 },
-  pet: { middle: 43, tall: 70, stand: 60, edge: 8 },
+  usage: { from: 95, to: 135, tall: 106, stand: 104 },
+  wardrobe: { from: 56, to: 92, tall: 102, stand: 97 },
+  desk: { from: 92, to: 143, tall: 74, stand: 106 },
+  trophies: { from: 145, to: 194, tall: 84, stand: 152 },
+  streak: { from: 145, to: 194, tall: 70, stand: 148 },
+  language: { from: 2, to: 27, tall: 90, stand: 54 },
+  pet: { from: 27, to: 52, tall: 70, stand: 60 },
 }
+// Farther away than this it is too small.
+const FARTHEST = 118
+const EDGE = 1
 export const isCloseTo = (id: Place): boolean => CLOSE[id] !== undefined
+// Nothing of the thing is cut, nor of him: for both it goes farther away, and if
+// that is not enough, he steps in front of the thing.
 export const closeOf = (id: Place, wide: number, tall: number): Frame => {
-  const { middle, tall: h } = CLOSE[id] ?? { middle: HOME, tall: ROOM_TALL }
+  const { from, to, tall: least, stand } = CLOSE[id] ?? { from: 0, to: ROOM_WIDE, tall: ROOM_TALL, stand: HOME }
+  const first = Math.min(from, stand - REACH[0]) - EDGE
+  const last = Math.max(to, stand + REACH[1]) + EDGE
+  const h = Math.min(FARTHEST, Math.max(least, ((last - first) * tall) / wide))
   const w = (h * wide) / tall
-  return [middle - w / 2, ROOM_TALL - h, w, h]
+  const x = w >= last - first ? (first + last - w) / 2 : stand > (from + to) / 2 ? from : to - w
+  return [x, ROOM_TALL - h, w, h]
 }
 // Where he goes for it, not out of the picture; what has a page of its own width
 // he comes back from, too.
 const STANDS: Partial<Record<Place, number>> = { games: 194, year: 150, ultra: 208 }
-export const standOf = (id: Place | '', [x, , w]: Frame): number => {
-  const at = id === '' ? HOME : CLOSE[id]?.stand ?? STANDS[id] ?? HOME
-  const edge = Math.min(w / 2, (id === '' ? undefined : CLOSE[id]?.edge) ?? 14)
-  return Math.max(x + edge, Math.min(x + w - edge, at))
-}
+export const standOf = (id: Place | '', [x, , w]: Frame): number =>
+  Math.max(x + REACH[0], Math.min(x + w - REACH[1], id === '' ? HOME : CLOSE[id]?.stand ?? STANDS[id] ?? HOME))

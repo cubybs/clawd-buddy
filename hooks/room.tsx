@@ -11,7 +11,7 @@ import type { Frame, Look } from './figure'
 import { airOf, giftAt } from './holidays'
 import { COLUMN, LINE } from './parts'
 import { PET_TALL, PET_WIDE, petAt } from './pets'
-import { BED, FEET, FIRE, GIFT, SKY } from './room-art'
+import { BED, FEET, FIRE, GIFT, REACH, SKY } from './room-art'
 import { flameAt } from './streak'
 import type { Rect } from './wardrobe'
 
@@ -138,7 +138,7 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
         if (isGrown && !isStriking) surface.setState({ ...now, struck: now.t, strikes: now.strikes + 1 })
       } else if (on === 'him') surface.post('hey' satisfies RoomEvent)
       // On the floor of the open room: he goes there.
-      else if (at === '' && gy > 86) surface.setState({ ...now, to: Math.max(left + 14, Math.min(left + w - 14, gx)), ...(isStill ? { x: gx } : {}) })
+      else if (at === '' && gy > 86) surface.setState({ ...now, to: Math.max(left + REACH[0], Math.min(left + w - REACH[1], gx)), ...(isStill ? { x: gx } : {}) })
     } else {
       const pointedNow = e.type === 'leave' ? undefined : on
       if (pointedNow !== now.pointed) surface.setState({ ...now, pointed: pointedNow })

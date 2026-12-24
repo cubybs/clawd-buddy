@@ -1,13 +1,15 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
-import { pictureOf } from '../hooks/figure'
+import { helpers, props } from '../hooks/acts'
+import { asideOf, body, pictureOf } from '../hooks/figure'
+import type { Look } from '../hooks/figure'
 import { HOLIDAYS } from '../hooks/holidays'
 import { RANKS, TROPHIES } from '../hooks/ranks'
-import { FEET, GIFT, HOME, MANTEL, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from '../hooks/room-art'
+import { BOSS_CLOSE, FEET, GIFT, HOME, MANTEL, REACH, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from '../hooks/room-art'
 import type { RoomLook } from '../hooks/room-art'
 import { LANGUAGES } from '../hooks/words'
 import { stepsAfter } from '../hooks/work'
-import type { DayPart, Step, UsageData } from '../types'
+import type { DayPart, Mode, Step, UsageData } from '../types'
 
 const PARTS: readonly DayPart[] = ['morning', 'day', 'evening', 'night']
 const LOOK: RoomLook = { part: 'day', rank: 'gold', year: 2026, best: 212, levels: [0, 1, 2, 3, 4], color: '#338CED', won: [], isWorking: false, hasFire: true, feast: '', isUltra: false }
@@ -44,16 +46,38 @@ describe('the room', () => {
     }
   })
 
-  test('is all there in any shape, and a part of it always has him in it', () => {
+  test('is all there in any shape', () => {
     for (const wide of [300, 520, 740, 900, 1200]) for (const tall of [230, 260, 330]) {
       const [x, y, w, h] = wholeOf(wide, tall)
       expect(x <= 0 && y <= 0 && x + w >= ROOM_WIDE - 0.01 && y + h >= ROOM_TALL - 0.01).toBe(true)
       expect(Math.abs(w / h - wide / tall) < 0.001).toBe(true)
     }
-    for (const { id } of SPOTS) if (isCloseTo(id)) for (const wide of [130, 218, 300, 480]) {
-      const frame = closeOf(id, wide, 330)
+  })
+
+  test('cuts nothing he may have with him off a close-up, nor the thing itself', () => {
+    const modes: Mode[] = ['idle', 'sleep', 'hello', 'poke', 'done', 'cheer', 'wait', 'think', 'edit', 'run', 'read', 'web', 'browse', 'test', 'plan', 'install', 'git', 'tool', 'search', 'juggle', 'error', 'sweep']
+    const greetings = [...LANGUAGES, ...HOLIDAYS].flatMap(({ hello }) => hello ?? [])
+    const reached = [0, 0]
+    for (const hat of [undefined, { id: 'top', color: '#333333' }]) for (const flag of ['', 'us']) for (const mode of modes) for (let t = 0; t < 114; t += 7) {
+      const look: Look = { hasBow: false, color: '#D97757', isSitting: false, flag, wear: { ...(hat ? { hat } : {}), extras: ['antlers', 'pumpkin'] } }
+      const hello = greetings[t % greetings.length] ?? ''
+      for (const [x, , w] of [...body(mode, t, look), ...props(mode, t, asideOf(look), hello), ...helpers(mode, 3, t)]) {
+        reached[0] = Math.max(reached[0] ?? 0, 20 - x)
+        reached[1] = Math.max(reached[1] ?? 0, x + w - 20)
+      }
+    }
+    expect(reached).toEqual([...REACH])
+    // The boss, who has nothing with him, as large as he is there.
+    for (let t = 0; t < 114; t += 3) for (const [x, , w] of body('idle', t, { hasBow: false, color: '#D97757', isSitting: false, flag: '', wear: { extras: [] }, isUltra: true })) {
+      if ((20 - x) * BOSS_CLOSE > REACH[0] || (x + w - 20) * BOSS_CLOSE > REACH[1]) throw new Error(`the boss: ${x}, ${w}`)
+    }
+    // As wide as his place beside a page may be, and as low as the window makes it.
+    for (const { id, at: [left, , across] } of SPOTS) if (isCloseTo(id)) for (const wide of [134, 151, 202, 218, 260, 302, 480]) for (const tall of [202, 242, 282]) {
+      const frame = closeOf(id, wide, tall)
+      const [x, y, w, h] = frame
       const at = standOf(id, frame)
-      if (!(at - 6 >= frame[0] && at + 6 <= frame[0] + frame[2] && frame[1] + frame[3] >= FEET)) throw new Error(`${id} at ${wide}: ${at} in ${frame}`)
+      const isAll = at - REACH[0] >= x - 0.01 && at + REACH[1] <= x + w + 0.01 && y + h >= FEET && y <= 48
+      if (!isAll || (wide >= 151 && !(left >= x - 3.01 && left + across <= x + w + 3.01))) throw new Error(`${id} at ${wide} by ${tall}: ${at} in ${frame}`)
     }
   })
 
