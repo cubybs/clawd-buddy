@@ -4,8 +4,25 @@
 
 <p align="center">
   A little pixel mascot that stands on your chat box in the Claude desktop app<br>
-  and acts out what Claude is doing, live.
+  and acts out what Claude is doing, live. He counts your tokens, wears what you give him,<br>
+  keeps a pet, and turns into a boss at the press of a button.
 </p>
+
+<p align="center">
+  <img src="assets/panel.png" width="720" alt="The usage panel above the chat box: sessions, messages, tokens, active days, peak hour, favorite model and a calendar. The mascot sits on it in a top hat and a suit, with a gray cat and a flame that says 24">
+</p>
+
+- **[Acts it out](#what-he-does):** thinking, reading, editing, testing, juggling subagents
+- **[Counts your usage](#see-your-usage):** tokens by day and model, folded away when you like
+- **[Dresses up](#dress-him):** hats, outfits, shoes, extras, and any color
+- **[Has company](#give-him-a-pet):** eight pets, and [a flame](#keep-the-flame-burning) for your streak
+- **[Speaks eight languages](#teach-him-a-language)** and waves the flag
+- **[Celebrates](#celebrate-with-him)** eight holidays, and [your year](#look-back-on-your-year)
+- **[Plays](#play-with-him)** two games, for [twenty trophies](#win-trophies) and ten ranks
+- **[Goes Ultra](#go-ultra):** a boss with music
+
+The pictures of the panel are drawn from its own code, with made-up numbers. In the app, sizes
+and fonts can differ a little.
 
 ## Install
 
@@ -15,7 +32,8 @@ You need Claude Code and Git.
 claude plugin install clawd-buddy --marketplace cubybs/clawd-buddy
 ```
 
-Then start a new session in the desktop app's Code tab.
+Then start a new session in the desktop app's Code tab. He says hi, and the line below him
+opens the panel.
 
 <details>
 <summary>Other ways to install</summary>
@@ -83,43 +101,6 @@ Each running subagent gets a little helper beside him, up to three.
 Point at him to read what he's doing. Click him to poke him and to open or fold his
 usage panel.
 
-## Give him a bow
-
-<img src="assets/bow.gif" width="168" alt="The mascot waving with a pink bow on his head">
-
-Type `/bow` in the chat box to put it on, and again to take it off. He remembers
-your choice.
-
-## Dress him
-
-Unfold the panel described below and click the gear at its top right.
-
-- **Mascot:** nine hats, nine outfits, nine pairs of shoes, and a bow, glasses, shades
-  or a mustache. Click a thing to put it on, and again to take it off. One of each has
-  to be won with a trophy first, and four extras come in his holiday presents.
-- **Colors:** choose him, a thing he wears, his pet, the calendar or a model, then drag on the
-  color wheel, pick a swatch or type a color like `#338CED`.
-
-He keeps his clothes on in every pose, and in new sessions too.
-
-## Give him a pet
-
-On the page **Pets** behind the gear, pick a duck, a cat, a dog or a snail, and give it a
-name. An owl, a ghost, a dragon and a unicorn wait for a trophy. The pet stands beside
-him, sleeps when he sleeps, and likes to be clicked.
-
-## Teach him a language
-
-On the last page behind the gear, **Language**, pick English, Deutsch, Español, Français,
-Italiano, Português, Türkçe or Polski. The panel, its numbers and dates, and his greeting
-change, and he waves the flag. He holds it whenever his hands are free. Pick another flag
-for the same language below, or none.
-
-Claude's own answers stay in the language you write in.
-
-To add a language, put its words in `hooks/translations.ts`, `hooks/play-words.ts`,
-`hooks/feast-words.ts` and `hooks/ultra-words.ts`, a line in `LANGUAGES` in `hooks/words.ts`, and its flags in `hooks/flags.ts`.
-
 ## See your usage
 
 A line above the chat box tells today's tokens and those of the last 7 days. Click it,
@@ -131,10 +112,62 @@ you left it, in new sessions too.
 - **Days:** tokens by day, stacked by model. Point at a day to read it.
 - **Models:** each model's share, with input, output and cache.
 
+Pick all time, 30 days or 7 days at the right. The panel is the same size on every tab.
+
+<p align="center">
+  <img src="assets/days.png" width="720" alt="The tab Days: a bar for each day, stacked by model, with the average and the biggest day">
+</p>
+
 It counts the session logs Claude Code keeps on this computer, with Node.js, which must
 be installed. Only times, models and token counts are read, and nothing leaves the
 computer. Tokens include cache and subagents, and each reply counts once, though the
 logs hold it several times; tools that count every line show more.
+
+## Dress him
+
+Click the gear at the panel's top right.
+
+<p align="center">
+  <img src="assets/wardrobe.png" width="720" alt="The page Mascot behind the gear: him in a top hat, suit and sneakers, beside rows of hats, outfits, shoes and extras">
+</p>
+
+- **Mascot:** nine hats, nine outfits, nine pairs of shoes, and a bow, glasses, shades
+  or a mustache. Click a thing to put it on, and again to take it off. One of each has
+  to be won with a trophy first, and four extras come in his holiday presents.
+- **Colors:** choose him, a thing he wears, his pet, the calendar or a model, then drag on the
+  color wheel, pick a swatch or type a color like `#338CED`.
+
+He keeps his clothes on in every pose, and in new sessions too. For a bow alone, type `/bow` in
+the chat box; type it again to take it off.
+
+<img src="assets/bow.gif" width="168" alt="The mascot waving with a pink bow on his head">
+
+## Give him a pet
+
+<p align="center">
+  <img src="assets/pets.png" width="720" alt="Him beside each of his pets: duck, cat, dog, snail, owl, ghost, dragon and unicorn">
+</p>
+
+On the page **Pets** behind the gear, pick a duck, a cat, a dog or a snail, and give it a
+name. An owl, a ghost, a dragon and a unicorn wait for a trophy. The pet stands beside
+him, sleeps when he sleeps, and likes to be clicked.
+
+## Teach him a language
+
+<p align="center">
+  <img src="assets/languages.png" width="720" alt="Him with a flag, saying hello in English, German, Spanish, French, Italian, Portuguese, Turkish and Polish">
+</p>
+
+On the last page behind the gear, **Language**, pick English, Deutsch, Español, Français,
+Italiano, Português, Türkçe or Polski. The panel, its numbers and dates, and his greeting
+change, and he waves the flag. He holds it whenever his hands are free. Pick another flag
+for the same language below, or none.
+
+Claude's own answers stay in the language you write in.
+
+To add a language, put its words in `hooks/translations.ts`, `hooks/play-words.ts`,
+`hooks/feast-words.ts` and `hooks/ultra-words.ts`, a line in `LANGUAGES` in
+`hooks/words.ts`, and its flags in `hooks/flags.ts`.
 
 ## Keep the flame burning
 
@@ -144,6 +177,10 @@ a day without one puts it out. It turns violet after 30 days and blue after 100.
 to see the days it counts. A long streak stays known, even once old logs are gone.
 
 ## Celebrate with him
+
+<p align="center">
+  <img src="assets/holidays.png" width="720" alt="Him on eight holidays: Christmas, New Year, Valentine's Day, Claude's birthday, April Fools', Easter, Halloween and your birthday">
+</p>
 
 On holidays he dresses up, something stands beside him, and there is something in the air:
 
@@ -164,6 +201,10 @@ this computer, and turn the holidays or the flame off.
 
 ## Look back on your year
 
+<p align="center">
+  <img src="assets/year.png" width="720" alt="A page of the year in pictures: You and Claude got through 8.3B tokens, as much text as 63,510 novels, while coins rain on him">
+</p>
+
 Click **✦ 2026** beside the panel's ranges for the year in pictures: your tokens, your biggest
 day, your longest streak, your favorite hour and models, and what type of Claude user you
 are. It goes on by itself; click on the right to go on faster, on the left to go back. In
@@ -171,6 +212,10 @@ January it still shows the year before. It knows the days whose logs are still o
 computer, and says since when.
 
 ## Win trophies
+
+<p align="center">
+  <img src="assets/trophies.png" width="720" alt="The tab Trophies: the rank Emerald, twelve of twenty trophies, and how far the trophy for 30 days in a row is">
+</p>
 
 The panel's tab **Trophies** shows your rank and twenty trophies. The rank goes by all
 tokens ever counted on this computer:
@@ -188,6 +233,10 @@ you win one. Ranks and trophies stay yours, even once old logs are gone.
 
 ## Play with him
 
+<p align="center">
+  <img src="assets/jump.png" width="720" alt="The game Jump: he leaps over a little Gemini, and his cat runs along">
+</p>
+
 The panel's tab **Games** has two:
 
 - **Jump:** he runs, and other chatbots come his way: ChatGPT, Gemini, Copilot, Grok and
@@ -199,13 +248,21 @@ Your best score and your wins are kept, and count for four of the trophies.
 
 ## Go Ultra
 
-Click **⚡ Ultra** at the top of the panel, and he grows into a boss three times his size, with
-horns, a cape, fire around him and a health bar. Click him to attack: laser, stomp and roar take
+<p align="center">
+  <img src="assets/boss.gif" width="420" alt="He grows into a boss with horns, a cape and fire around him, then attacks with a laser, a stomp and a roar">
+</p>
+
+Click **⚡ Ultra** at the top of the panel, and he grows into a boss up to three times his size,
+with horns, a cape, fire around him and a health bar. Click him to attack: laser, stomp and roar take
 turns. His level, health, power and stamina come from your usage. Click **⚡ Ultra** again, and he
 shrinks back.
 
 His music plays as long as he is a boss. Drag the steps beside the speaker to set how loud,
 or click the speaker to mute it; both stay at hand on every tab, and with the panel folded.
+
+<p align="center">
+  <img src="assets/ultra.png" width="720" alt="The page Ultra below the boss: level, health, power and stamina, the volume, and three songs with Claude's Plan picked">
+</p>
 
 Three songs to pick from:
 
@@ -216,12 +273,26 @@ Three songs to pick from:
   right-click the file and pick *Copy as path*. The file stays where it is, and only its
   path is kept.
 
+## Where to find it
+
+| You want to | Do this |
+| --- | --- |
+| Open or fold the panel | Click the line above the chat box, click him, or type `/buddy-usage` |
+| Change his clothes, pet, colors, holidays or language | Click the gear at the panel's top right |
+| See your year | Click **✦ 2026** beside the ranges |
+| Play, or see your trophies | Open the tab **Games** or **Trophies** |
+| Turn him into a boss, and back | Click **⚡ Ultra** |
+| Set the volume, or mute it | Drag the steps beside the speaker, or click the speaker |
+| Put a bow on him | Type `/bow` |
+
 ## Good to know
 
 - He shows in the Claude desktop app's Code tab, not in a plain terminal.
 - The app hides him while Claude is asking you something.
 - He holds still if you've asked for reduced motion.
-- Made and tried on Windows. Mac and remote sessions are untested.
+- He sends nothing anywhere. What you choose is kept on this computer.
+- If the panel cannot count, install [Node.js](https://nodejs.org) and click **Refresh**.
+- Made and tried on Windows. Mac and remote sessions are untested, and so is the music there.
 
 ## Update
 
@@ -230,7 +301,27 @@ claude plugin marketplace update clawd-buddy-local
 claude plugin update clawd-buddy@clawd-buddy-local
 ```
 
-Restart Claude afterwards.
+Restart Claude afterwards. The marketplace keeps the name `clawd-buddy-local`, wherever it was
+added from.
+
+<details>
+<summary>What is new</summary>
+
+| Version | |
+| --- | --- |
+| 0.14 | "Claude's Plan" plays in Ultra, one of three songs to pick from |
+| 0.13 | Ultra: he grows into a boss, with music and a volume slider |
+| 0.12 | The flame for your streak, eight holidays, and your year in pictures |
+| 0.11 | Pets, ranks, trophies and two games |
+| Before | Eight languages with flags, the wardrobe, the color wheel and the usage panel |
+
+</details>
+
+To take him off again:
+
+```
+claude plugin uninstall clawd-buddy@clawd-buddy-local
+```
 
 ## Credits
 
