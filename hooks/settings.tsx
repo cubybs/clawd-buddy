@@ -291,7 +291,7 @@ export async function drawLooks($: EngineInterface, { Box, Text, Button, Svg }: 
 }
 
 // What to color on the one side, its color on the other.
-export async function drawColors($: EngineInterface, table: Table, data: UsageData | undefined, { columns, isWide, isTight }: Room) {
+export async function drawColors($: EngineInterface, table: Table, data: UsageData | undefined, { columns, lines, isWide, isTight }: Room) {
   const { Box, Text, Button, Input, Svg, Client } = table
   const { words } = await languageNow($)
   const picked = await read($, colors)
@@ -308,10 +308,16 @@ export async function drawColors($: EngineInterface, table: Table, data: UsageDa
     }),
     ...(pet ? [[`pet:${pet.kind}`, pet.name, pet.color] as const] : []),
   ]
+  // In a low window the list is closer, and in the lowest there is no code to type.
+  const isLow = lines < 10.6
+  const isLowest = lines < 8.4
+  const row = isTight ? 1.2 : isLow ? 1.1 : 1.3
+  const beneath = isWide ? 0 : 0.92 + GAP / 2 + (isLowest ? 0 : 1.6 + GAP / 2)
+  const most = 2 * Math.min(isWide ? 6 : 5, Math.floor((lines - beneath) / (row + 0.1)))
   const things = [
     ...own,
     // The newest models: more would not fit.
-    ...(data ? modelIds(data).slice(own.length - (isWide ? 12 : 10)).map(id => [id, modelName(id), colorOf(data, picked, id)] as const) : []),
+    ...(data && own.length < most ? modelIds(data).slice(own.length - most).map(id => [id, modelName(id), colorOf(data, picked, id)] as const) : []),
   ]
   const [what, name, now] = things.find(([id]) => id === painted) ?? own[0] ?? ['mascot', words.mascot, CLAY]
   const pairs = Array.from({ length: Math.ceil(things.length / 2) }, (_, i) => things.slice(i * 2, i * 2 + 2))
@@ -323,7 +329,7 @@ export async function drawColors($: EngineInterface, table: Table, data: UsageDa
           {pair.map(([id, label, color]) => (
             <Box width="50%">
               <Button key={`paint-${id}`} plain label={`${words.colors}: ${label}`} onPress={() => update($, settings, was => ({ ...was, paint: id }))}>
-                <Box height={isTight ? 1.2 : 1.3} alignItems="center" gap={isTight ? 0.6 : 0.8} paddingX={isTight ? 0.3 : 0.6} backgroundColor={id === what ? PICKED : undefined}>
+                <Box height={row} alignItems="center" gap={isTight ? 0.6 : 0.8} paddingX={isTight ? 0.3 : 0.6} backgroundColor={id === what ? PICKED : undefined}>
                   <Box width={isTight ? 1.2 : 1.5} height={isTight ? 0.5 : 0.63} flexShrink={0} backgroundColor={color} />
                   <Text color={id === what ? 'text' : 'inactive'} weight={id === what ? 'semibold' : 'regular'} wrap="truncate-end">{label}</Text>
                 </Box>
@@ -346,14 +352,16 @@ export async function drawColors($: EngineInterface, table: Table, data: UsageDa
     </Box>
   )
 
+  const scale = Math.min(1, Math.floor((lines / PICKER.rows) * 100) / 100)
+  const wide = PICKER.columns * scale
   return (
     <Box gap={isTight ? 1.4 : 2.5}>
-      <Box width={PICKER.columns} height={PICKER.rows} flexShrink={0}>
-        <Box width={PICKER.columns} height={PICKER.wheelRows} alignItems="center" justifyContent="center">
+      <Box width={wide} height={PICKER.rows * scale} flexShrink={0}>
+        <Box width={wide} height={PICKER.wheelRows * scale} alignItems="center" justifyContent="center">
           <Svg source={WHEEL} alt={words.wheel} />
         </Box>
-        <Box position="absolute" top={0} left={0} width={PICKER.columns} height={PICKER.rows}>
-          <Client key="wheel" module="./wheel.tsx" props={{ what, color: now } satisfies WheelProps} width={PICKER.columns} height={PICKER.rows} />
+        <Box position="absolute" top={0} left={0} width={wide} height={PICKER.rows * scale}>
+          <Client key="wheel" module="./wheel.tsx" props={{ what, color: now, scale } satisfies WheelProps} width={wide} height={PICKER.rows * scale} />
         </Box>
       </Box>
       {isWide ? list : null}
@@ -368,7 +376,7 @@ export async function drawColors($: EngineInterface, table: Table, data: UsageDa
           </Box>
         ) : list}
         {swatches}
-        <Box gap={GAP} alignItems="center">
+        {isLowest ? null : <Box gap={GAP} alignItems="center">
           <Box width={12}>
             <Input
               key="hex" placeholder={now} submitLabel={words.set}
@@ -381,7 +389,7 @@ export async function drawColors($: EngineInterface, table: Table, data: UsageDa
           </Box>
           <Button key="color-default" dimColor onPress={() => unpaint($, what)}>{words.standard}</Button>
           {isTight || isWide ? null : <Button key="colors-reset" label={words.resetAll} dimColor onPress={() => resetColors($)}>{columns < 64 ? '↺' : words.resetAll}</Button>}
-        </Box>
+        </Box>}
         {isWide ? <Box><Button key="colors-reset" dimColor onPress={() => resetColors($)}>{words.resetAll}</Button></Box> : null}
       </Box>
     </Box>
@@ -423,7 +431,7 @@ export async function drawLanguages($: EngineInterface, table: Table, { lines, i
               {pair.map(one => (
                 <Box width="50%">
                   <Button key={`language-${one.id}`} plain label={one.name} onPress={() => speak($, { language: one.id, flag: one.flags[0] ?? '' })}>
-                    <Box height={1.6} alignItems="center" gap={isTight ? 0.8 : 1.2} paddingX={isTight ? 0.5 : 1} backgroundColor={one.id === language ? PICKED : undefined}>
+                    <Box height={Math.min(1.6, (lines - 0.2 - 1.9 - 0.4) / pairs.length - 0.2)} alignItems="center" gap={isTight ? 0.8 : 1.2} paddingX={isTight ? 0.5 : 1} backgroundColor={one.id === language ? PICKED : undefined}>
                       {flagOf(one.id === language && now.flag ? now.flag : one.flags[0] ?? '', 26)}
                       <Text color={one.id === language ? 'text' : 'inactive'} weight={one.id === language ? 'semibold' : 'regular'} wrap="truncate-end">{one.name}</Text>
                     </Box>

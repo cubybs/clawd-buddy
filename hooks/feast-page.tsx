@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 import { body, pictureOf, shift } from './figure'
 import type { Look } from './figure'
 import { DECO_TALL, DECO_WIDE, HOLIDAYS, birthdayOf, datesOf, decoAt } from './holidays'
-import { FILL, PICKED } from './parts'
+import { FILL, LINE, PICKED } from './parts'
 import type { Room, Table } from './parts'
 import { festiveNow, partyNow, plan, todayNow, tryOut } from './party'
 import { languageNow } from './speech'
@@ -25,7 +25,9 @@ export async function feasts($: EngineInterface, table: Table, { columns, lines,
   const wide = (columns - (isWide ? 25 : 0) - 3 * 0.5 - 0.5) / 4
   // The longest name is one word, and has to fit beside its picture, or is left out.
   const isTight = wide < 14
-  const art = isTight ? 26 : wide < 15 ? 28 : 39
+  // Two rows of them over what is set beneath.
+  const deep = Math.min(isTight ? 3.8 : 3.7, (lines - 0.2 - 1.7 - 0.8) / 2)
+  const art = Math.min(isTight ? 26 : wide < 15 ? 28 : 39, Math.floor(((deep * LINE - (isTight ? 24 : 6)) * DECO_WIDE) / (DECO_TALL + 1)))
 
   // The day it comes next.
   const dayOf = (id: (typeof HOLIDAYS)[number]['id']) => {
@@ -36,7 +38,7 @@ export async function feasts($: EngineInterface, table: Table, { columns, lines,
     const isPicked = now?.id === id
     return (
       <Button key={`feast-${id}`} plain label={`${feast.names[id]}: ${dayOf(id)}`} onPress={() => tryOut($, id)}>
-        <Box flexDirection={isTight ? 'column' : 'row'} width={wide} height={isTight ? 3.8 : 3.7} padding={0} alignItems="center" justifyContent="center" gap={isTight ? 0.2 : wide < 15 ? 0.4 : 0.8} borderStyle="round" borderColor={isPicked ? 'text' : '#00000000'} backgroundColor={isPicked ? PICKED : FILL}>
+        <Box flexDirection={isTight ? 'column' : 'row'} width={wide} height={deep} padding={0} alignItems="center" justifyContent="center" gap={isTight ? 0.2 : wide < 15 ? 0.4 : 0.8} borderStyle="round" borderColor={isPicked ? 'text' : '#00000000'} backgroundColor={isPicked ? PICKED : FILL}>
           <Box flexShrink={0}><Svg {...pictureOf(decoAt(id, 4), FRAME, art)} alt={feast.names[id]} /></Box>
           <Box flexDirection="column" minWidth={0} alignItems={isTight ? 'center' : 'flex-start'}>
             {isTight ? null : <Text size="footnote" color="text" maxLines={2}>{feast.names[id]}</Text>}

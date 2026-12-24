@@ -178,23 +178,26 @@ test('pointing at a day tells its tokens by model', async ($, on) => {
   await ui.unmount()
 })
 
-test('whatever is opened, it is as tall as the room', async ($, on) => {
+test('whatever is opened, it is as tall as what is seen of it without scrolling', async ($, on) => {
   const { clock } = world(on, { stored: { isUsageOpen: true } })
   await $.session.start(START)
   await clock.advance(10)
   type Node = { type: string; props: { key?: string; height?: number; gap?: number; flexDirection?: string; position?: string }; children: Node[] }
-  for (const columns of [40, 60, 74, 90, 120]) {
-    const ui = await $.ui.mount({ ...BAND, viewport: { columns, rows: 40 }, props: { ...BAND.props, bodyColumns: columns } })
+  // A large window shows 16 rows, a low one fewer. Until it is measured the app says 1.
+  for (const [columns, bodyRows, seen] of [[40, 16, 16], [60, 14, 14], [74, 13, 13], [90, 16, 16], [90, 12, 12], [120, 30, 16], [90, 1, 16]] as const) {
+    const ui = await $.ui.mount({ ...BAND, viewport: { columns, rows: 40 }, props: { ...BAND.props, bodyColumns: columns, scroll: { offset: 0, bodyRows } } })
+    // Without the header, and the 8 px beneath it.
+    const most = seen - 1.5 - 0.4
     const tall = async (what: string) => {
       const root = (await ui.findAll({ type: 'Box' }))[0] as unknown as Node
       const [header, body, ...more] = root.children
       expect([root.props.gap, header?.props.height, more.length]).toEqual([0.8, 1.5, 0])
       // Either the whole of it is a column of that height, or its last column is.
       const column = body?.props.flexDirection === 'column' ? body : body?.children.at(-1)
-      if (column?.props.height !== 16.5) throw new Error(`${what} at ${columns}: ${column?.props.height}`)
+      if (column?.props.height !== most) throw new Error(`${what} at ${columns}: ${column?.props.height}`)
       const rows = column.children.filter(child => child.type === 'Box').map(({ props }) => props.height ?? 1.5)
       const used = rows.reduce((sum, row) => sum + row, 0)
-      if (used > 16.5) throw new Error(`${what} at ${columns}: ${rows.join(' + ')} in 16.5`)
+      if (used > most) throw new Error(`${what} at ${columns}: ${rows.join(' + ')} in ${most}`)
     }
     await tall('the room')
     for (const [place, ...pills] of [
@@ -302,7 +305,7 @@ test('a click on him opens his room, and there he is until it is folded', async 
   const mode = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { mode: string } }).props.mode
   await clock.advance(4_000)
   expect(await mode()).toBe('idle')
-  await ui.pointer({ type: 'down', x: 47, y: 14, button: 'left', in: 'room' })
+  await ui.pointer({ type: 'down', x: 47, y: 12, button: 'left', in: 'room' })
   expect([await mode(), await where()]).toEqual(['poke', [false, true]])
   await clock.advance(1_000)
   expect(await mode()).toBe('idle')

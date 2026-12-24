@@ -61,14 +61,15 @@ const digits = (n: number, middle: number, y: number, color: string, by = 1): Re
     [...row.matchAll(/#+/g)].map((run): Rect => [left + (i * 4 + (run.index ?? 0)) * by, y + down * by, run[0].length * by, by, color])))
 }
 
-const LEFT = -60
-const WIDE = 366
+// In a low and wide window much of the wall beside it shows.
+const LEFT = -186
+const WIDE = 618
 const TOP = -120
 const shell = (t: Light): Rect[] => [
   [LEFT, TOP, WIDE, 79 - TOP, t.wall],
-  ...each(30, (i): Rect => [-55 + i * 12, TOP, 1, 58 - TOP, t.stripe]),
+  ...each(52, (i): Rect => [-187 + i * 12, TOP, 1, 58 - TOP, t.stripe]),
   [LEFT, 58, WIDE, 18, t.low], [LEFT, 57, WIDE, 1.5, t.trim],
-  ...each(17, (i): Rect => [-59 + i * 21, 62, 17, 11, t.stripe]),
+  ...each(30, (i): Rect => [-185 + i * 21, 62, 17, 11, t.stripe]),
   [LEFT, 76, WIDE, 3, t.trim],
   [LEFT, 79, WIDE, 70, t.floor],
   ...each(7, (i): Rect => [LEFT, 86 + i * 8, WIDE, 1, t.seam]),
@@ -156,8 +157,8 @@ const glow: readonly Rect[] = [[153, 82, 32, 3, '#FFC27A55'], [149, 85, 40, 4, '
 const shaft: readonly Rect[] = [[14, 80, 30, 6, '#FFE9B826'], [20, 86, 34, 8, '#FFE9B81F'], [27, 94, 36, 8, '#FFE9B818']]
 
 const BULBS = ['#E8607A', '#F2C230', '#7FD6C2', '#4A93E0'] as const
-const garland: readonly Rect[] = each(58, (i): Rect => [LEFT + 3 + i * 6.2, 3 + ([0, 1.5, 2.2, 1.5][i % 4] ?? 0), 2, 2.4, BULBS[i % 4] ?? '#F2C230'])
-const bunting: readonly Rect[] = each(33, (i): Rect[] => {
+const garland: readonly Rect[] = each(99, (i): Rect => [LEFT + 3 + i * 6.2, 3 + ([0, 1.5, 2.2, 1.5][i % 4] ?? 0), 2, 2.4, BULBS[i % 4] ?? '#F2C230'])
+const bunting: readonly Rect[] = each(56, (i): Rect[] => {
   const color = BULBS[i % 4] ?? '#F2C230'
   const x = LEFT + 2 + i * 11
   return [[x, 1, 8, 2, color], [x + 1, 3, 6, 1.5, color], [x + 2, 4.5, 4, 1.5, color], [x + 3, 6, 2, 1, color]]

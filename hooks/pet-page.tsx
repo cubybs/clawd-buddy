@@ -98,6 +98,12 @@ export async function drawPets($: EngineInterface, table: Table, { columns, line
   const { hearts } = await heartsNow($)
   // Four to a row, beside him where there is room.
   const wide = (columns - (isWide ? 25 : 0) - 3 * 0.5 - 0.5) / 4
+  // Two rows of them over two of buttons. In a low window the names go beside them,
+  // and in the lowest he is cared for in his room only.
+  const isLowest = lines < 8.4
+  const deep = Math.min(isTight ? 3.8 : 3.7, (lines - 0.2 - (isLowest ? 1.7 + 0.8 : 3.4 + 1.2)) / 2)
+  const isFlat = deep < 2.9
+  const scale = isFlat ? (deep >= 2.1 && !isTight ? 3 : 2) : isTight || deep < 3.5 ? 3 : 4
 
   const card = ({ id, color, lock }: PetKind) => {
     const isOn = now?.kind === id
@@ -113,8 +119,8 @@ export async function drawPets($: EngineInterface, table: Table, { columns, line
           else await adopt($, isOn ? '' : id)
         }}
       >
-        <Box flexDirection="column" width={wide} height={isTight ? 3.8 : 3.7} padding={0} alignItems="center" justifyContent="center" gap={0.4} borderStyle="round" borderColor={isOn ? 'text' : '#00000000'} backgroundColor={isOn ? PICKED : FILL}>
-          <Svg {...pictureOf(petAt(id, picked[`pet:${id}`] ?? color, 'awake', 1), FRAME, PET_WIDE * (isTight ? 3 : 4), isLocked ? lockOn(FRAME) : undefined)} alt={name} />
+        <Box flexDirection={isFlat ? 'row' : 'column'} width={wide} height={deep} padding={0} alignItems="center" justifyContent="center" gap={isFlat ? 0.6 : 0.4} borderStyle="round" borderColor={isOn ? 'text' : '#00000000'} backgroundColor={isOn ? PICKED : FILL}>
+          <Box flexShrink={0}><Svg {...pictureOf(petAt(id, picked[`pet:${id}`] ?? color, 'awake', 1), FRAME, PET_WIDE * scale, isLocked ? lockOn(FRAME) : undefined)} alt={name} /></Box>
           <Text size="footnote" color={isOn ? 'text' : 'inactive'} wrap="truncate-end">{name}</Text>
         </Box>
       </Button>
@@ -139,13 +145,15 @@ export async function drawPets($: EngineInterface, table: Table, { columns, line
             <Button key="pet-none" dimColor onPress={() => adopt($, '')}>{words.none}</Button>,
           ]}
         </Box>
-        <Box height={1.7} gap={1} alignItems="center">
-          {now === null ? null : [
-            <Button key="pet-stroke" dimColor onPress={() => careFor($, 'strokes')}>{words.room.stroke}</Button>,
-            <Button key="pet-feed" dimColor onPress={() => careFor($, 'meals')}>{words.room.feed}</Button>,
-            <Box gap={0.3}>{Array.from({ length: HEARTS }, (_, i) => <Text size="heading" color={i < hearts ? '#E0647E' : 'inactive'}>{i < hearts ? '♥' : '♡'}</Text>)}</Box>,
-          ]}
-        </Box>
+        {isLowest ? null : (
+          <Box height={1.7} gap={1} alignItems="center">
+            {now === null ? null : [
+              <Button key="pet-stroke" dimColor onPress={() => careFor($, 'strokes')}>{words.room.stroke}</Button>,
+              <Button key="pet-feed" dimColor onPress={() => careFor($, 'meals')}>{words.room.feed}</Button>,
+              <Box gap={0.3}>{Array.from({ length: HEARTS }, (_, i) => <Text size="heading" color={i < hearts ? '#E0647E' : 'inactive'}>{i < hearts ? '♥' : '♡'}</Text>)}</Box>,
+            ]}
+          </Box>
+        )}
       </Box>
     </Box>
   )

@@ -328,6 +328,8 @@ Three songs to pick from:
 
 - He shows in the Claude desktop app's Code tab, not in a plain terminal.
 - The app hides him while Claude is asking you something.
+- The app gives him half the window at most. In a low one the pages get closer to fit; one lower
+  than about 540 pixels still scrolls.
 - He holds still if you've asked for reduced motion.
 - He sends nothing anywhere. What you choose is kept on this computer.
 - If it cannot count, install [Node.js](https://nodejs.org) and click **↻** at the top.
@@ -348,7 +350,7 @@ added from.
 
 | Version | |
 | --- | --- |
-| 0.15 | His room, in place of the panel: every tab is a thing in it now. Whole looks, Claude's steps on his desk, and pets to care for |
+| 0.15 | His room, in place of the panel: every tab is a thing in it now. Whole looks, Claude's steps on his desk, and pets to care for. All of it fits without scrolling |
 | 0.14 | "Claude's Plan" plays in Ultra, one of three songs to pick from |
 | 0.13 | Ultra: he grows into a boss, with music and a volume slider |
 | 0.12 | The flame for your streak, eight holidays, and your year in pictures |

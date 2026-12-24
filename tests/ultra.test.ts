@@ -150,11 +150,11 @@ describe('the boss', () => {
         await from.advance(2000)
       }
     }
-    await strikes(ui, 'room', 19, 12)
+    await strikes(ui, 'room', 19, 10)
     // In the open room, too, where the button now leads to his page only.
     await ui.press({ key: 'room-back' })
     expect(await room()).toMatchObject({ at: '', isArena: false, boss: { isLeaving: false } })
-    await strikes(ui, 'room', 47, 14)
+    await strikes(ui, 'room', 47, 12)
     await ui.press({ key: 'spot-ultra' })
     expect([(await room())?.at, players.length]).toEqual(['ultra', 1])
 

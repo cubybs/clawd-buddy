@@ -62,7 +62,10 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
   const side = isWide ? 24 : 0
   const between = isTight ? 0.3 : 0.5
   const tile = Math.min(6, (columns - side - (isWide ? 2 : 0) + between) / ACROSS - between)
-  const tall = isTight ? 1.7 : isWide ? 2.2 : 2.1
+  // In a low window they are smaller, and of the rank only a line is left, or none.
+  const isLow = !isWide && lines < 10.6
+  const isLowest = isLow && lines < 8.4
+  const tall = isTight || isLow ? 1.7 : isWide ? 2.2 : 2.1
   const shown = (one: TrophySpec, wide: number) => {
     const rects = sprite(ICONS[one.id])
     return pictureOf(won.earned[one.id] === undefined ? faded(rects) : rects, ICON, wide)
@@ -76,7 +79,7 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
           {TROPHIES.slice(row * ACROSS, (row + 1) * ACROSS).map(one => (
             <Button key={`trophy-${one.id}`} plain label={`${nameOf(one)}: ${say.awards[one.id][1]}`} onPress={() => update($, shelf, () => ({ picked: one.id }))}>
               <Box width={tile} height={tall} padding={0} alignItems="center" justifyContent="center" borderStyle="round" borderColor={one === now ? 'text' : '#00000000'} backgroundColor={one === now ? PICKED : FILL}>
-                <Svg {...shown(one, isTight ? 22 : 33)} alt={nameOf(one)} />
+                <Svg {...shown(one, isTight || isLow ? 22 : 33)} alt={nameOf(one)} />
               </Box>
             </Button>
           ))}
@@ -92,7 +95,7 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
   const detail = (
     <Box flexGrow={1} minHeight={0} gap={isTight ? 1 : 1.6} alignItems="center" paddingX={isTight ? 0.8 : 1.4} backgroundColor={FILL}>
       <Box flexShrink={0}><Svg {...shown(now, isTight ? 33 : 44)} alt={nameOf(now)} /></Box>
-      <Box flexDirection="column" flexGrow={1} minWidth={0} gap={0.2}>
+      <Box flexDirection="column" flexGrow={1} minWidth={0} gap={isLowest ? 0 : 0.2}>
         <Text color="text" weight="semibold" wrap="truncate-end">{nameOf(now)}</Text>
         <Text size="footnote" color="inactive">{day === undefined && reward ? `${say.awards[now.id][1]} · ${say.reward(reward)}` : say.awards[now.id][1]}</Text>
         {day !== undefined ? (
@@ -129,17 +132,19 @@ export async function drawTrophies($: EngineInterface, table: Table, { columns, 
   }
   return (
     <Box flexDirection="column" gap={GAP} height={lines - 0.2}>
-      <Box height={2.2} gap={1.4} alignItems="center">
-        <Box flexShrink={0}>{emblem(51)}</Box>
-        <Box flexDirection="column" flexGrow={1} minWidth={0} gap={0.4}>
-          <Box justifyContent="space-between" alignItems="center" gap={1}>
-            <Box flexShrink={0}><Text weight="semibold" color="text">{say.ranks[rank]}</Text></Box>
-            <Text size="footnote" color="inactive" wrap="truncate-end">{nearer}</Text>
+      {isLowest ? null : (
+        <Box height={isLow ? 1.1 : 2.2} gap={isLow ? 0.8 : 1.4} alignItems="center">
+          <Box flexShrink={0}>{emblem(isLow ? 25 : 51)}</Box>
+          <Box flexDirection="column" flexGrow={1} minWidth={0} gap={0.4}>
+            <Box justifyContent="space-between" alignItems="center" gap={1}>
+              <Box flexShrink={0}><Text weight="semibold" color="text">{say.ranks[rank]}</Text></Box>
+              <Text size="footnote" color="inactive" wrap="truncate-end">{nearer}</Text>
+            </Box>
+            {isLow ? null : bar(share, rankColor(rank))}
+            {isLow ? null : ladder}
           </Box>
-          {bar(share, rankColor(rank))}
-          {ladder}
         </Box>
-      </Box>
+      )}
       {grid}
       {detail}
     </Box>

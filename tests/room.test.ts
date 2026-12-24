@@ -178,7 +178,7 @@ test('he walks to what is opened, and back, or where the floor is clicked', asyn
   const props = async () => (await ui.find({ type: 'Client', key: 'room' }))?.props.props as { at: string; from: number; to: number; frame: readonly number[] }
   const left = async () => Math.min(...(await ui.findAll({ type: 'Box', in: 'room' })).filter(({ props: box }) => box.backgroundColor === '#D97757').map(({ props: box }) => Number(box.left)))
   const home = await left()
-  await ui.pointer({ type: 'down', x: 60, y: 15, button: 'left', in: 'room' })
+  await ui.pointer({ type: 'down', x: 60, y: 13, button: 'left', in: 'room' })
   await ui.advance(3000)
   expect(await left() > home + 5).toBe(true)
 

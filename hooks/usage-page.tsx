@@ -10,7 +10,10 @@ import type { Words } from './words'
 
 export type Asked = { data: UsageData; range: Range; picked: Colors; words: Words }
 
-const COUNTS = 2.9
+// How tall a count is: its name over it, both closer, or both on one line.
+const COUNTS = [2.9, 2.6, 2.3, 1.5] as const
+const MONTHS = 6.7
+const WEEKS = 4.8
 
 export function drawOverview({ Box, Text, Svg }: Table, { columns, lines, isWide }: Room, { data, range, picked, words }: Asked) {
   const sum = figures(data, range)
@@ -26,21 +29,24 @@ export function drawOverview({ Box, Text, Svg }: Table, { columns, lines, isWide
   const rows = Array.from({ length: tiles.length / across }, (_, i) => tiles.slice(i * across, (i + 1) * across))
   // A week is 14 px wide, a column about 8.
   const weeks = Math.max(12, Math.min(52, Math.floor(columns * 0.59)))
-  // With the names of the months it is 6.7 lines tall, without them 4.8.
-  const isLabeled = lines - rows.length * (COUNTS + GAP / 2) >= 6.7
+  // The counts get a little lower for the names of the months, and lower for it at all.
+  const left = (deep: number) => lines - rows.length * (deep + GAP / 2)
+  const fitting = COUNTS.slice(0, 2).find(deep => left(deep) >= MONTHS) ?? COUNTS.find(deep => left(deep) >= WEEKS)
+  const deep = fitting ?? COUNTS[0]
+  const isFlat = deep < 2
   return (
     <Box flexDirection="column" gap={GAP}>
       {rows.map(row => (
         <Box gap={GAP}>
           {row.map(([label, value]) => (
-            <Box flexDirection="column" justifyContent="center" flexGrow={1} width={`${Math.floor(90 / across)}%`} height={COUNTS} minWidth={0} paddingX={1} gap={0.2} backgroundColor={FILL}>
+            <Box flexDirection={isFlat ? 'row' : 'column'} justifyContent={isFlat ? 'space-between' : 'center'} alignItems={isFlat ? 'center' : undefined} flexGrow={1} width={`${Math.floor(90 / across)}%`} height={deep} minWidth={0} paddingX={isFlat ? 0.6 : 1} gap={isFlat ? 0.6 : 0.2} backgroundColor={FILL}>
               <Text size="footnote" color="inactive" wrap="truncate-end">{label}</Text>
-              <Text size="heading" weight="semibold" color="text" wrap="truncate-end">{value}</Text>
+              <Box flexShrink={0}><Text size={isFlat ? undefined : 'heading'} weight="semibold" color="text" wrap="truncate-end">{value}</Text></Box>
             </Box>
           ))}
         </Box>
       ))}
-      <Box alignItems="flex-start"><Svg {...calendar(data, weeks, picked.calendar ?? PALETTE[0][1], isLabeled, words)} /></Box>
+      {fitting === undefined ? null : <Box alignItems="flex-start"><Svg {...calendar(data, weeks, picked.calendar ?? PALETTE[0][1], left(deep) >= MONTHS, words)} /></Box>}
     </Box>
   )
 }
@@ -88,9 +94,10 @@ export function drawDays({ Box, Text, Client }: Table, { columns, lines }: Room,
   )
 }
 
-export function drawModels({ Box, Text }: Table, { columns, isTight }: Room, { data, range, picked, words }: Asked) {
+export function drawModels({ Box, Text }: Table, { columns, lines, isTight }: Room, { data, range, picked, words }: Asked) {
   const amount = (n: number) => short(n, words)
-  const shares = topModels(figures(data, range).models, 6, words)
+  // Six of them, or as many as there is room for: one takes 1.45 lines and a gap.
+  const shares = topModels(figures(data, range).models, Math.max(2, Math.min(6, Math.floor((lines + GAP / 2) / (1.45 + GAP / 2)))), words)
   if (shares.length === 0) return <Text color="inactive">{words.noUsage}</Text>
   return (
     <Box flexDirection="column" gap={GAP}>

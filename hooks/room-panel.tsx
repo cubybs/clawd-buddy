@@ -33,10 +33,14 @@ import { showOf } from './year-page'
 // His room above the prompt: folded to one line, all of it, or one thing in it with
 // what it holds beside it.
 
-// All of it is this tall whatever is opened, so that nothing jumps. What a page
-// holds is measured in lines and has to fit.
-const TALL = 16.5
+// All of it is as tall whatever is opened, so that nothing jumps, and no taller than
+// what the app shows of it at once: 15 lines and a little of a window that is large
+// enough, half of it of any other. Below the least there is no room for the pages.
+const MOST = 16
+const LEAST = 12
 const BAR = 1.5
+// A gap of 0.8 half lines, as between everything here.
+const SPACE = 0.4
 const FOOT = 0.9
 // From how many columns on the names fit into the picture, and he beside a page.
 const NAMED = 80
@@ -103,6 +107,11 @@ export function registerRoom(on: On): void {
     const at = shown.at === 'ultra' && !isUltra ? '' : shown.at
     const columns = e.props.bodyColumns
     const isTight = columns < 54
+    // `maxRows` is the same in every window; this is what is seen without scrolling.
+    // Until the app has measured it, it says 1.
+    const seen = e.props.scroll.bodyRows
+    const height = seen <= 1 ? MOST : Math.max(LEAST, Math.min(MOST, seen))
+    const tallest = height - BAR - SPACE
 
     const today = data?.days[data.today]
     const brief = data && words.brief(short(today ? figures({ ...data, days: { [data.today]: today } }, 'all').tokens : 0, words), short(figures(data, '7').tokens, words))
@@ -127,7 +136,7 @@ export function registerRoom(on: On): void {
     const hasRank = isOpen && columns >= 60
     // Beside it are its title, and the buttons at the right.
     const free = columns - say.title.length - 3
-      - (isOpen ? 9 + (hasRank ? play.ranks[rank].length : 0) + (at === '' && columns >= NAMED ? pillOf(say.names) : 0) : 0)
+      - (isOpen ? 9 + (hasRank ? play.ranks[rank].length : 0) + (columns >= NAMED ? pillOf(say.names) : 0) : 0)
       - (isUltra ? 12 : 0) - (hasSound ? 15 : 0)
     const bar = (
       <Button key="usage-toggle" plain label={isOpen ? say.fold : say.open} onPress={() => toggleRoom($)}>
@@ -187,7 +196,7 @@ export function registerRoom(on: On): void {
       const isShown = hasNames && !isUltra
       const across = isTight ? 4 : 5
       const names = isNamed ? [] : Array.from({ length: Math.ceil(SPOTS.length / across) }, (_, i) => SPOTS.slice(i * across, (i + 1) * across))
-      const tall = TALL - names.length * (BAR + 0.2)
+      const tall = tallest - names.length * (BAR + 0.2)
       const frame = wholeOf(columns * COLUMN, tall * LINE)
       const by = columns / frame[2]
       const down = tall / frame[3]
@@ -209,7 +218,7 @@ export function registerRoom(on: On): void {
         )
       }
       return (
-        <Box flexDirection="column" height={TALL} justifyContent="space-between">
+        <Box flexDirection="column" height={tallest} justifyContent="space-between">
           <Box width={columns} height={tall} overflow="hidden">
             {picture(columns, tall, frame)}
             {SPOTS.map(({ id, at: where, isTop }) => spot(`spot-${id}`, nameOf(id), where, enter(id), isNamed ? nameOf(id) : undefined, isTop))}
@@ -282,35 +291,59 @@ export function registerRoom(on: On): void {
       const { title, tabs = [], aside = [], note, foot, draw } = await pages[id]()
       const isTightHere = wide < 54
       const more = id === 'wardrobe' && closet === 'colors' && isTightHere ? pill(table, 'colors-reset', words.resetAll, false, () => resetColors($), '↺') : null
-      const long = 3.5 + [...tabs, ...aside].reduce((sum, { label }) => sum + pillOf(label) + 0.5, 0) + (more ? 3.5 : 0)
-      const isStacked = long > wide
-      const lines = TALL - BAR - (isStacked && aside.length > 0 ? BAR + 0.2 : 0) - FOOT - 0.8
       const pills = (list: Tab[]) => list.map(({ key, label, isPicked, onPress }) => pill(table, key, label, isPicked, onPress))
-      const beyond = aside.length > 0 ? <Box gap={0.5}>{pills(aside)}</Box> : null
-      const space = isArena ? [HOME - (beside * COLUMN * 80) / (TALL * LINE) / 2, 27, (beside * COLUMN * 80) / (TALL * LINE), 80] as const : closeOf(id, beside * COLUMN, TALL * LINE)
+      const long = (list: Tab[]) => list.reduce((sum, { label }) => sum + pillOf(label) + 0.5, 0)
+      // One bar for all of it. What does not fit at its right end has one of its own.
+      const hasRefresh = id === 'usage' && chart !== 'feasts'
+      const front = 7 + (title === undefined ? 0 : title.length + 1) + long(tabs) + (more ? 3.5 : 0)
+      const end = long(aside) + (note ? note.length + 2 : 0) + (isUltra ? (isTight ? 6.5 : 10.5) : 0) + (hasRefresh ? 3.5 : 0)
+      const loud = sound ? 15 : 0
+      const isStacked = front + end + loud > columns
+      const isHeard = !isStacked || end + loud <= wide
+      const last = end === 0 ? null : (
+        <Box gap={0.5} alignItems="center" height={BAR} flexShrink={0} justifyContent={isStacked ? 'space-between' : 'flex-end'}>
+          {aside.length > 0 || isStacked ? <Box gap={0.5}>{pills(aside)}</Box> : null}
+          <Box gap={0.5} alignItems="center">
+            {note ? <Box paddingX="sm"><Text color="inactive" tabular>{note}</Text></Box> : null}
+            {isHeard ? sound : null}
+            {isUltra ? boss : null}
+            {hasRefresh ? pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻') : null}
+          </Box>
+        </Box>
+      )
+      const lines = tallest - (isStacked ? BAR + SPACE : 0) - FOOT - SPACE
+      // Of the boss as much as he is tall, with his name over him.
+      const across = (beside * COLUMN * 80) / (tallest * LINE)
+      const frame = isArena ? [HOME - across / 2, 27, across, 80] as const : closeOf(id, beside * COLUMN, tallest * LINE)
       return (
-        <Box gap={BETWEEN}>
-          {beside === 0 ? null : <Box width={beside} height={TALL} flexShrink={0} overflow="hidden">{picture(beside, TALL, space, isArena)}</Box>}
-          <Box flexDirection="column" width={wide} height={TALL} justifyContent="space-between">
-            <Box justifyContent="space-between" alignItems="center" height={BAR}>
-              <Box gap={0.5} alignItems="center">
-                <Button key="room-back" plain label={say.back} onPress={() => goTo($, '')}>
-                  <Box height={BAR} alignItems="center" paddingX="sm" backgroundColor={FILL}><Text size="heading" weight="semibold" color="text">‹</Text></Box>
-                </Button>
-                {title === undefined ? null : <Text color="text" weight="semibold" wrap="truncate-end">{title}</Text>}
-                {pills(tabs)}
-                {more}
-              </Box>
-              {note ? <Box paddingX="sm"><Text color="inactive" tabular>{note}</Text></Box> : isStacked ? null : beyond}
+        <Box flexDirection="column" gap={0.8}>
+          <Box justifyContent="space-between" alignItems="center" height={BAR}>
+            <Box gap={0.5} alignItems="center">
+              <Button key="usage-toggle" plain label={say.fold} onPress={() => toggleRoom($)}>
+                <Box height={BAR} width={2} alignItems="center"><Text color="inactive">▾</Text></Box>
+              </Button>
+              <Button key="room-back" plain label={say.back} onPress={() => goTo($, '')}>
+                <Box height={BAR} alignItems="center" paddingX="sm" backgroundColor={FILL}><Text size="heading" weight="semibold" color="text">‹</Text></Box>
+              </Button>
+              {title === undefined ? null : <Box paddingX="xs"><Text color="text" weight="semibold" wrap="truncate-end">{title}</Text></Box>}
+              {pills(tabs)}
+              {more}
             </Box>
-            {isStacked ? beyond : null}
-            <Box flexDirection="column" height={lines} overflow="hidden">{(await draw({ columns: wide, lines, isWide: wide >= 84, isTight: isTightHere })) as never}</Box>
-            <Text size="footnote" color="inactive" wrap="truncate-end">{fit(foot, wide)}</Text>
+            {isStacked ? null : last}
+          </Box>
+          <Box gap={BETWEEN}>
+            {beside === 0 ? null : <Box width={beside} height={tallest} flexShrink={0} overflow="hidden">{picture(beside, tallest, frame, isArena)}</Box>}
+            <Box flexDirection="column" width={wide} height={tallest} justifyContent="space-between">
+              {isStacked ? last : null}
+              <Box flexDirection="column" height={lines} overflow="hidden">{(await draw({ columns: wide, lines, isWide: wide >= 84, isTight: isTightHere })) as never}</Box>
+              <Text size="footnote" color="inactive" wrap="truncate-end">{fit(foot, wide)}</Text>
+            </Box>
           </Box>
         </Box>
       )
     }
 
+    if (at !== '') return onePage(at)
     return (
       <Box flexDirection="column" gap={0.8}>
         <Box justifyContent="space-between" alignItems="center" gap="sm" height={BAR}>
@@ -324,11 +357,11 @@ export function registerRoom(on: On): void {
                 {hasRank ? <Text size="footnote" color="inactive" wrap="truncate-end">{play.ranks[rank]}</Text> : null}
               </Box>
             </Button>
-            {at === '' && columns >= NAMED ? pill(table, 'names', say.names, hasNames, () => toggleNames($)) : null}
+            {columns >= NAMED ? pill(table, 'names', say.names, hasNames, () => toggleNames($)) : null}
             {pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')}
           </Box>
         </Box>
-        {at === '' ? wholeRoom() : await onePage(at)}
+        {wholeRoom()}
       </Box>
     )
   })

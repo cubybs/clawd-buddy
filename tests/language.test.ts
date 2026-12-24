@@ -92,7 +92,10 @@ test('a language is picked: the panel speaks it, and he greets with its flag', a
   await ui.press({ key: 'spot-language' })
   await ui.press({ key: 'language-de' })
   expect(await now()).toEqual(['hello', 'Hallo!', 'HALLO!', 'de'])
-  for (const text of ['Clawds Zimmer', 'Sprachen', 'Flagge', 'Deutschland']) expect(await texts()).toContain(text)
+  for (const text of ['Sprachen', 'Flagge', 'Deutschland']) expect(await texts()).toContain(text)
+  await ui.press({ key: 'room-back' })
+  expect(await texts()).toContain('Clawds Zimmer')
+  await ui.press({ key: 'spot-language' })
   expect(saved.tongue).toEqual({ language: 'de', flag: 'de' })
   expect(commands).toEqual({ bow: 'Dem Maskottchen die Schleife an- oder ausziehen', 'buddy-usage': 'Clawds Zimmer mit deinem Verbrauch auf- oder einklappen' })
 

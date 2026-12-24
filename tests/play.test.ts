@@ -260,12 +260,12 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
   // Nothing new: nothing is told again, in the next session either.
   await $.session.start(START)
   await clock.advance(120_000)
+  await ui.press({ key: 'room-back' })
   await ui.press({ key: 'refresh' })
   await clock.advance(10)
   expect(toasts.length).toBe(1)
 
   // What has been won opens what it had locked; the rest says how.
-  await ui.press({ key: 'room-back' })
   await ui.press({ key: 'spot-wardrobe' })
   await ui.press({ key: 'closet-mascot' })
   await ui.press({ key: 'shoes-golden' })
@@ -294,6 +294,7 @@ test('another session has won something: it is not lost, nor told twice', async 
   // The ghost it had unlocked is still his to take.
   await ui.press({ key: 'pet-ghost' })
   expect((saved.pet as { kind: string }).kind).toBe('ghost')
+  await ui.press({ key: 'room-back' })
   await ui.press({ key: 'rank' })
   expect((await ui.findAll({ type: 'Text' })).some(found => found.text === '6 / 20')).toBe(true)
   await ui.unmount()
@@ -418,6 +419,7 @@ test('both games are in the open, and what is won in them is kept', async ($, on
   expect([(saved.awards as Awards).scores.duel, toasts.at(-1)]).toEqual([1, 'Trophy won: Challenger'])
 
   // By mouse, and from the trophy.
+  await ui.press({ key: 'room-back' })
   await ui.press({ key: 'rank' })
   await ui.press({ key: 'trophy-leap' })
   await ui.press({ key: 'play' })

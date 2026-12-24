@@ -24,13 +24,14 @@ export async function drawStreak($: EngineInterface, { Box, Text, Button, Svg }:
   const longest = Math.max(now?.days ?? 0, ...(data ? runsOf(data).map(lengthOf) : [0]))
   const picture = (days: number, isLit: boolean, wide: number) => <Svg {...pictureOf(flame({ days, isLit }, 0), FLAME, wide)} alt={feast.flame} />
 
+  const isLow = lines < 10.6
   const week = today === undefined ? [] : Array.from({ length: WEEK }, (_, i) => dayAfter(today, i - WEEK + 1))
   return (
     <Box flexDirection="column" justifyContent="space-between" height={lines - 0.2}>
-      <Box gap={isTight ? 1.2 : 2} alignItems="center" height={3.6} paddingX={1} backgroundColor={FILL}>
-        <Box flexShrink={0}>{picture(now?.days ?? 1, now?.isLit === true, 52)}</Box>
+      <Box gap={isTight ? 1.2 : 2} alignItems="center" height={isLow ? 2.7 : 3.6} paddingX={1} backgroundColor={FILL}>
+        <Box flexShrink={0}>{picture(now?.days ?? 1, now?.isLit === true, isLow ? 38 : 52)}</Box>
         <Box flexDirection="column" minWidth={0} gap={0.2}>
-          <Text size="title" weight="semibold" color="text" wrap="truncate-end">{now ? feast.streak(now.days) : say.noFlame}</Text>
+          <Text size={isLow ? 'heading' : 'title'} weight="semibold" color="text" wrap="truncate-end">{now ? feast.streak(now.days) : say.noFlame}</Text>
           <Text size="footnote" color="inactive" wrap="truncate-end">{[...(now && !now.isLit ? [feast.notYet] : []), ...(longest > 0 ? [`${feast.year.longest}: ${feast.streak(longest)}`] : [])].join(' · ')}</Text>
         </Box>
       </Box>
@@ -39,7 +40,7 @@ export async function drawStreak($: EngineInterface, { Box, Text, Button, Svg }:
           const isActive = (data?.days[day]?.messages ?? 0) > 0 || (day === today && now?.isLit === true)
           const tokens = Object.values(data?.days[day]?.tokens ?? {}).flat().reduce((sum, n) => sum + n, 0)
           return (
-            <Box flexDirection="column" flexGrow={1} width="12%" minWidth={0} height={3.5} alignItems="center" justifyContent="center" gap={0.2} backgroundColor={day === today ? PICKED : FILL}>
+            <Box flexDirection="column" flexGrow={1} width="12%" minWidth={0} height={isLow ? 3.3 : 3.5} alignItems="center" justifyContent="center" gap={0.2} backgroundColor={day === today ? PICKED : FILL}>
               {picture(now?.days ?? 1, isActive, 19)}
               <Text size="caption" color={isActive ? 'text' : 'inactive'} wrap="truncate-end">{tokens > 0 ? short(tokens, words) : '–'}</Text>
               <Text size="caption" color="inactive" wrap="truncate-end">{dayName(day, words)}</Text>
