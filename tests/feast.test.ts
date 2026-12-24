@@ -243,6 +243,28 @@ test('a holiday is tried out for a while, and a birthday is kept', async ($, on)
   expect(await feast()).toBe(null)
 })
 
+test('nothing of a holiday lies over the buttons', async ($, on) => {
+  const { clock } = world(on, { ...DATA, today: '2026-12-24', time: '10:00' })
+  await $.session.start(START)
+  await clock.advance(3000)
+  const ui = await $.ui.mount(BAND)
+  await ui.press({ key: 'usage-toggle' })
+  const over = async (page: string) => {
+    if ((await ui.find({ type: 'Client', key: 'sky' })) === undefined) throw new Error(`${page}: no snow`)
+    // A live area takes every click on it, wherever it lies.
+    if ((await ui.findAll({ type: 'Box' })).some(({ props }) => (props as { position?: string }).position !== undefined)) throw new Error(`${page}: something floats`)
+  }
+  for (const tab of ['overview', 'days', 'models', 'year', 'trophies', 'games']) {
+    await ui.press({ key: `tab-${tab}` })
+    await over(tab)
+  }
+  await ui.press({ key: 'settings' })
+  for (const page of ['mascot', 'pets', 'feasts', 'language']) {
+    await ui.press({ key: `page-${page}` })
+    await over(page)
+  }
+})
+
 test('the year is shown card by card', async ($, on) => {
   const { clock } = world(on)
   await $.session.start(START)

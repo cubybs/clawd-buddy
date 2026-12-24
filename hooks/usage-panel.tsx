@@ -18,6 +18,9 @@ import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, modelIds, 
 import { yearOn } from './year'
 import { showOf } from './year-page'
 
+// How tall the strip of a holiday's weather is, in the panel's first row.
+const SKY = 1.6
+
 const FRESH_MS = 60_000
 const TABS = ['overview', 'days', 'models', 'trophies', 'games'] as const
 const GAMES = ['run', 'duel'] as const
@@ -279,10 +282,16 @@ export function registerUsage(on: On): void {
       ]
 
     const festive = await festiveNow($)
-    const panel = (
-      <Box position="relative" flexDirection="column" gap={GAP}>
+    return (
+      <Box flexDirection="column" gap={GAP}>
         <Box justifyContent="space-between" alignItems="center" gap="sm">
           {bar}
+          {/* In room of its own: over the panel it would take the clicks of every button. */}
+          {festive && !isTight ? (
+            <Box width={0} flexGrow={1} height={SKY} overflow="hidden">
+              <Client key="sky" module="./sky.tsx" props={{ id: festive.id, rows: SKY } satisfies SkyProps} width="100%" height={SKY} />
+            </Box>
+          ) : null}
           <Box gap={0.5} alignItems="center">
             {isTight ? pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')
               : <Button key="refresh" dimColor onPress={() => refresh($)}>{isLoading ? words.counting : words.refresh}</Button>}
@@ -295,15 +304,6 @@ export function registerUsage(on: On): void {
         </Box>
         <Box flexDirection="column" height={lines} overflow="hidden">{body}</Box>
         <Text size="footnote" color="inactive" wrap="truncate-end">{foot}</Text>
-      </Box>
-    )
-    // Behind it, and never before it: what is absolute lies over what comes before.
-    return festive === undefined ? panel : (
-      <Box position="relative" flexDirection="column">
-        <Box position="absolute" top={0} bottom={0} left={0} right={0} overflow="hidden">
-          <Client key="sky" module="./sky.tsx" props={{ id: festive.id } satisfies SkyProps} width="100%" height="100%" />
-        </Box>
-        {panel}
       </Box>
     )
   })

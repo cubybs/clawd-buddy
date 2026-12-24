@@ -145,7 +145,7 @@ to see the days it counts. A long streak stays known, even once old logs are gon
 
 ## Celebrate with him
 
-On holidays he dresses up, something stands beside him, and the panel has its own weather:
+On holidays he dresses up, something stands beside him, and there is something in the air:
 
 | Holiday | Days | What happens |
 | --- | --- | --- |
