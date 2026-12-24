@@ -1,5 +1,6 @@
 import { FEAST_DE, FEAST_ES, FEAST_FR, FEAST_IT, FEAST_PL, FEAST_PT, FEAST_TR } from './feast-words'
 import { PLAY_DE, PLAY_ES, PLAY_FR, PLAY_IT, PLAY_PL, PLAY_PT, PLAY_TR } from './play-words'
+import { ROOM_DE, ROOM_ES, ROOM_FR, ROOM_IT, ROOM_PL, ROOM_PT, ROOM_TR } from './room-words'
 import { BOSS_DE, BOSS_ES, BOSS_FR, BOSS_IT, BOSS_PL, BOSS_PT, BOSS_TR } from './ultra-words'
 import type { Words } from './words'
 
@@ -13,7 +14,7 @@ export const DE: Words = {
   months: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'],
   day: (day, month) => `${day}. ${month}`,
 
-  usage: 'Verbrauch', openUsage: 'Verbrauch aufklappen', foldUsage: 'Verbrauch einklappen',
+  usage: 'Verbrauch',
   brief: (today, week) => `Heute ${today} · 7 Tage ${week}`,
   counting: 'Zähle …', refresh: 'Aktualisieren', problem: 'Zählen nicht möglich. Ist Node.js installiert?',
   overview: 'Übersicht', days: 'Tage', models: 'Modelle', ranges: ['Alles', '30 Tage', '7 Tage'],
@@ -26,7 +27,7 @@ export const DE: Words = {
   less: 'Weniger', more: 'Mehr',
   activity: (weeks, days) => `Aktivität der letzten ${weeks} Wochen: ${days} aktive Tage`,
 
-  settings: 'Einstellungen', closeSettings: 'Einstellungen schließen', mascot: 'Maskottchen', colors: 'Farben', language: 'Sprache',
+  mascot: 'Maskottchen', colors: 'Farben', language: 'Sprache',
   hat: 'Hut', outfit: 'Outfit', shoes: 'Schuhe', extras: 'Extras', none: 'Nichts',
   mirror: 'Das Maskottchen, wie es angezogen ist',
   dressHint: 'Klick zum An- und Ausziehen · Umfärben kannst du es unter Farben',
@@ -38,7 +39,7 @@ export const DE: Words = {
   languageHint: 'Für dieses Fenster und seine Begrüßung · Claude antwortet weiter in deiner Sprache',
 
   bowOn: 'Schleife an.', bowOff: 'Schleife ab.', bowCommand: 'Dem Maskottchen die Schleife an- oder ausziehen',
-  panelOpen: 'Verbrauch aufgeklappt.', panelFolded: 'Verbrauch eingeklappt.', panelCommand: 'Das Verbrauchsfenster des Maskottchens auf- oder einklappen',
+  panelOpen: 'Clawds Zimmer ist offen.', panelFolded: 'Clawds Zimmer ist eingeklappt.', panelCommand: 'Clawds Zimmer mit deinem Verbrauch auf- oder einklappen',
 
   modes: {
     idle: 'Bereit', sleep: 'Schläft', think: 'Denkt nach', edit: 'Schreibt', run: 'Führt aus', read: 'Liest', search: 'Sucht',
@@ -56,6 +57,7 @@ export const DE: Words = {
   play: PLAY_DE,
   feast: FEAST_DE,
   boss: BOSS_DE,
+  room: ROOM_DE,
 }
 
 export const ES: Words = {
@@ -65,7 +67,7 @@ export const ES: Words = {
   months: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
   day: (day, month) => `${day} ${month}`,
 
-  usage: 'Uso', openUsage: 'Abrir el uso', foldUsage: 'Plegar el uso',
+  usage: 'Uso',
   brief: (today, week) => `Hoy ${today} · 7 días ${week}`,
   counting: 'Contando…', refresh: 'Actualizar', problem: 'No se pudo contar. ¿Está instalado Node.js?',
   overview: 'Resumen', days: 'Días', models: 'Modelos', ranges: ['Todo', '30 días', '7 días'],
@@ -78,7 +80,7 @@ export const ES: Words = {
   less: 'Menos', more: 'Más',
   activity: (weeks, days) => `Actividad de las últimas ${weeks} semanas: ${days} días activos`,
 
-  settings: 'Ajustes', closeSettings: 'Cerrar los ajustes', mascot: 'Mascota', colors: 'Colores', language: 'Idioma',
+  mascot: 'Mascota', colors: 'Colores', language: 'Idioma',
   hat: 'Gorro', outfit: 'Ropa', shoes: 'Zapatos', extras: 'Extras', none: 'Nada',
   mirror: 'La mascota tal como va vestida',
   dressHint: 'Haz clic para ponérselo o quitárselo · Su color está en Colores',
@@ -90,7 +92,7 @@ export const ES: Words = {
   languageHint: 'Para este panel y su saludo · Claude sigue respondiendo en tu idioma',
 
   bowOn: 'Lazo puesto.', bowOff: 'Lazo quitado.', bowCommand: 'Ponerle o quitarle el lazo a la mascota',
-  panelOpen: 'Panel de uso abierto.', panelFolded: 'Panel de uso plegado.', panelCommand: 'Abrir o plegar el panel de uso de la mascota',
+  panelOpen: 'El cuarto de Clawd está abierto.', panelFolded: 'El cuarto de Clawd está plegado.', panelCommand: 'Abrir o plegar el cuarto de Clawd, con tu uso',
 
   modes: {
     idle: 'Listo', sleep: 'Durmiendo', think: 'Pensando', edit: 'Editando', run: 'Ejecutando', read: 'Leyendo', search: 'Buscando',
@@ -108,6 +110,7 @@ export const ES: Words = {
   play: PLAY_ES,
   feast: FEAST_ES,
   boss: BOSS_ES,
+  room: ROOM_ES,
 }
 
 export const FR: Words = {
@@ -117,7 +120,7 @@ export const FR: Words = {
   months: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
   day: (day, month) => `${day} ${month}`,
 
-  usage: 'Utilisation', openUsage: "Ouvrir l'utilisation", foldUsage: "Replier l'utilisation",
+  usage: 'Utilisation',
   brief: (today, week) => `Aujourd'hui ${today} · 7 jours ${week}`,
   counting: 'Calcul…', refresh: 'Actualiser', problem: 'Calcul impossible. Node.js est-il installé ?',
   overview: 'Aperçu', days: 'Jours', models: 'Modèles', ranges: ['Tout', '30 j', '7 j'],
@@ -130,7 +133,7 @@ export const FR: Words = {
   less: 'Moins', more: 'Plus',
   activity: (weeks, days) => `Activité des ${weeks} dernières semaines : ${days} jours actifs`,
 
-  settings: 'Réglages', closeSettings: 'Fermer les réglages', mascot: 'Mascotte', colors: 'Couleurs', language: 'Langue',
+  mascot: 'Mascotte', colors: 'Couleurs', language: 'Langue',
   hat: 'Chapeau', outfit: 'Tenue', shoes: 'Souliers', extras: 'Extras', none: 'Rien',
   mirror: 'La mascotte telle qu’elle est habillée',
   dressHint: 'Cliquez pour mettre ou enlever · La couleur se change dans Couleurs',
@@ -142,7 +145,7 @@ export const FR: Words = {
   languageHint: 'Pour ce panneau et son bonjour · Claude répond toujours dans votre langue',
 
   bowOn: 'Nœud mis.', bowOff: 'Nœud enlevé.', bowCommand: 'Mettre ou enlever le nœud de la mascotte',
-  panelOpen: "Panneau d'utilisation ouvert.", panelFolded: "Panneau d'utilisation replié.", panelCommand: "Ouvrir ou replier le panneau d'utilisation de la mascotte",
+  panelOpen: 'La chambre de Clawd est ouverte.', panelFolded: 'La chambre de Clawd est repliée.', panelCommand: 'Ouvrir ou replier la chambre de Clawd, avec votre utilisation',
 
   modes: {
     idle: 'Prêt', sleep: 'Sieste', think: 'Réfléchit', edit: 'Écrit', run: 'Exécute', read: 'Lit', search: 'Cherche',
@@ -160,6 +163,7 @@ export const FR: Words = {
   play: PLAY_FR,
   feast: FEAST_FR,
   boss: BOSS_FR,
+  room: ROOM_FR,
 }
 
 export const IT: Words = {
@@ -169,7 +173,7 @@ export const IT: Words = {
   months: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
   day: (day, month) => `${day} ${month}`,
 
-  usage: 'Utilizzo', openUsage: "Apri l'utilizzo", foldUsage: "Chiudi l'utilizzo",
+  usage: 'Utilizzo',
   brief: (today, week) => `Oggi ${today} · 7 giorni ${week}`,
   counting: 'Conteggio…', refresh: 'Aggiorna', problem: 'Conteggio non riuscito. Node.js è installato?',
   overview: 'Riepilogo', days: 'Giorni', models: 'Modelli', ranges: ['Tutto', '30 g', '7 g'],
@@ -182,7 +186,7 @@ export const IT: Words = {
   less: 'Meno', more: 'Più',
   activity: (weeks, days) => `Attività delle ultime ${weeks} settimane: ${days} giorni attivi`,
 
-  settings: 'Impostazioni', closeSettings: 'Chiudi le impostazioni', mascot: 'Mascotte', colors: 'Colori', language: 'Lingua',
+  mascot: 'Mascotte', colors: 'Colori', language: 'Lingua',
   hat: 'Cappello', outfit: 'Vestito', shoes: 'Scarpe', extras: 'Extra', none: 'Niente',
   mirror: 'La mascotte così com’è vestita',
   dressHint: 'Fai clic per mettere o togliere · Il colore si cambia in Colori',
@@ -194,7 +198,7 @@ export const IT: Words = {
   languageHint: 'Per questo pannello e il suo saluto · Claude risponde sempre nella tua lingua',
 
   bowOn: 'Fiocco messo.', bowOff: 'Fiocco tolto.', bowCommand: 'Mettere o togliere il fiocco alla mascotte',
-  panelOpen: 'Pannello di utilizzo aperto.', panelFolded: 'Pannello di utilizzo chiuso.', panelCommand: 'Aprire o chiudere il pannello di utilizzo della mascotte',
+  panelOpen: 'La stanza di Clawd è aperta.', panelFolded: 'La stanza di Clawd è chiusa.', panelCommand: 'Aprire o chiudere la stanza di Clawd, con il tuo utilizzo',
 
   modes: {
     idle: 'Pronto', sleep: 'Dorme', think: 'Pensa', edit: 'Scrive', run: 'Esegue', read: 'Legge', search: 'Cerca',
@@ -212,6 +216,7 @@ export const IT: Words = {
   play: PLAY_IT,
   feast: FEAST_IT,
   boss: BOSS_IT,
+  room: ROOM_IT,
 }
 
 export const PT: Words = {
@@ -221,7 +226,7 @@ export const PT: Words = {
   months: ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'],
   day: (day, month) => `${day} ${month}`,
 
-  usage: 'Uso', openUsage: 'Abrir o uso', foldUsage: 'Recolher o uso',
+  usage: 'Uso',
   brief: (today, week) => `Hoje ${today} · 7 dias ${week}`,
   counting: 'Contando…', refresh: 'Atualizar', problem: 'Não foi possível contar. O Node.js está instalado?',
   overview: 'Resumo', days: 'Dias', models: 'Modelos', ranges: ['Tudo', '30 dias', '7 dias'],
@@ -234,7 +239,7 @@ export const PT: Words = {
   less: 'Menos', more: 'Mais',
   activity: (weeks, days) => `Atividade nas últimas ${weeks} semanas: ${days} dias ativos`,
 
-  settings: 'Configurações', closeSettings: 'Fechar as configurações', mascot: 'Mascote', colors: 'Cores', language: 'Idioma',
+  mascot: 'Mascote', colors: 'Cores', language: 'Idioma',
   hat: 'Chapéu', outfit: 'Roupa', shoes: 'Sapatos', extras: 'Extras', none: 'Nada',
   mirror: 'O mascote como está vestido',
   dressHint: 'Clique para colocar ou tirar · A cor fica em Cores',
@@ -246,7 +251,7 @@ export const PT: Words = {
   languageHint: 'Para este painel e a saudação dele · Claude continua respondendo no seu idioma',
 
   bowOn: 'Laço colocado.', bowOff: 'Laço retirado.', bowCommand: 'Colocar ou tirar o laço do mascote',
-  panelOpen: 'Painel de uso aberto.', panelFolded: 'Painel de uso recolhido.', panelCommand: 'Abrir ou recolher o painel de uso do mascote',
+  panelOpen: 'O quarto do Clawd está aberto.', panelFolded: 'O quarto do Clawd está recolhido.', panelCommand: 'Abrir ou recolher o quarto do Clawd, com o seu uso',
 
   modes: {
     idle: 'Pronto', sleep: 'Cochilando', think: 'Pensando', edit: 'Editando', run: 'Executando', read: 'Lendo', search: 'Buscando',
@@ -264,6 +269,7 @@ export const PT: Words = {
   play: PLAY_PT,
   feast: FEAST_PT,
   boss: BOSS_PT,
+  room: ROOM_PT,
 }
 
 export const TR: Words = {
@@ -273,7 +279,7 @@ export const TR: Words = {
   months: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
   day: (day, month) => `${day} ${month}`,
 
-  usage: 'Kullanım', openUsage: 'Kullanımı aç', foldUsage: 'Kullanımı kapat',
+  usage: 'Kullanım',
   brief: (today, week) => `Bugün ${today} · 7 gün ${week}`,
   counting: 'Sayılıyor…', refresh: 'Yenile', problem: 'Sayılamadı. Node.js kurulu mu?',
   overview: 'Özet', days: 'Günler', models: 'Modeller', ranges: ['Tümü', '30 gün', '7 gün'],
@@ -286,7 +292,7 @@ export const TR: Words = {
   less: 'Az', more: 'Çok',
   activity: (weeks, days) => `Son ${weeks} haftanın etkinliği: ${days} aktif gün`,
 
-  settings: 'Ayarlar', closeSettings: 'Ayarları kapat', mascot: 'Maskot', colors: 'Renkler', language: 'Dil',
+  mascot: 'Maskot', colors: 'Renkler', language: 'Dil',
   hat: 'Şapka', outfit: 'Kıyafet', shoes: 'Ayakkabı', extras: 'Ekstra', none: 'Yok',
   mirror: 'Maskotun şu anki kıyafeti',
   dressHint: 'Giydirmek veya çıkarmak için tıkla · Rengi Renkler sayfasında',
@@ -298,7 +304,7 @@ export const TR: Words = {
   languageHint: 'Bu panel ve selamı için · Claude yine senin dilinde yanıtlar',
 
   bowOn: 'Fiyonk takıldı.', bowOff: 'Fiyonk çıkarıldı.', bowCommand: 'Maskotun fiyonkunu tak veya çıkar',
-  panelOpen: 'Kullanım paneli açıldı.', panelFolded: 'Kullanım paneli kapandı.', panelCommand: 'Maskotun kullanım panelini aç veya kapat',
+  panelOpen: "Clawd'ın odası açık.", panelFolded: "Clawd'ın odası kapalı.", panelCommand: "Kullanımını da gösteren Clawd'ın odasını aç veya kapat",
 
   modes: {
     idle: 'Hazır', sleep: 'Uyuyor', think: 'Düşünüyor', edit: 'Yazıyor', run: 'Çalıştırıyor', read: 'Okuyor', search: 'Arıyor',
@@ -316,6 +322,7 @@ export const TR: Words = {
   play: PLAY_TR,
   feast: FEAST_TR,
   boss: BOSS_TR,
+  room: ROOM_TR,
 }
 
 export const PL: Words = {
@@ -325,7 +332,7 @@ export const PL: Words = {
   months: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
   day: (day, month) => `${day} ${month}`,
 
-  usage: 'Zużycie', openUsage: 'Rozwiń zużycie', foldUsage: 'Zwiń zużycie',
+  usage: 'Zużycie',
   brief: (today, week) => `Dziś ${today} · 7 dni ${week}`,
   counting: 'Liczę…', refresh: 'Odśwież', problem: 'Nie udało się policzyć. Czy Node.js jest zainstalowany?',
   overview: 'Przegląd', days: 'Dni', models: 'Modele', ranges: ['Całość', '30 dni', '7 dni'],
@@ -338,7 +345,7 @@ export const PL: Words = {
   less: 'Mniej', more: 'Więcej',
   activity: (weeks, days) => `Aktywność z ostatnich tygodni (${weeks}): aktywne dni: ${days}`,
 
-  settings: 'Ustawienia', closeSettings: 'Zamknij ustawienia', mascot: 'Maskotka', colors: 'Kolory', language: 'Język',
+  mascot: 'Maskotka', colors: 'Kolory', language: 'Język',
   hat: 'Czapka', outfit: 'Strój', shoes: 'Buty', extras: 'Dodatki', none: 'Brak',
   mirror: 'Maskotka w swoim stroju',
   dressHint: 'Kliknij, aby założyć lub zdjąć · Kolor zmienisz w Kolorach',
@@ -350,7 +357,7 @@ export const PL: Words = {
   languageHint: 'Dla tego panelu i jego powitania · Claude nadal odpowiada w twoim języku',
 
   bowOn: 'Kokarda założona.', bowOff: 'Kokarda zdjęta.', bowCommand: 'Załóż lub zdejmij kokardę maskotki',
-  panelOpen: 'Panel zużycia otwarty.', panelFolded: 'Panel zużycia zwinięty.', panelCommand: 'Otwórz lub zwiń panel zużycia maskotki',
+  panelOpen: 'Pokój Clawda jest otwarty.', panelFolded: 'Pokój Clawda jest zwinięty.', panelCommand: 'Otwórz lub zwiń pokój Clawda z twoim zużyciem',
 
   modes: {
     idle: 'Gotowy', sleep: 'Drzemie', think: 'Myśli', edit: 'Pisze', run: 'Uruchamia', read: 'Czyta', search: 'Szuka',
@@ -368,4 +375,5 @@ export const PL: Words = {
   play: PLAY_PL,
   feast: FEAST_PL,
   boss: BOSS_PL,
+  room: ROOM_PL,
 }

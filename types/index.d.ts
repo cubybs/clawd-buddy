@@ -4,9 +4,19 @@ export type Mode =
   | 'hello' | 'ponder' | 'juggle' | 'wait' | 'done' | 'error' | 'poke' | 'sweep'
   | 'cheer'
 
-export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'games' | 'year' | 'settings' | 'ultra'
+// The things in his room, and what the calendar and the wardrobe hold.
+export type Place = 'language' | 'pet' | 'wardrobe' | 'usage' | 'desk' | 'year' | 'trophies' | 'streak' | 'games' | 'ultra'
+export type Chart = 'overview' | 'days' | 'models' | 'feasts'
+export type Closet = 'looks' | 'mascot' | 'colors'
 export type Range = 'all' | '30' | '7'
-export type Page = 'mascot' | 'pets' | 'colors' | 'feasts' | 'language'
+export type DayPart = 'morning' | 'day' | 'evening' | 'night'
+
+// One of the list Claude works through. `gone` was taken off it again; its place is
+// kept, as the others are called by theirs.
+export type Step = { text: string; state: 'todo' | 'now' | 'done' | 'gone' }
+
+// How often his pet was stroked and fed on that day; `n` goes up with each.
+export type Care = { day: string; strokes: number; meals: number; n: number }
 
 // Jump, and three in a row.
 export type Game = 'run' | 'duel'
@@ -59,8 +69,10 @@ declare module 'claude-code' {
       hasBow: boolean
       // `at` is when, by the clock, `data` was counted.
       usage: Shaped<{ isLoading: boolean; data?: UsageData; at?: number; problem?: string }>
-      // `last` is the tab the gear leads back to.
-      view: Shaped<{ isOpen: boolean; tab: Tab; range: Range; last: Tab; game: Game }>
+      // `at` is the thing opened, empty in the middle of his room, and `from` the one before.
+      view: Shaped<{ isOpen: boolean; at: Place | ''; from: Place | ''; range: Range; chart: Chart; closet: Closet; game: Game; hasNames: boolean }>
+      work: Shaped<{ steps: Step[] }>
+      care: Shaped<Care>
       awards: Shaped<Awards>
       party: Shaped<Party>
       // The holiday being tried out.
@@ -68,11 +80,13 @@ declare module 'claude-code' {
       streak: Shaped<Streak>
       // The day it is, set again at midnight, so that what hangs on it is drawn anew.
       date: string
+      // Likewise the part of the day.
+      part: DayPart
       // The trophy looked at.
       shelf: Shaped<{ picked: string }>
       pet: Shaped<Owned>
       // `paint` is what the wheel colors, as `colors` names it.
-      settings: Shaped<{ page: Page; paint: string }>
+      settings: Shaped<{ paint: string }>
       wear: Shaped<Wearing>
       ultra: Shaped<Ultra>
       tongue: Shaped<Tongue>

@@ -1,18 +1,18 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import type { Page, Slot, Tongue, UsageData, Wearing } from '../types'
+import type { Slot, Tongue, UsageData, Wearing } from '../types'
 import { awardsNow, checkAwards } from './awards'
 import { PICKER, WHEEL } from './color'
 import { body, pictureOf } from './figure'
 import type { Look } from './figure'
-import { feasts } from './feast-page'
 import { FLAGS, bubble } from './flags'
 import { giftOf, specOf } from './holidays'
-import { FILL, GAP, PICKED, pill } from './parts'
+import { LOOKS, isWorn } from './looks'
+import { FILL, GAP, PICKED } from './parts'
 import type { Room, Table } from './parts'
 import { costumeNow, dressMyself, giftNow, giftsNow, plan } from './party'
-import { petNow, pets } from './pet-page'
+import { petNow } from './pet-page'
 import { strike } from './pose'
 import type { Trophy } from './ranks'
 import { languageNow } from './speech'
@@ -23,14 +23,14 @@ import { EXTRAS, EYEWEAR, PIECES } from './wardrobe'
 import type { Pick, WheelProps } from './wheel'
 import { LANGUAGES } from './words'
 
-// Behind the panel's gear: what he wears, his pet, every color, and the language.
+// In the wardrobe: what he wears, and every color. By the globe: the language.
 
 const NOTHING: Wearing = { hat: '', outfit: '', shoes: '', extras: [] }
 const bow = atom({ plugin: 'clawd-buddy', key: 'hasBow' } as const, false)
 const wear = atom({ plugin: 'clawd-buddy', key: 'wear' } as const, NOTHING, { shape: 'wear-1' })
 const colors = atom({ plugin: 'clawd-buddy', key: 'colors' } as const, {}, { shape: 'colors-1' })
 const tongue = atom({ plugin: 'clawd-buddy', key: 'tongue' } as const, { language: 'en', flag: '' }, { shape: 'tongue-1' })
-const settings = atom({ plugin: 'clawd-buddy', key: 'settings' } as const, { page: 'mascot', paint: 'mascot' }, { shape: 'settings-1' })
+const settings = atom({ plugin: 'clawd-buddy', key: 'settings' } as const, { paint: 'mascot' }, { shape: 'settings-2' })
 
 const SLOTS: readonly Slot[] = ['hat', 'outfit', 'shoes']
 // How wide the titles before the pictures are.
@@ -131,7 +131,7 @@ async function unpaint($: EngineInterface, what: string): Promise<void> {
   await $.store.set('colors', await read($, colors))
 }
 
-async function resetColors($: EngineInterface): Promise<void> {
+export async function resetColors($: EngineInterface): Promise<void> {
   await update($, colors, () => ({}))
   await $.store.set('colors', {})
 }
@@ -149,7 +149,7 @@ export function registerSettings(on: On): void {
   })
 }
 
-async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isTight }: Room) {
+export async function drawPieces($: EngineInterface, table: Table, { columns, lines: tall, isWide, isTight }: Room) {
   const { Box, Text, Button, Svg } = table
   const { words } = await languageNow($)
   const on = await read($, wear)
@@ -214,11 +214,11 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
   return (
     <Box gap={2}>
       {isWide ? (
-        <Box width={mirror} height={9.8} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
+        <Box width={mirror} height={tall - 0.2} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
           <Svg {...pictureOf(body('tool', 0, look), [5, 0, 30, 29], 120)} alt={words.mirror} />
         </Box>
       ) : null}
-      <Box flexDirection="column" justifyContent="space-between" height={isWide ? 9.8 : 11.2}>
+      <Box flexDirection="column" justifyContent="space-between" height={tall - 0.2}>
         {SLOTS.map(slot => {
           const title = words[slot]
           const pieces = PIECES[slot]
@@ -245,8 +245,53 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
   )
 }
 
+// Whole outfits, each as he looks in it.
+export async function drawLooks($: EngineInterface, { Box, Text, Button, Svg }: Table, { columns, lines }: Room) {
+  const { words } = await languageNow($)
+  const { room: say, pieces, play } = words
+  const on = await read($, wear)
+  const picked = await read($, colors)
+  const { earned } = await awardsNow($)
+  const { color } = await dressNow($)
+  const wide = (columns - 3 * 0.5 - 0.5) / 4
+  const tall = (lines - 0.8) / 2
+  const art = Math.floor(Math.min(wide * 8.4 - 12, ((tall * 20 - 30) * 30) / 29))
+
+  const card = ({ id, wear: set }: (typeof LOOKS)[number]) => {
+    const isOn = isWorn(on, set)
+    const parts = SLOTS.flatMap(slot => PIECES[slot].filter(piece => piece.id === set[slot]).map(piece => ({ slot, piece })))
+    const locksOf = (won: Record<string, string>) => parts.filter(({ piece: { lock } }) => lock !== undefined && won[lock] === undefined).map(({ piece }) => piece)
+    const worn: Look['wear'] = { extras: set.extras, ...Object.fromEntries(parts.map(({ slot, piece }) => [slot, { id: piece.id, color: picked[`${slot}:${piece.id}`] ?? piece.color }])) }
+    const isLocked = locksOf(earned).length > 0
+    return (
+      <Button
+        key={`look-${id}`} plain label={say.sets[id]}
+        onPress={async () => {
+          // Asked anew: they may have been won since this was drawn.
+          const missing = locksOf((await awardsNow($)).earned)
+          if (missing.length > 0) $.ui.toast(say.lockedSet(missing.map(({ id: piece, lock }) => `${pieces[piece]} (${lock ? play.awards[lock][1] : ''})`).join(', ')))
+          else {
+            await dressMyself($)
+            await putOn($, was => (isWorn(was, set) ? NOTHING : { ...set, extras: [...set.extras] }))
+          }
+        }}
+      >
+        <Box flexDirection="column" width={wide} height={tall} padding={0} alignItems="center" justifyContent="center" gap={0.3} borderStyle="round" borderColor={isOn ? 'text' : '#00000000'} backgroundColor={isOn ? PICKED : FILL}>
+          <Svg {...pictureOf(body('tool', 0, { hasBow: false, color, isSitting: false, flag: '', wear: worn }), [5, 0, 30, 29], art, isLocked ? lockOn([5, 0, 30, 29]) : undefined)} alt={say.sets[id]} />
+          <Text size="footnote" color={isOn ? 'text' : 'inactive'} wrap="truncate-end">{say.sets[id]}</Text>
+        </Box>
+      </Button>
+    )
+  }
+  return (
+    <Box flexDirection="column" justifyContent="space-between" height={lines - 0.2}>
+      {[LOOKS.slice(0, 4), LOOKS.slice(4)].map(row => <Box gap={0.5}>{row.map(card)}</Box>)}
+    </Box>
+  )
+}
+
 // What to color on the one side, its color on the other.
-async function palette($: EngineInterface, table: Table, data: UsageData | undefined, { columns, isWide, isTight }: Room) {
+export async function drawColors($: EngineInterface, table: Table, data: UsageData | undefined, { columns, isWide, isTight }: Room) {
   const { Box, Text, Button, Input, Svg, Client } = table
   const { words } = await languageNow($)
   const picked = await read($, colors)
@@ -344,7 +389,7 @@ async function palette($: EngineInterface, table: Table, data: UsageData | undef
 }
 
 // The languages by their own names, and the flags of the one picked.
-async function languages($: EngineInterface, table: Table, { isWide, isTight }: Room) {
+export async function drawLanguages($: EngineInterface, table: Table, { lines, isWide, isTight }: Room) {
   const { Box, Text, Button, Svg } = table
   const now = await read($, tongue)
   const { id: language, hello, flags, words } = await languageNow($)
@@ -367,11 +412,11 @@ async function languages($: EngineInterface, table: Table, { isWide, isTight }: 
   return (
     <Box gap={2}>
       {isWide ? (
-        <Box width={mirror} height={9.8} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
+        <Box width={mirror} height={lines - 0.2} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
           <Svg {...pictureOf([...body('hello', 1, look), ...bubble(hello, '#F5F4EE', '#141413')], [6, -1, 42, 30], 180)} alt={words.mirror} />
         </Box>
       ) : null}
-      <Box flexDirection="column" flexGrow={1} minWidth={0} justifyContent="space-between" height={isWide ? 9.8 : 11.2}>
+      <Box flexDirection="column" flexGrow={1} minWidth={0} justifyContent="space-between" height={lines - 0.2}>
         <Box flexDirection="column" gap={0.4}>
           {pairs.map(pair => (
             <Box gap={0.5}>
@@ -401,24 +446,4 @@ async function languages($: EngineInterface, table: Table, { isWide, isTight }: 
       </Box>
     </Box>
   )
-}
-
-// The settings' own tabs, what the open one holds, and the line below it.
-export async function drawSettings($: EngineInterface, table: Table, data: UsageData | undefined, room: Room) {
-  const { page } = await read($, settings)
-  const { words } = await languageNow($)
-  const { isTight } = room
-  const to = (next: Page) => () => update($, settings, was => ({ ...was, page: next }))
-  return {
-    tabs: [
-      ...(['mascot', 'pets', 'colors', 'feasts', 'language'] as const).map(one => pill(table, `page-${one}`, one === 'pets' ? words.play.pets : one === 'feasts' ? words.feast.feasts : words[one], page === one, to(one))),
-      // Where it is tight there is no room for it beside the color.
-      isTight && page === 'colors' ? pill(table, 'colors-reset', words.resetAll, false, () => resetColors($), '↺') : null,
-    ],
-    body: page === 'mascot' ? await wardrobe($, table, room)
-      : page === 'pets' ? await pets($, table, room, { ...(await dressNow($)), isSitting: false })
-      : page === 'feasts' ? await feasts($, table, room, { ...(await dressNow($)), isSitting: false })
-      : page === 'colors' ? await palette($, table, data, room) : await languages($, table, room),
-    foot: page === 'mascot' ? words.dressHint : page === 'pets' ? words.play.petHint : page === 'colors' ? words.colorHint : page === 'feasts' ? words.feast.hint : words.languageHint,
-  }
 }

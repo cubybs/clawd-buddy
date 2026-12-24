@@ -2,6 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { body, pictureOf } from '../hooks/figure'
 import type { Look } from '../hooks/figure'
+import { LOOKS, isWorn } from '../hooks/looks'
 import { EXTRAS, HATS, OUTFITS, PIECES, SHOES } from '../hooks/wardrobe'
 import type { Mode, Slot } from '../types'
 
@@ -41,6 +42,14 @@ describe('every piece', () => {
     expect(plain.filter(([, , , , color]) => color !== SKIN && color !== '#141413')).toEqual([])
   })
 
+  test('belongs to a look only if there is one', () => {
+    for (const { id, wear } of LOOKS) {
+      for (const slot of ['hat', 'outfit', 'shoes'] as const) if (wear[slot] !== '' && !PIECES[slot].some(piece => piece.id === wear[slot])) throw new Error(`${id}: ${wear[slot]}`)
+      expect(wear.extras.every(extra => (EXTRAS as readonly string[]).includes(extra))).toBe(true)
+      expect(LOOKS.filter(look => isWorn(wear, look.wear)).map(look => look.id)).toEqual([id])
+    }
+  })
+
   test('is small as a picture', () => {
     const picture = pictureOf(body('tool', 0, wearing('outfit', 'sweater')), [8, 12, 24, 17.45], 44)
     expect(picture.source.length < 1_200).toBe(true)
@@ -55,15 +64,9 @@ const BAND = {
   viewport: { columns: 100, rows: 40 },
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 30, bodyColumns: 100, scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
-const CELL = {
-  plugin: 'clawd-buddy',
-  component: 'BesidePrompt',
-  surface: 'desktop',
-  props: { maxColumns: 0, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
-} as const
 const START = { cwd: '/', surface: null, isInteractive: false } as const
 
-test('he is dressed behind the gear, and stays so in the next session', async ($, on) => {
+test('he is dressed from his wardrobe, and stays so in the next session', async ($, on) => {
   mock.clock(on)
   const saved: Record<string, unknown> = { isUsageOpen: true }
   on('store.get', (_, e) => ({ value: saved[e.key] }) as never)
@@ -71,16 +74,21 @@ test('he is dressed behind the gear, and stays so in the next session', async ($
     saved[e.key] = e.value
     return { value: undefined } as never
   })
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(e.text)
+    return { value: undefined } as never
+  })
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.surfaces', () => ({ value: [] }))
   await $.session.start(START)
   const ui = await $.ui.mount(BAND)
-  const him = await $.ui.mount(CELL)
-  const look = async () => ((await him.find({ type: 'Client' }))?.props as { props: Look }).props
+  const look = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: Look }).props
 
   // Before anything is counted too.
-  await ui.press({ key: 'settings' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-mascot' })
   expect((await look()).wear).toEqual({ extras: [] })
   await ui.press({ key: 'hat-wizard' })
   await ui.press({ key: 'outfit-suit' })
@@ -104,11 +112,11 @@ test('he is dressed behind the gear, and stays so in the next session', async ($
   expect((await look()).hasBow).toBe(false)
 
   // What he wears has a color of its own, which the next hat does not take over.
-  await ui.press({ key: 'page-colors' })
+  await ui.press({ key: 'closet-colors' })
   await ui.press({ key: 'paint-hat:crown' })
   await ui.press({ key: 'swatch-#338CED' })
   expect((await look()).wear.hat).toEqual({ id: 'crown', color: '#338CED' })
-  await ui.press({ key: 'page-mascot' })
+  await ui.press({ key: 'closet-mascot' })
   await ui.press({ key: 'hat-cap' })
   expect((await look()).wear.hat).toEqual({ id: 'cap', color: '#4F7CAB' })
   await ui.press({ key: 'hat-crown' })
@@ -117,6 +125,14 @@ test('he is dressed behind the gear, and stays so in the next session', async ($
   expect((await look()).wear).toEqual({ hat: { id: 'crown', color: '#338CED' }, extras: ['mustache', 'shades'] })
   await ui.press({ key: 'extra-none' })
   expect((await look()).wear.extras).toEqual([])
-  await him.unmount()
+
+  // All of it at once; what is locked is not given by half.
+  await ui.press({ key: 'closet-looks' })
+  await ui.press({ key: 'look-sailor' })
+  expect(saved.wear).toEqual({ hat: 'cap', outfit: 'sailor', shoes: 'sneakers', extras: [] })
+  await ui.press({ key: 'look-space' })
+  expect([saved.wear, toasts.at(-1)]).toEqual([{ hat: 'cap', outfit: 'sailor', shoes: 'sneakers', extras: [] }, 'Still locked: Space helmet (10 billion tokens), Space suit (100 active days)'])
+  await ui.press({ key: 'look-sailor' })
+  expect(saved.wear).toEqual({ hat: '', outfit: '', shoes: '', extras: [] })
   await ui.unmount()
 })

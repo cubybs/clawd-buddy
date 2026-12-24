@@ -3,7 +3,7 @@ import type { ClientModule } from 'claude-code'
 import type { Game } from '../types'
 import { body, shift } from './figure'
 import type { Look } from './figure'
-import { GROUND, RUNNER, STEP_MS, TALL, TOKEN, jump, lineOf, newDuel, newRun, place, runScore, spanOf, stepDuel, stepRun } from './games'
+import { GROUND, PET_AT, RUNNER, STEP_MS, TALL, TOKEN, jump, lineOf, newDuel, newRun, place, runScore, spanOf, stepDuel, stepRun } from './games'
 import type { Duel, Hurdle, Run } from './games'
 import { PET_TALL, PET_WIDE, petAt } from './pets'
 import { rivalOf, rivalRects } from './rivals'
@@ -15,6 +15,8 @@ export type GameProps = {
   game: Game
   look: Look
   pet: { kind: string; color: string } | null
+  // His pet fetches the tokens he misses.
+  isHelped: boolean
   best: number
   // How tall it is, in lines.
   rows: number
@@ -23,7 +25,7 @@ export type GameProps = {
   hits: Record<string, string>
 }
 export type Scored = { game: Game; score: number }
-type State = { game: Game; run: Run; duel: Duel }
+type State = { game: Game; run: Run; duel: Duel; isHelped?: boolean }
 
 const DARK = '#141413'
 const GOLD = '#E9B93A'
@@ -42,10 +44,10 @@ const scaled = (rects: readonly Rect[], by: number): Rect[] => rects.map(([x, y,
 const around = (n: number, size: number) => ((n % size) + size) % size
 
 const coin: Rect[] = [[1, 0, 4, 6, GOLD], [0, 1, 6, 4, GOLD], [2, 1, 1, 4, '#FBE7A6'], [3, 1, 1, 4, '#B98A22']]
-const drawRun = ({ phase, t, up, far, things }: Run, wide: number, look: Look, pet: GameProps['pet']): Rect[] => {
+const drawRun = ({ phase, t, up, far, things }: Run, wide: number, look: Look, pet: GameProps['pet'], isHelped: boolean): Rect[] => {
   // His pet comes after him, and hops over whatever is in its way.
-  const lag = RUNNER - 21
-  const hopOver = ({ kind, x }: Hurdle) => (kind === 'token' ? 0 : 22 * (1 - ((x + spanOf(kind)[0] / 2 - lag - PET_WIDE / 2) / 26) ** 2))
+  const lag = PET_AT
+  const hopOver = ({ kind, x }: Hurdle) => (kind === 'token' ? (isHelped && x < RUNNER ? 20 : 0) : 22 * (1 - ((x + spanOf(kind)[0] / 2 - lag - PET_WIDE / 2) / 26) ** 2))
   const petUp = phase === 'play' ? Math.max(0, ...things.map(hopOver)) : 0
   const pose = phase === 'over' ? 'error' : phase === 'ready' ? 'idle' : 'run'
   return [
@@ -89,7 +91,7 @@ const drawDuel = ({ t, board, turn, result }: Duel, wide: number, look: Look): R
   ]
 }
 
-const Arcade: ClientModule<GameProps, State> = ({ game, look: worn, pet, best, rows, words, hits }, surface) => {
+const Arcade: ClientModule<GameProps, State> = ({ game, look: worn, pet, isHelped, best, rows, words, hits }, surface) => {
   const { Box, Text } = surface.elements
   const across = (rows * LINE) / TALL / COLUMN
   const down = rows / TALL
@@ -108,12 +110,13 @@ const Arcade: ClientModule<GameProps, State> = ({ game, look: worn, pet, best, r
       if (!isPlaying && ++ticks % 3 > 0) return
       if (now.game === 'duel') surface.setState({ ...now, duel: stepDuel(now.duel) })
       else {
-        const run = stepRun(now.run, room)
+        const run = stepRun(now.run, room, now.isHelped)
         surface.setState({ ...now, run })
         if (isPlaying && run.phase === 'over') surface.post({ game: 'run', score: runScore(run) } satisfies Scored)
       }
     })
-  } else if (surface.state.game !== game) surface.setState(fresh(game, surface.state.run.seed + 1))
+  } else if (surface.state.game !== game) surface.setState({ ...fresh(game, surface.state.run.seed + 1), isHelped })
+  else if (surface.state.isHelped !== isHelped) surface.setState({ ...surface.state, isHelped })
 
   const state = surface.state?.game === game ? surface.state : fresh(game, 1)
 
@@ -146,7 +149,7 @@ const Arcade: ClientModule<GameProps, State> = ({ game, look: worn, pet, best, r
 
   if (surface.columns === 0) return <Box height={rows} />
 
-  const rects = game === 'run' ? drawRun(state.run, wide, look, pet) : drawDuel(state.duel, wide, look)
+  const rects = game === 'run' ? drawRun(state.run, wide, look, pet, isHelped) : drawDuel(state.duel, wide, look)
   const { duel, run } = state
   const { phase } = run
   const score = runScore(run)

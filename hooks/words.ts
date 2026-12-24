@@ -3,13 +3,15 @@ import { FEAST_EN } from './feast-words'
 import type { Feast } from './feast-words'
 import { PLAY_EN } from './play-words'
 import type { Play } from './play-words'
+import { ROOM_EN } from './room-words'
+import type { RoomWords } from './room-words'
 import { BOSS_EN } from './ultra-words'
 import type { Boss } from './ultra-words'
 import { DE, ES, FR, IT, PL, PT, TR } from './translations'
 
 // Every text of the panel and of his, and how a language writes its numbers.
-// To add a language: its words in translations.ts, play-words.ts, feast-words.ts
-// and ultra-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
+// To add a language: its words in translations.ts, play-words.ts, feast-words.ts,
+// room-words.ts and ultra-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
 
 export type Piece =
   | 'top' | 'party' | 'wizard' | 'crown' | 'cap' | 'beanie' | 'santa' | 'cowboy'
@@ -30,8 +32,6 @@ export type Words = {
   day: (day: number, month: string) => string
 
   usage: string
-  openUsage: string
-  foldUsage: string
   brief: (today: string, week: string) => string
   counting: string
   refresh: string
@@ -56,8 +56,6 @@ export type Words = {
   more: string
   activity: (weeks: number, days: number) => string
 
-  settings: string
-  closeSettings: string
   mascot: string
   colors: string
   language: string
@@ -93,6 +91,7 @@ export type Words = {
   play: Play
   feast: Feast
   boss: Boss
+  room: RoomWords
 }
 
 export const EN: Words = {
@@ -102,7 +101,7 @@ export const EN: Words = {
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   day: (day, month) => `${month} ${day}`,
 
-  usage: 'Usage', openUsage: 'Open usage', foldUsage: 'Fold usage',
+  usage: 'Usage',
   brief: (today, week) => `Today ${today} · 7 days ${week}`,
   counting: 'Counting…', refresh: 'Refresh', problem: 'Could not count. Is Node.js installed?',
   overview: 'Overview', days: 'Days', models: 'Models', ranges: ['All', '30D', '7D'],
@@ -115,7 +114,7 @@ export const EN: Words = {
   less: 'Less', more: 'More',
   activity: (weeks, days) => `Activity over the last ${weeks} weeks: ${days} active days`,
 
-  settings: 'Settings', closeSettings: 'Close settings', mascot: 'Mascot', colors: 'Colors', language: 'Language',
+  mascot: 'Mascot', colors: 'Colors', language: 'Language',
   hat: 'Hat', outfit: 'Outfit', shoes: 'Shoes', extras: 'Extras', none: 'None',
   mirror: 'The mascot as he is dressed',
   dressHint: 'Click a thing to put it on or take it off · Its color is under Colors',
@@ -127,7 +126,7 @@ export const EN: Words = {
   languageHint: 'For this panel and his greeting · Claude still answers in your language',
 
   bowOn: 'Bow on.', bowOff: 'Bow off.', bowCommand: "Put the mascot's bow on or take it off",
-  panelOpen: 'Usage panel open.', panelFolded: 'Usage panel folded.', panelCommand: "Open or fold the mascot's usage panel",
+  panelOpen: "Clawd's room is open.", panelFolded: "Clawd's room is folded.", panelCommand: "Open or fold Clawd's room, with your usage in it",
 
   modes: {
     idle: 'Ready', sleep: 'Napping', think: 'Thinking', edit: 'Editing', run: 'Running', read: 'Reading', search: 'Searching',
@@ -145,6 +144,7 @@ export const EN: Words = {
   play: PLAY_EN,
   feast: FEAST_EN,
   boss: BOSS_EN,
+  room: ROOM_EN,
 }
 
 export type Language = {

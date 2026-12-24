@@ -127,7 +127,7 @@ const world = (on: Parameters<typeof mock.clock>[0], { stored = {}, isFailing = 
 // As the desktop app starts one: nothing draws yet.
 const START = { cwd: '/', surface: null, isInteractive: false } as const
 
-test('the panel starts folded, opens, and shows each tab', async ($, on) => {
+test('the room starts folded, opens, and its calendar holds the usage', async ($, on) => {
   const { ran, saved, commands, clock } = world(on)
   await $.session.start(START)
   await clock.advance(10)
@@ -136,15 +136,16 @@ test('the panel starts folded, opens, and shows each tab', async ($, on) => {
 
   const ui = await $.ui.mount(BAND)
   const texts = async () => (await ui.findAll({ type: 'Text' })).map(found => found.text)
-  expect(await texts()).toEqual(['▸', 'Usage', 'Today 750K · 7 days 1.8M'])
+  expect(await texts()).toEqual(['▸', "Clawd's room", 'Today 750K · 7 days 1.8M'])
 
   await ui.press({ key: 'usage-toggle' })
   expect(saved.isUsageOpen).toBe(true)
+  await ui.press({ key: 'spot-usage' })
   for (const text of ['Sessions', '12,053', 'Total tokens', '3B', '9 AM', 'Favorite model', 'Opus 5']) expect(await texts()).toContain(text)
 
   await ui.press({ key: 'range-7' })
   expect(await texts()).toContain('12,013')
-  await ui.press({ key: 'tab-models' })
+  await ui.press({ key: 'chart-models' })
   expect(await texts()).toContain('1.3M · 71%')
 
   await ui.press({ key: 'usage-toggle' })
@@ -158,7 +159,8 @@ test('pointing at a day tells its tokens by model', async ($, on) => {
   await $.session.start(START)
   await clock.advance(10)
   const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'tab-days' })
+  await ui.press({ key: 'spot-usage' })
+  await ui.press({ key: 'chart-days' })
   await ui.press({ key: 'range-7' })
   const says = async () => (await ui.findAll({ type: 'Text', in: 'days' })).map(found => found.text)
   expect(await says()).toContain('Dec 23')
@@ -176,26 +178,40 @@ test('pointing at a day tells its tokens by model', async ($, on) => {
   await ui.unmount()
 })
 
-test('every tab is as tall as the others', async ($, on) => {
+test('whatever is opened, it is as tall as the room', async ($, on) => {
   const { clock } = world(on, { stored: { isUsageOpen: true } })
   await $.session.start(START)
   await clock.advance(10)
-  for (const columns of [40, 60, 90, 120]) {
+  type Node = { type: string; props: { key?: string; height?: number; gap?: number; flexDirection?: string; position?: string }; children: Node[] }
+  for (const columns of [40, 60, 74, 90, 120]) {
     const ui = await $.ui.mount({ ...BAND, viewport: { columns, rows: 40 }, props: { ...BAND.props, bodyColumns: columns } })
-    const heights = new Set<unknown>()
-    for (const key of ['tab-overview', 'tab-days', 'tab-models', 'tab-games', 'tab-trophies', 'settings', 'page-colors', 'page-pets', 'page-language', 'page-mascot']) {
-      await ui.press({ key })
-      const body = (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflow === 'hidden')
-      expect(body.length).toBe(1)
-      heights.add(body[0]?.props.height)
+    const tall = async (what: string) => {
+      const root = (await ui.findAll({ type: 'Box' }))[0] as unknown as Node
+      const [header, body, ...more] = root.children
+      expect([root.props.gap, header?.props.height, more.length]).toEqual([0.8, 1.5, 0])
+      // Either the whole of it is a column of that height, or its last column is.
+      const column = body?.props.flexDirection === 'column' ? body : body?.children.at(-1)
+      if (column?.props.height !== 16.5) throw new Error(`${what} at ${columns}: ${column?.props.height}`)
+      const rows = column.children.filter(child => child.type === 'Box').map(({ props }) => props.height ?? 1.5)
+      const used = rows.reduce((sum, row) => sum + row, 0)
+      if (used > 16.5) throw new Error(`${what} at ${columns}: ${rows.join(' + ')} in 16.5`)
     }
-    expect(heights.size).toBe(1)
-    // The gear leads back to where it was opened.
-    await ui.press({ key: 'settings' })
-    expect(await ui.find({ type: 'Button', key: 'trophy-first' })).toBeDefined()
-    await ui.press({ key: 'tab-models' })
-    expect(await ui.find({ type: 'Button', key: 'range-all' })).toBeDefined()
-    expect((await ui.findAll({ type: 'Text' })).some(found => found.text === 'Opus 5')).toBe(true)
+    await tall('the room')
+    for (const [place, ...pills] of [
+      ['usage', 'chart-overview', 'chart-days', 'chart-models', 'chart-feasts'], ['wardrobe', 'closet-looks', 'closet-mascot', 'closet-colors'], ['games', 'game-duel', 'game-run'],
+      ['desk'], ['year'], ['trophies'], ['streak'], ['language'], ['pet'],
+    ]) {
+      await ui.press({ key: `spot-${place}` })
+      await tall(place ?? '')
+      for (const key of pills) {
+        await ui.press({ key })
+        await tall(key)
+      }
+      await ui.press({ key: 'room-back' })
+    }
+    // Where names do not fit into the picture, they are buttons under it.
+    expect((await ui.find({ type: 'Button', key: 'name-usage' })) !== undefined).toBe(columns < 80)
+    expect((await ui.find({ type: 'Button', key: 'names' })) !== undefined).toBe(columns >= 80)
     await ui.unmount()
   }
 })
@@ -205,14 +221,16 @@ test('colors are picked, typed, kept and reset', async ($, on) => {
   await $.session.start(START)
   await clock.advance(10)
   const ui = await $.ui.mount(BAND)
-  const him = await $.ui.mount(CELL)
-  const look = async () => ((await him.find({ type: 'Client' }))?.props as { props: { color: string; isSitting: boolean } }).props
-  expect(String((await ui.find({ type: 'Svg' }))?.props.source)).toContain('#D28E05')
+  const look = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { color: string } }).props
+  // On the wall, and on its page.
+  await ui.press({ key: 'spot-usage' })
+  expect((await ui.findAll({ type: 'Svg' })).filter(({ props }) => String(props.source).includes('#D28E05')).length).toBe(2)
   expect((await look()).color).toBe('#D97757')
 
   // The mascot is what is colored at first.
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-colors' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-colors' })
   await ui.press({ key: 'swatch-#338CED' })
   expect((await look()).color).toBe('#338CED')
   await ui.input({ key: 'hex', text: 'blue' })
@@ -226,7 +244,6 @@ test('colors are picked, typed, kept and reset', async ($, on) => {
   await ui.press({ key: 'colors-reset' })
   expect(saved.colors).toEqual({})
   expect((await look()).color).toBe('#D97757')
-  await him.unmount()
   await ui.unmount()
 })
 
@@ -235,11 +252,10 @@ test('the wheel is dragged: he changes at once, and it is kept at the end', asyn
   await $.session.start(START)
   await clock.advance(10)
   const ui = await $.ui.mount(BAND)
-  const him = await $.ui.mount(CELL)
-  const color = async () => ((await him.find({ type: 'Client' }))?.props as { props: { color: string } }).props.color
+  const color = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { color: string } }).props.color
   const hsv = async () => hsvOf(await color())
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-colors' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-colors' })
   const before = await hsv()
 
   // Beside the wheel nothing is picked, nor by passing over it.
@@ -268,22 +284,32 @@ test('the wheel is dragged: he changes at once, and it is kept at the end', asyn
   await ui.pointer({ type: 'down', x: 17, y: 9, button: 'left', in: 'wheel' })
   await ui.pointer({ type: 'up', x: 19, y: 9, button: 'left', in: 'wheel' })
   expect(Math.abs((await hsv())[0] - 90) < 6 && (await hsv())[2] === 1).toBe(true)
-  await him.unmount()
   await ui.unmount()
 })
 
-test('a click on him opens the panel, and he sits down on it', async ($, on) => {
-  const { clock } = world(on)
+test('a click on him opens his room, and there he is until it is folded', async ($, on) => {
+  const { saved, clock } = world(on)
   await $.session.start(START)
+  await clock.advance(10)
   const him = await $.ui.mount(CELL)
-  const isSitting = async () => ((await him.find({ type: 'Client' }))?.props as { props: { isSitting: boolean } }).props.isSitting
-  expect(await isSitting()).toBe(false)
+  const ui = await $.ui.mount(BAND)
+  const where = async () => [await him.find({ type: 'Client', key: 'buddy' }) !== undefined, await ui.find({ type: 'Client', key: 'room' }) !== undefined]
+  expect(await where()).toEqual([true, false])
   await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
-  expect(await isSitting()).toBe(true)
+  expect([await where(), saved.isUsageOpen]).toEqual([[false, true], true])
+
+  // In it a click has him say hey, and the room stays as it is.
+  const mode = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { mode: string } }).props.mode
+  await clock.advance(4_000)
+  expect(await mode()).toBe('idle')
+  await ui.pointer({ type: 'down', x: 47, y: 14, button: 'left', in: 'room' })
+  expect([await mode(), await where()]).toEqual(['poke', [false, true]])
   await clock.advance(1_000)
-  await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
-  expect(await isSitting()).toBe(false)
+  expect(await mode()).toBe('idle')
+  await ui.press({ key: 'usage-toggle' })
+  expect([await where(), saved.isUsageOpen]).toEqual([[true, false], false])
   await him.unmount()
+  await ui.unmount()
 })
 
 test('nothing is counted before the desktop app joins, and once when it does', async ($, on) => {

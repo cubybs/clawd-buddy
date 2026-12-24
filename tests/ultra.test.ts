@@ -99,7 +99,8 @@ const open = async ($: Parameters<TestRun>[0], clock: { advance: (ms: number) =>
   const him = await $.ui.mount(CELL)
   await ui.press({ key: 'usage-toggle' })
   const boss = async () => (await him.find({ type: 'Client', key: 'boss' }))?.props as { width: number; height: number; props: { isLeaving: boolean; look: { isUltra?: boolean } } } | undefined
-  return { ui, him, boss }
+  const room = async () => (await ui.find({ type: 'Client', key: 'room' }))?.props.props as { at: string; isArena: boolean; boss: { isLeaving: boolean } | null } | undefined
+  return { ui, him, boss, room }
 }
 
 describe('the boss', () => {
@@ -128,47 +129,49 @@ describe('the boss', () => {
     expect(body('idle', 4, look).some(([, y, w, h, color]) => y === 15 && w === 2 && h === 2 && color === '#FFF1A8')).toBe(true)
   })
 
-  test('comes at the press of a button and goes at the next', async ($, on) => {
+  test('comes at the press of the red button and goes at the next', async ($, on) => {
     const { clock, players } = world(on, 'windows')
-    const { ui, him, boss } = await open($, clock)
-    expect(await boss()).toBe(undefined)
-    await ui.press({ key: 'tab-days' })
-    await ui.press({ key: 'ultra' })
-    expect([(await boss())?.width, (await boss())?.height, (await boss())?.props.look.isUltra]).toEqual([42, 11, true])
+    const { ui, him, boss, room } = await open($, clock)
+    expect([(await room())?.boss, await ui.find({ type: 'Button', key: 'ultra' })]).toEqual([null, undefined])
+    await ui.press({ key: 'spot-ultra' })
+    expect(await room()).toMatchObject({ at: 'ultra', isArena: true, boss: { isLeaving: false } })
     expect(await ui.find({ type: 'Button', key: 'song-theme' }) !== undefined).toBe(true)
     expect(players.map(({ song, isOpen }) => [song.split('\\').slice(-2).join('/'), isOpen])).toEqual([['assets/claudes-plan.mp3', true]])
 
     // Grown, he attacks when clicked, a different way each time.
-    const label = async () => (await him.findAll({ type: 'Text', in: 'boss' })).map(one => JSON.stringify(one)).join()
-    await him.advance(4000)
-    expect(await label()).toContain('CLAUDE ULTRA')
-    for (const said of ['LASER!', 'STOMP!', 'ROAR!', 'LASER!']) {
-      await him.pointer({ type: 'down', x: 20, y: 6, button: 'left', in: 'boss' })
-      expect(await label()).toContain(said)
-      await him.advance(2000)
+    type Drawn = Pick<typeof ui & typeof him, 'advance' | 'findAll' | 'pointer'>
+    const label = async (from: Drawn, key: string) => (await from.findAll({ type: 'Text', in: key })).map(one => JSON.stringify(one)).join()
+    const strikes = async (from: Drawn, key: string, x: number, y: number) => {
+      await from.advance(4000)
+      expect(await label(from, key)).toContain('CLAUDE ULTRA')
+      for (const said of ['LASER!', 'STOMP!', 'ROAR!']) {
+        await from.pointer({ type: 'down', x, y, button: 'left', in: key })
+        expect(await label(from, key)).toContain(said)
+        await from.advance(2000)
+      }
     }
+    await strikes(ui, 'room', 19, 12)
+    // In the open room, too, where the button now leads to his page only.
+    await ui.press({ key: 'room-back' })
+    expect(await room()).toMatchObject({ at: '', isArena: false, boss: { isLeaving: false } })
+    await strikes(ui, 'room', 47, 14)
+    await ui.press({ key: 'spot-ultra' })
+    expect([(await room())?.at, players.length]).toEqual(['ultra', 1])
 
-    // Folded, there is still a way to end it.
+    // Folded, he stands beside the prompt, and there is still a way to end it.
     await ui.press({ key: 'usage-toggle' })
+    expect([(await boss())?.width, (await boss())?.height, (await boss())?.props.look.isUltra]).toEqual([42, 11, true])
+    await strikes(him, 'boss', 20, 6)
     expect(await ui.find({ type: 'Client', key: 'volume' }) !== undefined).toBe(true)
     await ui.press({ key: 'ultra' })
     expect([players[0]?.isOpen, (await boss())?.props.isLeaving]).toEqual([false, true])
     await clock.advance(1500)
     expect(await boss()).toBe(undefined)
     expect(await him.find({ type: 'Client', key: 'buddy' }) !== undefined).toBe(true)
-    // Back where it was, with nothing left of it.
+    // The room is as it was, with nothing left of it.
     await ui.press({ key: 'usage-toggle' })
-    expect([await ui.find({ type: 'Client', key: 'days' }) !== undefined, await ui.find({ type: 'Client', key: 'volume' })]).toEqual([true, undefined])
-  })
-
-  test('lies over none of the buttons', async ($, on) => {
-    const { clock } = world(on, 'windows')
-    const { ui } = await open($, clock)
-    await ui.press({ key: 'ultra' })
-    for (const key of ['ultra', 'tab-days', 'settings']) {
-      if (key !== 'ultra') await ui.press({ key })
-      if ((await ui.findAll({ type: 'Box' })).some(({ props }) => (props as { position?: string }).position !== undefined)) throw new Error(`${key}: something floats`)
-    }
+    expect(await room()).toMatchObject({ at: '', boss: null })
+    expect(await ui.find({ type: 'Client', key: 'volume' })).toBe(undefined)
   })
 })
 
@@ -176,7 +179,7 @@ describe('his music', () => {
   test('gets louder and softer while it plays, and stays so', async ($, on) => {
     const { clock, players, saved } = world(on, 'windows', { sound: { volume: 0.8 } })
     const { ui } = await open($, clock)
-    await ui.press({ key: 'ultra' })
+    await ui.press({ key: 'spot-ultra' })
     await ui.resize({ columns: 40, rows: 1, in: 'volume' })
     await ui.pointer({ type: 'down', x: 9, y: 0, button: 'left', in: 'volume' })
     await ui.pointer({ type: 'move', x: 29, y: 0, in: 'volume' })
@@ -202,7 +205,7 @@ describe('his music', () => {
   test("is the person's own song, once they say where it is", async ($, on) => {
     const { clock, players, saved, toasts } = world(on, 'windows')
     const { ui } = await open($, clock)
-    await ui.press({ key: 'ultra' })
+    await ui.press({ key: 'spot-ultra' })
     await ui.press({ key: 'song-own' })
     expect([toasts.at(-1), players.length]).toEqual(['Path to your song (mp3, m4a, wav)', 1])
     await ui.input({ key: 'song', text: 'C:\\Music\\nothing.mp3' })
@@ -227,7 +230,7 @@ describe('his music', () => {
   test("is played by the engine where that has a player, and starts anew for another volume", async ($, on) => {
     const { clock, players, clips } = world(on, 'macos', { sound: { volume: 0.5, song: '/music/mine.m4a', isOwn: true } })
     const { ui } = await open($, clock)
-    await ui.press({ key: 'ultra' })
+    await ui.press({ key: 'spot-ultra' })
     await clock.advance(10)
     expect([players.length, clips.length, clips[0]?.clip, clips[0]?.gain]).toEqual([0, 1, { base64: 'AAAAAAAAAAAA', mime: 'audio/mp4' }, 0.25])
     await ui.press({ key: 'mute' })

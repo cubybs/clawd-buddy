@@ -170,10 +170,12 @@ test('the flame burns beside him, and the first question of a day lights it', as
   await $.turn.start({ turnId: 'two', prompt: 'again' } as never)
   expect(toasts.filter(text => text.includes('🔥')).length).toBe(1)
 
-  // A click on it shows the days it counts.
+  // A click on it goes to the fire it burns in, where the days are that it counts.
   const ui = await $.ui.mount(BAND)
   await him.pointer({ type: 'down', x: 5, y: 1, button: 'left', in: 'buddy' })
-  expect(await ui.find({ type: 'Button', key: 'tab-overview' }) !== undefined).toBe(true)
+  const texts = (await ui.findAll({ type: 'Text' })).map(found => found.text)
+  for (const text of ['Streak', '4 days in a row', 'Longest streak: 4 days in a row', 'Dec 24']) expect(texts).toContain(text)
+  expect(((await ui.find({ type: 'Client', key: 'room' }))?.props.props as { at: string }).at).toBe('streak')
 })
 
 test('on Christmas Eve he is dressed up, and there is a present to open', async ($, on) => {
@@ -183,7 +185,7 @@ test('on Christmas Eve he is dressed up, and there is a present to open', async 
   const him = await $.ui.mount(CELL)
   const ui = await $.ui.mount(BAND)
   type Props = { feast: { id: string; isGift: boolean; said: string } | null; hello: string; wear: { hat?: { id: string }; extras: string[] } }
-  const props = async () => (await him.find({ type: 'Client', key: 'buddy' }))?.props.props as Props
+  const props = async () => ((await him.find({ type: 'Client', key: 'buddy' })) ?? (await ui.find({ type: 'Client', key: 'room' })))?.props.props as Props
   expect((await props()).feast).toEqual({ id: 'christmas', isGift: true, said: 'A present! Click it' })
   expect([(await props()).hello, (await props()).wear.hat?.id]).toEqual(['HOHO!', 'santa'])
 
@@ -197,9 +199,8 @@ test('on Christmas Eve he is dressed up, and there is a present to open', async 
 
   // A hat picked by hand stays, for the whole holiday.
   await ui.press({ key: 'usage-toggle' })
-  expect(await ui.find({ type: 'Client', key: 'sky' }) !== undefined).toBe(true)
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-mascot' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-mascot' })
   await ui.press({ key: 'hat-top' })
   expect((await props()).wear.hat?.id).toBe('top')
   // What the other presents hold stays locked until then.
@@ -207,10 +208,14 @@ test('on Christmas Eve he is dressed up, and there is a present to open', async 
   expect([toasts.at(-1), (await props()).wear.extras]).toEqual(['Locked: in his present for Halloween', ['antlers']])
 
   // None of it, if not wanted.
-  await ui.press({ key: 'page-feasts' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-usage' })
+  await ui.press({ key: 'chart-feasts' })
   await ui.press({ key: 'feasts-on' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-streak' })
   await ui.press({ key: 'flame-on' })
-  expect([(await props()).feast, (await props()).hello, await ui.find({ type: 'Client', key: 'sky' })]).toEqual([null, 'HI!', undefined])
+  expect([(await props()).feast, (await props()).hello]).toEqual([null, 'HI!'])
   expect(((await props()) as unknown as { flame: unknown }).flame).toBe(null)
 })
 
@@ -218,12 +223,11 @@ test('a holiday is tried out for a while, and a birthday is kept', async ($, on)
   const { clock, saved, toasts } = world(on, { ...DATA, today: '2026-11-11', time: '10:00' })
   await $.session.start(START)
   await clock.advance(3000)
-  const him = await $.ui.mount(CELL)
   const ui = await $.ui.mount(BAND)
-  const feast = async () => ((await him.find({ type: 'Client', key: 'buddy' }))?.props.props as { feast: { id: string; isGift: boolean } | null }).feast
+  const feast = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props.props as { feast: { id: string; isGift: boolean } | null }).feast
   await ui.press({ key: 'usage-toggle' })
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-feasts' })
+  await ui.press({ key: 'spot-usage' })
+  await ui.press({ key: 'chart-feasts' })
   expect(await feast()).toBe(null)
   await ui.press({ key: 'feast-halloween' })
   // Its present waits for the day itself.
@@ -243,35 +247,13 @@ test('a holiday is tried out for a while, and a birthday is kept', async ($, on)
   expect(await feast()).toBe(null)
 })
 
-test('nothing of a holiday lies over the buttons', async ($, on) => {
-  const { clock } = world(on, { ...DATA, today: '2026-12-24', time: '10:00' })
-  await $.session.start(START)
-  await clock.advance(3000)
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'usage-toggle' })
-  const over = async (page: string) => {
-    if ((await ui.find({ type: 'Client', key: 'sky' })) === undefined) throw new Error(`${page}: no snow`)
-    // A live area takes every click on it, wherever it lies.
-    if ((await ui.findAll({ type: 'Box' })).some(({ props }) => (props as { position?: string }).position !== undefined)) throw new Error(`${page}: something floats`)
-  }
-  for (const tab of ['overview', 'days', 'models', 'year', 'trophies', 'games']) {
-    await ui.press({ key: `tab-${tab}` })
-    await over(tab)
-  }
-  await ui.press({ key: 'settings' })
-  for (const page of ['mascot', 'pets', 'feasts', 'language']) {
-    await ui.press({ key: `page-${page}` })
-    await over(page)
-  }
-})
-
 test('the year is shown card by card', async ($, on) => {
   const { clock } = world(on)
   await $.session.start(START)
   await clock.advance(3000)
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'usage-toggle' })
-  await ui.press({ key: 'tab-year' })
+  await ui.press({ key: 'spot-year' })
   const says = async () => (await ui.findAll({ type: 'Text', in: 'story' })).map(text => String(text.text)).join(' | ')
   const click = (x: number) => ui.pointer({ type: 'down', x, y: 5, button: 'left', in: 'story' })
   expect(await says()).toContain('Your year with Claude')
@@ -292,7 +274,6 @@ test('the year is shown card by card', async ($, on) => {
   await ui.key({ key: 'left', in: 'story' })
   expect(await says()).toContain('The night owl')
 
-  // A range is of the overview again.
-  await ui.press({ key: 'range-30' })
+  await ui.press({ key: 'room-back' })
   expect(await ui.find({ type: 'Client', key: 'story' })).toBe(undefined)
 })

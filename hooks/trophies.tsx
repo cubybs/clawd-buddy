@@ -15,7 +15,7 @@ import { dayName, short, whole } from './usage'
 import { PIECES } from './wardrobe'
 import type { Words } from './words'
 
-// The panel's shelf: the rank, every trophy, and more about the one picked.
+// On the mantel: the rank, every trophy, and more about the one picked.
 
 const shelf = atom({ plugin: 'clawd-buddy', key: 'shelf' } as const, { picked: '' }, { shape: 'shelf-1' })
 
@@ -29,7 +29,7 @@ const rewardOf = (id: Trophy, words: Words): string | undefined => {
   return piece ? words.pieces[piece.id] : pet && words.play.kinds[pet.id]
 }
 
-export async function drawTrophies($: EngineInterface, table: Table, { columns, isWide, isTight }: Room, lines: number, play: (game: Game) => Promise<void>) {
+export async function drawTrophies($: EngineInterface, table: Table, { columns, lines, isWide, isTight }: Room, play: (game: Game) => Promise<void>) {
   const { Box, Text, Button, Svg } = table
   const { words } = await languageNow($)
   const say = words.play

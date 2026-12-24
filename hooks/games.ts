@@ -41,7 +41,9 @@ export const jump = (was: Run): Run => {
   return was.up === 0 ? { ...was, lift: LIFT, up: 0.01 } : was
 }
 
-export const stepRun = (was: Run, wide: number): Run => {
+// Where his pet runs after him; well cared for, it fetches what he has missed.
+export const PET_AT = RUNNER - 21
+export const stepRun = (was: Run, wide: number, isHelped = false): Run => {
   const t = was.t + 1
   if (was.phase !== 'play') return { ...was, t, up: Math.max(0, was.up - 3) }
   const speed = speedAt(was.far)
@@ -69,7 +71,8 @@ export const stepRun = (was: Run, wide: number): Run => {
     const [w, h] = spanOf(one.kind)
     // Kinder than the picture: a pixel or two may touch.
     const isTouching = one.x + w - 2 > RUNNER + 1 && one.x + 2 < RUNNER + BODY - 1 && one.up < up + 22 && one.up + h - 2 > up
-    if (isTouching && one.kind === 'token') tokens++
+    const isFetched = isHelped && one.kind === 'token' && one.x < PET_AT + 8
+    if ((isTouching && one.kind === 'token') || isFetched) tokens++
     else {
       if (isTouching && one.kind !== 'token') by = one.kind
       left.push(one)

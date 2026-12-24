@@ -5,15 +5,18 @@ import type { Mode } from '../types'
 import type { BuddyProps } from './buddy'
 import { startAwards } from './awards'
 import { widthOf } from './buddy'
-import { specOf } from './holidays'
-import { festiveNow, giftNow, lightUp, startParty, streakNow } from './party'
-import { petNow, startPets } from './pet-page'
+import { refreshUsage, startCounter } from './counter'
+import { himNow } from './him'
+import { lightUp, startParty } from './party'
+import { careFor, startCare, startPets } from './pet-page'
+import { lookFrom, openStreak, registerRoom } from './room-panel'
 import { openGift, registerSettings, startSettings } from './settings'
 import { languageNow } from './speech'
 import { BOSS_NAME, registerUltra, startUltra, ultraNow } from './ultra'
 import { stageOf } from './ultra-stage'
 import type { StageProps } from './ultra-stage'
-import { lookOf, refreshUsage, registerUsage, showDays, startUsage, toggleUsage } from './usage-panel'
+import { startView, toggleRoom, viewNow } from './view'
+import { followWork } from './work'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
@@ -66,7 +69,7 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
 
 export const register: Register = on => {
   registerSettings(on)
-  registerUsage(on)
+  registerRoom(on)
   registerUltra(on)
 
   on('session.start', async ($, e, next) => {
@@ -75,8 +78,10 @@ export const register: Register = on => {
     await startSettings($)
     await startPets($)
     await startAwards($)
+    await startCare($)
     await startUltra($)
-    await startUsage($)
+    await startView($)
+    await startCounter($)
     return next(e)
   })
 
@@ -94,7 +99,10 @@ export const register: Register = on => {
 
   on('tool.check', async ($, e, next) => {
     // No tool_use_id: a permission query, nothing is about to run.
-    if (e.agentId === undefined && e.tool_use_id !== undefined) await go($, modeOf(e.tool, e.input))
+    if (e.agentId === undefined && e.tool_use_id !== undefined) {
+      await go($, modeOf(e.tool, e.input))
+      await followWork($, e.tool, e.input)
+    }
     return next(e)
   })
 
@@ -154,40 +162,33 @@ export const register: Register = on => {
   })
 
   on('ui.message', async ($, e, next) => {
-    if (e.data === 'poke') {
+    // Beside the prompt a click on him opens his room; in it he only says hey.
+    if (e.data === 'poke' || e.data === 'hey') {
       if (current !== 'poke') before = current
       await go($, 'poke')
-      await toggleUsage($)
-    } else if (e.data === 'flame') await showDays($)
+      if (e.data === 'poke') await toggleRoom($)
+    } else if (e.data === 'flame') await openStreak($)
     else if (e.data === 'feast') await openGift($)
+    else if (e.data === 'stroke') await careFor($, 'strokes')
     return next(e)
   })
 
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     // A terminal has whole cells only, too coarse for these pixels.
     if (e.surface !== 'desktop') return next(e)
-
-    const now = await read($, mode)
-    const helpers = await read($, crew)
-    const look = await lookOf($)
-    const pet = await petNow($)
-    const { hello, words } = await languageNow($)
-    const burn = await streakNow($)
-    const flame = burn ? { ...burn, said: burn.isLit ? words.feast.streak(burn.days) : `${words.feast.streak(burn.days)}\n${words.feast.notYet}` } : null
-    const day = await festiveNow($)
-    const isGift = (await giftNow($)) !== undefined
-    const feast = day ? { id: day.id, isGift, said: isGift ? words.feast.gift : words.feast.names[day.id] } : null
-    // On New Year's Eve it is the year to come.
-    const call = day?.id === 'newyear' ? `${day.year + (day.isNew ? 0 : 1)}!` : day && specOf(day.id).hello
     const { Box, Client } = $.ui.resolve(e)
+    // He is at home then.
+    if ((await viewNow($)).isOpen) return <Box width={0} height={1} />
 
+    const him = await himNow($)
     const { phase } = await ultraNow($)
     if (phase !== 'off') {
+      const { words } = await languageNow($)
       const { scale, width, height } = stageOf(e.props.floatRows, e.props.floatColumns)
       const props: StageProps = {
-        mode: now, words: words.modes[now], name: BOSS_NAME, attacks: words.boss.attacks, hello: call ?? hello, helpers, pet, scale, isLeaving: phase === 'bye',
-        // Both his hands are fists, and a boss does not sit.
-        look: { ...look, isSitting: false, flag: '', isUltra: true },
+        mode: him.mode, words: words.modes[him.mode], name: BOSS_NAME, attacks: words.boss.attacks, hello: him.hello, helpers: him.helpers, pet: him.pet, scale, isLeaving: phase === 'bye',
+        // Both his hands are fists.
+        look: { ...lookFrom(him), flag: '', isUltra: true },
       }
       return (
         <Box mono width={0} height={1}>
@@ -197,13 +198,13 @@ export const register: Register = on => {
         </Box>
       )
     }
-    const width = widthOf({ pet, flame, feast })
+    const width = widthOf(him)
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
         <Box position="absolute" anchor="above" right={0} width={width} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: day?.id === 'april' ? words.feast.april : words.modes[now], hello: call ?? hello, helpers, pet, flame, feast, ...look } satisfies BuddyProps} width={width} height={3} />
+          <Client key="buddy" module="./buddy.tsx" props={{ ...him, isSitting: false } satisfies BuddyProps} width={width} height={3} />
         </Box>
       </Box>
     )

@@ -134,6 +134,16 @@ describe('jump', () => {
     expect(met.size).toBe(RIVALS.length)
   })
 
+  test('gives him the tokens his pet gets to, the high ones too', () => {
+    // On the ground all the way: only what comes to them is caught.
+    const caught = (isHelped: boolean, seed: number) => {
+      let run: Run = { ...newRun(seed), phase: 'play' }
+      for (let i = 0; i < 900; i++) run = { ...stepRun({ ...run, things: run.things.filter(({ kind }) => kind === 'token') }, 200, isHelped), phase: 'play' }
+      return run.tokens
+    }
+    for (const seed of [1, 2, 3]) if (!(caught(true, seed) > caught(false, seed))) throw new Error(`${seed}: ${caught(true, seed)} and ${caught(false, seed)}`)
+  })
+
   test('starts anew by a click, though not by the one that lost it', () => {
     const over = play(200, 3, true)
     expect(jump(over).phase).toBe('over')
@@ -226,8 +236,7 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
   expect(Object.keys((saved.awards as Awards).earned)).toEqual(['first', 'week', 'billion', 'owl'])
 
   const ui = await $.ui.mount(BAND)
-  const him = await $.ui.mount(CELL)
-  const mode = async () => ((await him.find({ type: 'Client' }))?.props as { props: { mode: string } }).props.mode
+  const mode = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { mode: string } }).props.mode
   // First he says hello, then he cheers, and then he goes on.
   expect(await mode()).toBe('hello')
   await clock.advance(2_700)
@@ -236,7 +245,7 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
   expect(await mode()).toBe('idle')
 
   const texts = async () => (await ui.findAll({ type: 'Text' })).map(found => found.text)
-  await ui.press({ key: 'tab-trophies' })
+  await ui.press({ key: 'rank' })
   for (const text of ['Gold', '400M to Platinum', '4 / 20']) expect(await texts()).toContain(text)
   await ui.press({ key: 'trophy-week' })
   for (const text of ['On fire', '7 days in a row', '✓ Dec 3', 'Unlocks: Golden shoes']) expect(await texts()).toContain(text)
@@ -256,7 +265,9 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
   expect(toasts.length).toBe(1)
 
   // What has been won opens what it had locked; the rest says how.
-  await ui.press({ key: 'settings' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-mascot' })
   await ui.press({ key: 'shoes-golden' })
   expect((saved.wear as { shoes: string }).shoes).toBe('golden')
   await ui.press({ key: 'hat-helmet' })
@@ -265,7 +276,6 @@ test('trophies are won once, told in one line, and shown on the shelf', async ($
   await ui.press({ key: 'hat-crown' })
   await ui.press({ key: 'outfit-suit' })
   expect(toasts.at(-1)).toBe('Trophy won: Dressed up')
-  await him.unmount()
   await ui.unmount()
 })
 
@@ -277,58 +287,96 @@ test('another session has won something: it is not lost, nor told twice', async 
   // The way it was kept when Jump was still a secret to be found.
   saved.awards = { ...(saved.awards as Awards), earned: { ...(saved.awards as Awards).earned, dizzy: '2026-12-03', rain: '2026-12-03' }, scores: { run: 90, rain: 5, duel: 0 } }
   const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-pets' })
+  await ui.press({ key: 'spot-pet' })
   await ui.press({ key: 'pet-cat' })
   expect(toasts).toEqual(['Trophy won: Best friends'])
   expect(saved.awards).toMatchObject({ earned: { jump: '2026-12-03', friend: '2026-12-03' }, scores: { run: 90, duel: 0 } })
   // The ghost it had unlocked is still his to take.
   await ui.press({ key: 'pet-ghost' })
   expect((saved.pet as { kind: string }).kind).toBe('ghost')
-  await ui.press({ key: 'tab-trophies' })
+  await ui.press({ key: 'rank' })
   expect((await ui.findAll({ type: 'Text' })).some(found => found.text === '6 / 20')).toBe(true)
   await ui.unmount()
 })
 
-test('he gets a pet, which is named, colored, petted and kept', async ($, on) => {
+test('he gets a pet, which is named, colored and kept', async ($, on) => {
   const { saved, toasts, clock } = world(on, { isUsageOpen: true })
   await $.session.start(START)
   await clock.advance(10_000)
   const ui = await $.ui.mount(BAND)
   const him = await $.ui.mount(CELL)
-  const client = async () => (await him.find({ type: 'Client' }))?.props as { width: number; props: { pet: { kind: string; color: string; name: string } | null; isSitting: boolean } }
-  // His flame stands beside him, too.
-  expect([(await client()).width, (await client()).props.pet]).toEqual([18, null])
-
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-pets' })
+  type Drawn = { width: number; props: { pet: { kind: string; color: string; name: string } | null } }
+  const pet = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as Drawn).props.pet
+  expect(await pet()).toBe(null)
+  await ui.press({ key: 'spot-pet' })
+  // Nothing to stroke yet.
+  expect(await ui.find({ type: 'Button', key: 'pet-stroke' })).toBe(undefined)
   await ui.press({ key: 'pet-duck' })
-  expect([(await client()).width, (await client()).props.pet]).toEqual([22, { kind: 'duck', color: '#F2C230', name: 'Duck' }])
+  expect(await pet()).toEqual({ kind: 'duck', color: '#F2C230', name: 'Duck' })
   await ui.input({ key: 'pet-name-duck', text: '  Sir   Quacks a lot, the First ' })
-  expect((await client()).props.pet?.name).toBe('Sir Quacks a lot')
-  await ui.press({ key: 'page-colors' })
+  expect((await pet())?.name).toBe('Sir Quacks a lot')
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-colors' })
   await ui.press({ key: 'paint-pet:duck' })
   await ui.press({ key: 'swatch-#338CED' })
-  expect((await client()).props.pet?.color).toBe('#338CED')
+  expect((await pet())?.color).toBe('#338CED')
 
-  // Petting it does not fold the panel, and pointing at it tells its name.
+  // Beside the prompt it sits next to him, as does his flame.
+  await ui.press({ key: 'usage-toggle' })
+  const client = async () => (await him.find({ type: 'Client', key: 'buddy' }))?.props as Drawn | undefined
+  expect([(await client())?.width, (await client())?.props.pet?.kind]).toEqual([22, 'duck'])
   const says = async () => (await him.findAll({ type: 'Text', in: 'buddy' })).map(found => found.text)
   await him.pointer({ type: 'move', x: 1, y: 2 })
   expect(await says()).toContain('Sir Quacks a lot')
   await him.pointer({ type: 'move', x: 9, y: 2 })
   expect((await says()).includes('Sir Quacks a lot')).toBe(false)
+  // Petting it there does not open the room.
   await him.pointer({ type: 'down', x: 1, y: 2, button: 'left' })
-  expect((await client()).props.isSitting).toBe(true)
+  expect(await client() !== undefined).toBe(true)
+  await ui.press({ key: 'usage-toggle' })
 
   // Locked, none of it is given.
-  await ui.press({ key: 'page-pets' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-pet' })
   await ui.press({ key: 'pet-dragon' })
-  expect([(await client()).props.pet?.kind, toasts.at(-1)]).toEqual(['duck', 'Locked: 1 billion tokens in one day'])
+  expect([(await pet())?.kind, toasts.at(-1)]).toEqual(['duck', 'Locked: 1 billion tokens in one day'])
   await $.session.start(START)
-  expect((await client()).props.pet).toEqual({ kind: 'duck', color: '#338CED', name: 'Sir Quacks a lot' })
+  expect(await pet()).toEqual({ kind: 'duck', color: '#338CED', name: 'Sir Quacks a lot' })
   await ui.press({ key: 'pet-none' })
-  expect([(await client()).props.pet, (saved.pet as { names: unknown }).names]).toEqual([null, { duck: 'Sir Quacks a lot' }])
+  expect([await pet(), (saved.pet as { names: unknown }).names]).toEqual([null, { duck: 'Sir Quacks a lot' }])
   await him.unmount()
+  await ui.unmount()
+})
+
+test('well cared for, his pet catches tokens for him, for a day', async ($, on) => {
+  const { saved, toasts, clock } = world(on, { isUsageOpen: true, pet: { kind: 'cat', names: { cat: 'Mia' } } })
+  await $.session.start(START)
+  await clock.advance(10_000)
+  const ui = await $.ui.mount(BAND)
+  const hearts = async () => (await ui.findAll({ type: 'Text' })).map(({ text }) => text).join('').match(/[♥♡]+/)?.[0]
+  const isHelped = async () => {
+    await ui.press({ key: 'room-back' })
+    await ui.press({ key: 'spot-games' })
+    const { props } = (await ui.find({ type: 'Client', key: 'game' }))?.props as { props: { isHelped: boolean } }
+    await ui.press({ key: 'room-back' })
+    await ui.press({ key: 'spot-pet' })
+    return props.isHelped
+  }
+  await ui.press({ key: 'spot-pet' })
+  expect([await hearts(), await isHelped()]).toEqual(['♡♡♡♡♡', false])
+  // Five strokes are no more than three hearts; the others it eats.
+  for (let i = 0; i < 5; i++) await ui.press({ key: 'pet-stroke' })
+  expect([await hearts(), await isHelped()]).toEqual(['♥♥♥♡♡', false])
+  const before = toasts.length
+  await ui.press({ key: 'pet-feed' })
+  await ui.press({ key: 'pet-feed' })
+  await ui.press({ key: 'pet-feed' })
+  expect([await hearts(), await isHelped(), toasts.length]).toEqual(['♥♥♥♥♥', true, before + 1])
+  expect(toasts.at(-1)).toContain('Mia')
+  expect(saved.care).toMatchObject({ strokes: 3, meals: 2 })
+  await clock.advance(24 * 3_600_000)
+  expect([await hearts(), await isHelped()]).toEqual(['♡♡♡♡♡', false])
   await ui.unmount()
 })
 
@@ -338,7 +386,7 @@ test('both games are in the open, and what is won in them is kept', async ($, on
   await clock.advance(10_000)
   const ui = await $.ui.mount(BAND)
   const says = async () => (await ui.findAll({ type: 'Text', in: 'game' })).map(found => found.text)
-  await ui.press({ key: 'tab-games' })
+  await ui.press({ key: 'spot-games' })
   expect(await says()).toContain('Click to start')
   await ui.pointer({ type: 'down', x: 20, y: 5, button: 'left', in: 'game' })
   expect((await says()).includes('Click to start')).toBe(false)
@@ -370,7 +418,7 @@ test('both games are in the open, and what is won in them is kept', async ($, on
   expect([(saved.awards as Awards).scores.duel, toasts.at(-1)]).toEqual([1, 'Trophy won: Challenger'])
 
   // By mouse, and from the trophy.
-  await ui.press({ key: 'tab-trophies' })
+  await ui.press({ key: 'rank' })
   await ui.press({ key: 'trophy-leap' })
   await ui.press({ key: 'play' })
   expect(await says()).toContain('Click to start')

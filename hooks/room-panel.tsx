@@ -1,0 +1,335 @@
+import type { EngineInterface, On } from 'claude-code'
+
+import type { Place } from '../types'
+import { awardsNow, keepScore } from './awards'
+import { countNow, refresh, show } from './counter'
+import { feasts } from './feast-page'
+import { pictureOf } from './figure'
+import type { Frame, Look } from './figure'
+import type { GameProps, Scored } from './game'
+import { himNow } from './him'
+import { COLUMN, FILL, LINE, fit, pill, pillOf } from './parts'
+import type { Room, Table } from './parts'
+import { partNow, todayNow } from './party'
+import { HEARTS, drawPets, heartsNow } from './pet-page'
+import { standing } from './ranks'
+import type { Trophy } from './ranks'
+import { RIVALS } from './rivals'
+import type { RoomProps } from './room'
+import { CALENDAR_WEEKS, GIFT, HOME, MANTEL, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from './room-art'
+import { colorsNow, drawColors, drawLanguages, drawLooks, drawPieces, openGift, resetColors } from './settings'
+import { languageNow } from './speech'
+import { BADGE, ICONS, badge } from './sprites'
+import { drawStreak } from './streak-page'
+import { drawTrophies, shelfCount } from './trophies'
+import { BOSS_NAME, drawSound, drawUltra, toggleUltra, ultraNow } from './ultra'
+import { PALETTE, RANGES, dayName, figures, levelsOf, short } from './usage'
+import { drawDays, drawModels, drawOverview } from './usage-page'
+import { goTo, toggleNames, toggleRoom, turnTo, viewNow } from './view'
+import { drawWork, workCount } from './work'
+import { yearOn } from './year'
+import { showOf } from './year-page'
+
+// His room above the prompt: folded to one line, all of it, or one thing in it with
+// what it holds beside it.
+
+// All of it is this tall whatever is opened, so that nothing jumps. What a page
+// holds is measured in lines and has to fit.
+const TALL = 16.5
+const BAR = 1.5
+const FOOT = 0.9
+// From how many columns on the names fit into the picture, and he beside a page.
+const NAMED = 80
+const BESIDE = 72
+const BETWEEN = 1.5
+// The most a game grows to: taller, there would be too little of the way ahead.
+const GAME = 11.5
+
+const ULTRA = '#D97757'
+const BOLT = '⚡\uFE0E'
+const INK = '#F5F4EE'
+const PLATE = '#141413D9'
+const NONE = '#00000000'
+const EDGE = '#FFE9B8'
+
+const ALL = wholeOf(ROOM_WIDE, ROOM_TALL)
+const GAMES = ['run', 'duel'] as const
+const CHARTS = ['overview', 'days', 'models', 'feasts'] as const
+const CLOSETS = ['looks', 'mascot', 'colors'] as const
+
+type Tab = { key: string; label: string; isPicked: boolean; onPress: () => unknown }
+type Page = { title?: string; tabs?: Tab[]; aside?: Tab[]; note?: string; foot: string; draw: (room: Room) => unknown }
+
+// As dressed, for all that draws him somewhere else.
+export function lookFrom({ hasBow, color, flag, wear }: Omit<Look, 'isSitting'>): Look {
+  return { hasBow, color, flag, wear, isSitting: false }
+}
+
+export async function openStreak($: EngineInterface): Promise<void> {
+  if (!(await viewNow($)).isOpen) await toggleRoom($)
+  await goTo($, 'streak')
+}
+
+export function registerRoom(on: On): void {
+  on('command.run', { command: 'buddy-usage' }, async $ => {
+    const { words } = await languageNow($)
+    return { text: (await toggleRoom($)) ? words.panelOpen : words.panelFolded }
+  })
+
+  on('session.attach', async ($, e, next) => {
+    if (e.surface === 'desktop') await show($)
+    return next(e)
+  })
+
+  on('ui.message', { element: 'game' }, async ($, e, next) => {
+    const { game, score } = e.data as Scored
+    await keepScore($, game, score)
+    return next(e)
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
+
+    const table: Table = $.ui.resolve(e)
+    const { Box, Text, Button, Svg, Client } = table
+    const { data, isLoading, problem: failure } = await countNow($)
+    const { words } = await languageNow($)
+    const { room: say, play } = words
+    const problem = failure && words.problem
+    const { isOpen, from, range, chart, closet, game, hasNames, ...shown } = await viewNow($)
+    const { phase } = await ultraNow($)
+    const isUltra = phase === 'on'
+    // The boss's page is there as long as he is.
+    const at = shown.at === 'ultra' && !isUltra ? '' : shown.at
+    const columns = e.props.bodyColumns
+    const isTight = columns < 54
+
+    const today = data?.days[data.today]
+    const brief = data && words.brief(short(today ? figures({ ...data, days: { [data.today]: today } }, 'all').tokens : 0, words), short(figures(data, '7').tokens, words))
+    const { tokens, earned, scores } = await awardsNow($)
+    const { rank } = standing(tokens)
+
+    const toggleBoss = async () => {
+      const isOn = await toggleUltra($)
+      // Where there is no room for him beside it, his page would hide him.
+      if (!isOn) await goTo($, '')
+      else if (columns >= BESIDE) await goTo($, 'ultra')
+    }
+    const boss = (
+      <Button key="ultra" plain label={isUltra ? words.boss.off : words.boss.on} onPress={toggleBoss}>
+        <Box height={BAR} alignItems="center" paddingX="sm" backgroundColor={ULTRA}>
+          <Text color="#141413" weight="semibold" wrap="truncate-end">{isTight ? `${BOLT} ✕` : `${BOLT} Ultra ✕`}</Text>
+        </Box>
+      </Button>
+    )
+    // While there is music, how loud it is can be changed from everywhere.
+    const hasSound = isUltra && (!isOpen || at !== 'ultra')
+    const hasRank = isOpen && columns >= 60
+    // Beside it are its title, and the buttons at the right.
+    const free = columns - say.title.length - 3
+      - (isOpen ? 9 + (hasRank ? play.ranks[rank].length : 0) + (at === '' && columns >= NAMED ? pillOf(say.names) : 0) : 0)
+      - (isUltra ? 12 : 0) - (hasSound ? 15 : 0)
+    const bar = (
+      <Button key="usage-toggle" plain label={isOpen ? say.fold : say.open} onPress={() => toggleRoom($)}>
+        <Box gap="sm" alignItems="center">
+          <Box flexShrink={0}><Text color="inactive">{isOpen ? '▾' : '▸'}</Text></Box>
+          <Box flexShrink={0}><Text color="text" weight="semibold" wrap="truncate-end">{say.title}</Text></Box>
+          {free < 12 ? null : <Text size="footnote" color="inactive" wrap="truncate-end">{fit(brief ?? problem ?? words.counting, free)}</Text>}
+        </Box>
+      </Button>
+    )
+    const sound = hasSound ? await drawSound($, table, 10) : null
+    // Folded, it still has what ends the noise.
+    if (!isOpen) return !isUltra ? bar : (
+      <Box justifyContent="space-between" alignItems="center" gap="sm">
+        {bar}
+        <Box gap={0.5} alignItems="center">{sound}{boss}</Box>
+      </Box>
+    )
+
+    const picked = await colorsNow($)
+    const him = await himNow($)
+    const look = lookFrom(him)
+    const { hearts, cares } = await heartsNow($)
+    const part = await partNow($)
+    const year = data ? yearOn(data) : Number(((await todayNow($)) ?? '2026').slice(0, 4))
+    const isWorking = !/^(idle|sleep|hello|done|cheer|poke)$/.test(him.mode)
+
+    // The picture, and what lives in it over that.
+    const picture = (wide: number, tall: number, frame: Frame, isArena = false) => {
+      const won = Object.entries(earned).sort(([, a], [, b]) => (a < b ? 1 : a > b ? -1 : 0)).map(([id]) => id).filter((id): id is Trophy => id in ICONS).slice(0, MANTEL)
+      const rects = isArena ? arenaOf() : roomOf({
+        part, rank, year, best: scores.run, levels: data ? levelsOf(data, CALENDAR_WEEKS) : [], color: picked.calendar ?? PALETTE[0][1], won,
+        isWorking, hasFire: him.flame?.isLit === true, feast: him.feast?.id ?? '', isUltra,
+      })
+      // Beside a page he comes from where he was; in the open room, back from it.
+      const props: RoomProps = {
+        ...him, frame, columns: wide, rows: tall, at, cares, isArena, isNight: part === 'night',
+        from: isArena ? HOME : standOf(from, ALL), to: isArena ? HOME : standOf(at, frame),
+        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size: isArena ? 1.6 : 1.7 },
+      }
+      return [
+        <Box position="absolute" top={0} left={0} width={wide} height={tall}><Svg {...pictureOf(rects, frame, Math.round(wide * COLUMN))} alt={say.title} /></Box>,
+        <Box position="absolute" top={0} left={0} width={wide} height={tall}><Client key="room" module="./room.tsx" props={props} width={wide} height={tall} /></Box>,
+      ]
+    }
+
+    const nameOf = (id: Place): string => ({
+      language: say.languages, pet: play.pets, wardrobe: say.wardrobe, usage: words.usage, desk: say.desk, year: `✦ ${year}`,
+      trophies: play.trophies, streak: say.streak, games: play.arcade, ultra: 'Ultra',
+    })[id]
+    // The button is pressed first, and has a page only then.
+    const enter = (id: Place) => () => (id === 'ultra' && !isUltra ? toggleBoss() : goTo($, id))
+
+    const wholeRoom = () => {
+      const isNamed = columns >= NAMED
+      // The boss stands before half of them.
+      const isShown = hasNames && !isUltra
+      const across = isTight ? 4 : 5
+      const names = isNamed ? [] : Array.from({ length: Math.ceil(SPOTS.length / across) }, (_, i) => SPOTS.slice(i * across, (i + 1) * across))
+      const tall = TALL - names.length * (BAR + 0.2)
+      const frame = wholeOf(columns * COLUMN, tall * LINE)
+      const by = columns / frame[2]
+      const down = tall / frame[3]
+      const spot = (key: string, label: string, [x, y, w, tallAt]: Frame, onPress: () => unknown, name?: string, isTop = false) => {
+        const wide = w * by
+        const high = tallAt * down
+        return (
+          <Box position="absolute" left={(x - frame[0]) * by} top={(y - frame[1]) * down} width={wide} height={high}>
+            <Button key={key} plain label={label} onPress={async () => { await onPress() }}>
+              <Box key={`at-${key}`} width={wide} height={high} padding={0} flexDirection="column" justifyContent={isTop ? 'flex-start' : 'flex-end'} alignItems="center" borderStyle="round" borderColor={NONE} hover={{ borderColor: EDGE, backgroundColor: `${EDGE}26` }}>
+                {name === undefined ? null : (
+                  <Box height={0.9} paddingX="xs" alignItems="center" backgroundColor={isShown ? PLATE : NONE} hover={{ backgroundColor: PLATE }}>
+                    <Text size="caption" color={isShown ? INK : `${INK}00`} hover={{ color: INK }} wrap="truncate-end">{name}</Text>
+                  </Box>
+                )}
+              </Box>
+            </Button>
+          </Box>
+        )
+      }
+      return (
+        <Box flexDirection="column" height={TALL} justifyContent="space-between">
+          <Box width={columns} height={tall} overflow="hidden">
+            {picture(columns, tall, frame)}
+            {SPOTS.map(({ id, at: where, isTop }) => spot(`spot-${id}`, nameOf(id), where, enter(id), isNamed ? nameOf(id) : undefined, isTop))}
+            {him.feast?.isGift ? spot('spot-gift', words.feast.gift, GIFT, () => openGift($)) : null}
+          </Box>
+          {names.map(row => (
+            <Box gap={0.4}>
+              {row.map(({ id }) => (
+                <Box flexGrow={1} width={`${Math.floor(96 / across)}%`} minWidth={0} flexDirection="column">
+                  <Button key={`name-${id}`} plain label={nameOf(id)} onPress={async () => { await enter(id)() }}>
+                    <Box height={BAR} padding={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
+                      <Text size="footnote" color="text" wrap="truncate-end">{nameOf(id)}</Text>
+                    </Box>
+                  </Button>
+                </Box>
+              ))}
+            </Box>
+          ))}
+        </Box>
+      )
+    }
+
+    const counting = <Text color="inactive">{problem ?? words.counting}</Text>
+    const arcade = ({ lines }: Room) => {
+      const { start, again, score, best, yours, his, youWon, heWon, draw } = play
+      const rows = Math.min(lines, GAME)
+      const props: GameProps = {
+        game, look, pet: him.pet, isHelped: hearts === HEARTS, best: scores[game], rows,
+        words: { start, again, score, best, yours, his, youWon, heWon, draw },
+        hits: Object.fromEntries(RIVALS.map(({ id, name }) => [id, play.hit(name)])),
+      }
+      return <Box flexDirection="column" justifyContent="center" height={lines}><Client key="game" module="./game.tsx" props={props} width="100%" height={rows} /></Box>
+    }
+    const usedFoot = problem ?? (data ? words.foot(data.time) : ' ')
+    const asked = data && { data, range, picked, words }
+    const pages: Record<Place, () => Page | Promise<Page>> = {
+      usage: () => ({
+        tabs: CHARTS.map(key => ({ key: `chart-${key}`, label: key === 'feasts' ? words.feast.feasts : words[key], isPicked: chart === key, onPress: () => turnTo($, { chart: key }) })),
+        ...(chart === 'feasts' ? {} : { aside: RANGES.map((key, i) => ({ key: `range-${key}`, label: words.ranges[i] ?? key, isPicked: range === key, onPress: () => turnTo($, { range: key }) })) }),
+        foot: chart === 'feasts' ? words.feast.hint : usedFoot,
+        draw: room => (chart === 'feasts' ? feasts($, table, room, look) : asked === undefined ? counting : (chart === 'days' ? drawDays : chart === 'models' ? drawModels : drawOverview)(table, room, asked)),
+      }),
+      wardrobe: () => ({
+        tabs: CLOSETS.map(key => ({ key: `closet-${key}`, label: key === 'looks' ? say.looks : key === 'mascot' ? say.pieces : words.colors, isPicked: closet === key, onPress: () => turnTo($, { closet: key }) })),
+        foot: closet === 'looks' ? say.lookHint : closet === 'mascot' ? words.dressHint : words.colorHint,
+        draw: room => (closet === 'looks' ? drawLooks($, table, room) : closet === 'mascot' ? drawPieces($, table, room) : drawColors($, table, data, room)),
+      }),
+      desk: async () => ({ title: say.desk, note: await workCount($), foot: say.deskHint, draw: room => drawWork($, table, room) }),
+      year: () => ({
+        title: `✦ ${year}`,
+        foot: data ? words.feast.year.foot(dayName(Object.keys(data.days).filter(day => day.startsWith(String(year))).sort()[0] ?? data.today, words)) : ' ',
+        draw: ({ lines }) => (data ? showOf($, table, data, look, lines) : counting),
+      }),
+      trophies: async () => ({ title: play.trophies, note: await shelfCount($), foot: play.shelfHint, draw: room => drawTrophies($, table, room, async to => { await turnTo($, { game: to }); await goTo($, 'games') }) }),
+      streak: () => ({ title: say.streak, foot: say.streakHint, draw: room => drawStreak($, table, data, room) }),
+      games: () => ({
+        tabs: GAMES.map(key => ({ key: `game-${key}`, label: play.games[key], isPicked: game === key, onPress: () => turnTo($, { game: key }) })),
+        foot: play.help[game], draw: arcade,
+      }),
+      language: () => ({ title: say.languages, foot: words.languageHint, draw: room => drawLanguages($, table, room) }),
+      pet: () => ({ title: play.pets, foot: play.petHint, draw: room => drawPets($, table, room, look) }),
+      ultra: () => ({ title: 'Ultra', foot: words.boss.foot, draw: room => drawUltra($, table, data, room) }),
+    }
+
+    // One thing of it, he before it, and what it holds beside him.
+    const onePage = async (id: Place) => {
+      const isArena = id === 'ultra'
+      const beside = columns < BESIDE || !(isArena || isCloseTo(id)) ? 0 : isArena ? Math.min(38, columns - 46) : Math.min(columns - 56, Math.max(26, Math.round(columns * 0.3)))
+      const wide = beside === 0 ? columns : columns - beside - BETWEEN
+      const { title, tabs = [], aside = [], note, foot, draw } = await pages[id]()
+      const isTightHere = wide < 54
+      const more = id === 'wardrobe' && closet === 'colors' && isTightHere ? pill(table, 'colors-reset', words.resetAll, false, () => resetColors($), '↺') : null
+      const long = 3.5 + [...tabs, ...aside].reduce((sum, { label }) => sum + pillOf(label) + 0.5, 0) + (more ? 3.5 : 0)
+      const isStacked = long > wide
+      const lines = TALL - BAR - (isStacked && aside.length > 0 ? BAR + 0.2 : 0) - FOOT - 0.8
+      const pills = (list: Tab[]) => list.map(({ key, label, isPicked, onPress }) => pill(table, key, label, isPicked, onPress))
+      const beyond = aside.length > 0 ? <Box gap={0.5}>{pills(aside)}</Box> : null
+      const space = isArena ? [HOME - (beside * COLUMN * 80) / (TALL * LINE) / 2, 27, (beside * COLUMN * 80) / (TALL * LINE), 80] as const : closeOf(id, beside * COLUMN, TALL * LINE)
+      return (
+        <Box gap={BETWEEN}>
+          {beside === 0 ? null : <Box width={beside} height={TALL} flexShrink={0} overflow="hidden">{picture(beside, TALL, space, isArena)}</Box>}
+          <Box flexDirection="column" width={wide} height={TALL} justifyContent="space-between">
+            <Box justifyContent="space-between" alignItems="center" height={BAR}>
+              <Box gap={0.5} alignItems="center">
+                <Button key="room-back" plain label={say.back} onPress={() => goTo($, '')}>
+                  <Box height={BAR} alignItems="center" paddingX="sm" backgroundColor={FILL}><Text size="heading" weight="semibold" color="text">‹</Text></Box>
+                </Button>
+                {title === undefined ? null : <Text color="text" weight="semibold" wrap="truncate-end">{title}</Text>}
+                {pills(tabs)}
+                {more}
+              </Box>
+              {note ? <Box paddingX="sm"><Text color="inactive" tabular>{note}</Text></Box> : isStacked ? null : beyond}
+            </Box>
+            {isStacked ? beyond : null}
+            <Box flexDirection="column" height={lines} overflow="hidden">{(await draw({ columns: wide, lines, isWide: wide >= 84, isTight: isTightHere })) as never}</Box>
+            <Text size="footnote" color="inactive" wrap="truncate-end">{fit(foot, wide)}</Text>
+          </Box>
+        </Box>
+      )
+    }
+
+    return (
+      <Box flexDirection="column" gap={0.8}>
+        <Box justifyContent="space-between" alignItems="center" gap="sm" height={BAR}>
+          {bar}
+          <Box gap={0.5} alignItems="center" flexShrink={0}>
+            {sound}
+            {isUltra ? boss : null}
+            <Button key="rank" plain label={`${play.trophies}: ${play.ranks[rank]}`} onPress={() => goTo($, 'trophies')}>
+              <Box height={BAR} alignItems="center" gap={0.6} paddingX="xs">
+                <Svg {...pictureOf(badge(rank), BADGE, 25)} alt={play.ranks[rank]} />
+                {hasRank ? <Text size="footnote" color="inactive" wrap="truncate-end">{play.ranks[rank]}</Text> : null}
+              </Box>
+            </Button>
+            {at === '' && columns >= NAMED ? pill(table, 'names', say.names, hasNames, () => toggleNames($)) : null}
+            {pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')}
+          </Box>
+        </Box>
+        {at === '' ? wholeRoom() : await onePage(at)}
+      </Box>
+    )
+  })
+}

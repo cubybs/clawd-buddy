@@ -77,7 +77,11 @@ test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   await says('Oops')
   await clock.advance(3_000)
   await says('Thinking')
+  // The click opens his room; folded again, he is back.
   await ui.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
+  expect(await ui.find({ type: 'Client' })).toBe(undefined)
+  await $.command.run({ command: 'buddy-usage', args: '' } as never)
+  await ui.pointer({ type: 'enter', x: 5, y: 2 })
   await says('Hey!')
   await clock.advance(1_000)
   await says('Thinking')

@@ -133,7 +133,7 @@ export async function drawSound($: EngineInterface, { Box, Button, Client, Svg }
   )
 }
 
-export async function drawUltra($: EngineInterface, table: Table, data: UsageData | undefined, { isTight }: Room, lines: number) {
+export async function drawUltra($: EngineInterface, table: Table, data: UsageData | undefined, { lines, isTight }: Room) {
   const { Box, Text, Button, Input, Link } = table
   const { words } = await languageNow($)
   const { boss } = words
@@ -161,7 +161,7 @@ export async function drawUltra($: EngineInterface, table: Table, data: UsageDat
   )
 
   return (
-    <Box flexDirection="column" justifyContent="space-between" height={Math.min(lines, 10)}>
+    <Box flexDirection="column" justifyContent="space-between" height={Math.min(lines, 11.5)}>
       <Box gap={GAP}>
         {stats.map(([label, value]) => (
           <Box flexDirection="column" justifyContent="center" flexGrow={1} width="22%" height={2.6} minWidth={0} paddingX={isTight ? 0.6 : 1} backgroundColor={FILL}>

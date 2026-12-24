@@ -143,20 +143,28 @@ export const topModels = (models: readonly ModelShare[], most: number, words = E
   }]
 }
 
+// Steps by rank, so that one huge day does not leave all others pale: 0 for none,
+// then 1 to 4. Every day of the last weeks, from a Monday on.
+const START = (today: number, weeks: number) => today - ((new Date(today).getUTCDay() + 6) % 7 + (weeks - 1) * 7) * DAY
+const ranked = (counts: readonly number[]): number[] => {
+  const busy = counts.filter(n => n > 0).sort((a, b) => a - b)
+  return counts.map(n => (n === 0 ? 0 : 1 + Math.min(3, Math.floor((busy.indexOf(n) / busy.length) * 4))))
+}
+const countsOf = (data: UsageData, weeks: number): number[] => {
+  const counts: number[] = []
+  const end = timeOf(data.today)
+  for (let time = START(end, weeks); time <= end; time += DAY) counts.push(data.days[dayAt(time)]?.messages ?? 0)
+  return counts
+}
+export const levelsOf = (data: UsageData, weeks: number): number[] => ranked(countsOf(data, weeks))
+
 // A square a day, a column a week from Monday, the running week last; with
 // room for it, the months above and what the shades mean below.
 export const calendar = (data: UsageData, weeks: number, color: string, isLabeled: boolean, words = EN): { source: string; alt: string } => {
-  const end = timeOf(data.today)
-  const weekday = (new Date(end).getUTCDay() + 6) % 7
-  const start = end - (weekday + (weeks - 1) * 7) * DAY
-  const counts: number[] = []
-  for (let time = start; time <= end; time += DAY) counts.push(data.days[dayAt(time)]?.messages ?? 0)
-
-  // Steps by rank, so that one huge day does not leave all others pale.
-  const busy = counts.filter(n => n > 0).sort((a, b) => a - b)
+  const start = START(timeOf(data.today), weeks)
+  const levels = levelsOf(data, weeks)
   const SHADES = [0.34, 0.55, 0.77, 1]
   const fill = (shade: number | undefined) => (shade === undefined ? 'fill="#808080" fill-opacity="0.2"' : `fill="${color}" fill-opacity="${shade}"`)
-  const shadeOf = (n: number) => (n === 0 ? undefined : SHADES[Math.min(3, Math.floor((busy.indexOf(n) / busy.length) * 4))])
   const square = (x: number, y: number, shade: number | undefined) => `<rect x="${x}" y="${y}" width="11" height="11" rx="2.5" ${fill(shade)}/>`
   const text = (x: number, y: number, said: string, anchor = 'start') =>
     `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="system-ui, sans-serif" font-size="11" fill="#8C8A80">${said}</text>`
@@ -164,7 +172,7 @@ export const calendar = (data: UsageData, weeks: number, color: string, isLabele
   const top = isLabeled ? 17 : 0
   const width = weeks * 14 - 3
   const height = top + 7 * 14 - 3 + (isLabeled ? 21 : 0)
-  const parts = counts.map((n, i) => square(Math.floor(i / 7) * 14, top + (i % 7) * 14, shadeOf(n)))
+  const parts = levels.map((level, i) => square(Math.floor(i / 7) * 14, top + (i % 7) * 14, SHADES[level - 1]))
   if (isLabeled) {
     // A month is named over the week that holds its first day, if it has room.
     for (let week = 0; week < weeks - 1; week++) {
@@ -179,6 +187,6 @@ export const calendar = (data: UsageData, weeks: number, color: string, isLabele
   }
   return {
     source: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${parts.join('')}</svg>`,
-    alt: words.activity(weeks, busy.length),
+    alt: words.activity(weeks, levels.filter(level => level > 0).length),
   }
 }

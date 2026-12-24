@@ -9,15 +9,15 @@ import { festiveNow, partyNow, plan, todayNow, tryOut } from './party'
 import { languageNow } from './speech'
 import { dayName } from './usage'
 
-// Behind the panel's gear: the holidays, to try out, and what is wanted of them.
+// Behind the calendar, too: the holidays, to try out, and what is wanted of them.
 
 const FRAME = [0, -1, DECO_WIDE, DECO_TALL + 1] as const
 
-export async function feasts($: EngineInterface, table: Table, { columns, isWide }: Room, look: Look) {
+export async function feasts($: EngineInterface, table: Table, { columns, lines, isWide }: Room, look: Look) {
   const { Box, Text, Button, Input, Svg } = table
   const { words } = await languageNow($)
   const { feast } = words
-  const { isOn, hasFlame, birthday } = await partyNow($)
+  const { isOn, birthday } = await partyNow($)
   const now = await festiveNow($)
   const today = (await todayNow($)) ?? '2026-01-01'
   const year = Number(today.slice(0, 4))
@@ -58,15 +58,14 @@ export async function feasts($: EngineInterface, table: Table, { columns, isWide
   return (
     <Box gap={2}>
       {isWide ? (
-        <Box width={23} height={9.8} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
+        <Box width={23} height={lines - 0.2} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={FILL}>
           <Svg {...pictureOf([...shift(body('tool', 0, look), 12, 0), ...(now ? shift(decoAt(now.id, 4), 0, 28 - DECO_TALL) : [])], [-1, 0, 49, 29], 180)} alt={words.mirror} />
         </Box>
       ) : null}
-      <Box flexDirection="column" flexGrow={1} minWidth={0} justifyContent="space-between" height={isWide ? 9.8 : 11.2}>
+      <Box flexDirection="column" flexGrow={1} minWidth={0} justifyContent="space-between" height={lines - 0.2}>
         {[HOLIDAYS.slice(0, 4), HOLIDAYS.slice(4)].map(row => <Box gap={0.5}>{row.map(card)}</Box>)}
         <Box height={1.7} gap={0.8} alignItems="center">
           {check('feasts-on', feast.celebrate, isOn, () => plan($, was => ({ ...was, isOn: !was.isOn })))}
-          {check('flame-on', feast.flame, hasFlame, () => plan($, was => ({ ...was, hasFlame: !was.hasFlame })))}
           <Box flexGrow={1} minWidth={0}>
             <Input
               key="birthday" placeholder={birthday === '' ? feast.askBirthday : feast.birthday(dayName(`${year}-${birthday}`, words))} submitLabel={words.set}

@@ -44,6 +44,7 @@ const SHAPE = [
 ]
 // From orange over violet, past a month, to blue, past a hundred days.
 const HUES = [[100, '#3F8FE8', '#7CC4F5', '#EAF7FF'], [30, '#8B5BE0', '#D77BE8', '#FBE3FF'], [0, '#E8622A', '#F2A72E', '#FFF0B5']] as const
+export const STAGES = HUES.map(([from]) => Math.max(1, from)).reverse()
 const ASH = ['#8C8A8099', '#A8A69C99', '#C4C2B899'] as const
 
 const DIGITS = ['###|# #|# #|# #|###', ' # |## | # | # |###', '###|  #|###|#  |###', '###|  #|###|  #|###', '# #|# #|###|  #|  #', '###|#  |###|  #|###', '###|#  |###|# #|###', '###|  #|  #|  #|  #', '###|# #|###|# #|###', '###|# #|###|  #|###']

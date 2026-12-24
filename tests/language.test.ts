@@ -81,25 +81,20 @@ test('a language is picked: the panel speaks it, and he greets with its flag', a
     plugin: 'clawd-buddy', component: 'AbovePrompt', surface: 'desktop', viewport: { columns: 100, rows: 40 },
     props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 30, bodyColumns: 100, scroll: { offset: 0, bodyRows: 30 }, view: {} },
   })
-  const him = await $.ui.mount({
-    plugin: 'clawd-buddy', component: 'BesidePrompt', surface: 'desktop',
-    props: { maxColumns: 0, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
-  })
   const now = async () => {
-    const { mode, words, hello, flag } = ((await him.find({ type: 'Client' }))?.props as { props: { mode: Mode; words: string; hello: string; flag: string } }).props
+    const { mode, words, hello, flag } = ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { mode: Mode; words: string; hello: string; flag: string } }).props
     return [mode, words, hello, flag]
   }
   const texts = async () => (await ui.findAll({ type: 'Text' })).map(found => found.text)
 
   // English, and no flag, until one is asked for.
   expect(await now()).toEqual(['idle', 'Ready', 'HI!', ''])
-  await ui.press({ key: 'settings' })
-  await ui.press({ key: 'page-language' })
+  await ui.press({ key: 'spot-language' })
   await ui.press({ key: 'language-de' })
   expect(await now()).toEqual(['hello', 'Hallo!', 'HALLO!', 'de'])
-  for (const text of ['Verbrauch', 'Übersicht', 'Maskottchen', 'Farben', 'Sprache', 'Flagge', 'Deutschland']) expect(await texts()).toContain(text)
+  for (const text of ['Clawds Zimmer', 'Sprachen', 'Flagge', 'Deutschland']) expect(await texts()).toContain(text)
   expect(saved.tongue).toEqual({ language: 'de', flag: 'de' })
-  expect(commands).toEqual({ bow: 'Dem Maskottchen die Schleife an- oder ausziehen', 'buddy-usage': 'Das Verbrauchsfenster des Maskottchens auf- oder einklappen' })
+  expect(commands).toEqual({ bow: 'Dem Maskottchen die Schleife an- oder ausziehen', 'buddy-usage': 'Clawds Zimmer mit deinem Verbrauch auf- oder einklappen' })
 
   // Another flag of the same language while he still waves; then he is as he was.
   await clock.advance(2_000)
@@ -109,7 +104,9 @@ test('a language is picked: the panel speaks it, and he greets with its flag', a
   await clock.advance(1_000)
   expect(await now()).toEqual(['idle', 'Bereit', 'HALLO!', 'at'])
 
-  await ui.press({ key: 'page-mascot' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-wardrobe' })
+  await ui.press({ key: 'closet-mascot' })
   await ui.press({ key: 'hat-beanie' })
   expect(await texts()).toContain('Mütze')
   expect((await $.command.run({ command: 'bow', args: '' } as never) as { text?: string }).text).toBe('Schleife an.')
@@ -119,10 +116,10 @@ test('a language is picked: the panel speaks it, and he greets with its flag', a
   expect(await now()).toEqual(['idle', 'Bereit', 'HALLO!', 'at'])
 
   // Put away, without a greeting.
-  await ui.press({ key: 'page-language' })
+  await ui.press({ key: 'room-back' })
+  await ui.press({ key: 'spot-language' })
   await ui.press({ key: 'flag-none' })
   expect(await now()).toEqual(['idle', 'Bereit', 'HALLO!', ''])
   expect(saved.tongue).toEqual({ language: 'de', flag: '' })
-  await him.unmount()
   await ui.unmount()
 })

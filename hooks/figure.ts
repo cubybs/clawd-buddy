@@ -153,13 +153,15 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
 // A part of the grid: its left, its top, how wide and how tall.
 export type Frame = readonly [number, number, number, number]
 
+const cut = (n: number) => Math.round(n * 100) / 100
+
 // Neighbors of one color share a path, and what lies outside is left out: many
 // pictures have to fit into one drawing.
 const pathsOf = (rects: readonly Rect[], [x, y, w, h]: Frame): string => {
   const parts: { color: string; d: string }[] = []
   for (const [left, top, wide, tall, color] of rects) {
     if (left >= x + w || left + wide <= x || top >= y + h || top + tall <= y) continue
-    const d = `M${left} ${top}h${wide}v${tall}h${-wide}z`
+    const d = `M${cut(left)} ${cut(top)}h${cut(wide)}v${cut(tall)}h${cut(-wide)}z`
     const last = parts.at(-1)
     if (last?.color === color) last.d += d
     else parts.push({ color, d })

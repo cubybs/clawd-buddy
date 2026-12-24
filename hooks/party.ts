@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Holiday, Party, Streak } from '../types'
+import type { DayPart, Holiday, Party, Streak } from '../types'
 import { holidayOn, specOf } from './holidays'
 import { languageNow } from './speech'
 import { burning, dayAfter, joined, lengthOf, runsOf } from './streak'
@@ -14,10 +14,14 @@ const party = atom({ plugin: 'clawd-buddy', key: 'party' } as const, NONE, { sha
 const trial = atom({ plugin: 'clawd-buddy', key: 'trial' } as const, '')
 const streak = atom({ plugin: 'clawd-buddy', key: 'streak' } as const, { from: '', to: '' }, { shape: 'streak-1' })
 const date = atom({ plugin: 'clawd-buddy', key: 'date' } as const, '')
+const part = atom({ plugin: 'clawd-buddy', key: 'part' } as const, 'day')
 const usage = atom({ plugin: 'clawd-buddy', key: 'usage' } as const, { isLoading: false }, { shape: 'usage-1' })
 
 const TRIAL_MS = 20_000
 const DAY_MS = 86_400_000
+const HOUR_MS = 3_600_000
+// When each part of the day begins.
+const PARTS: readonly (readonly [hour: number, part: DayPart])[] = [[0, 'night'], [5, 'morning'], [10, 'day'], [17, 'evening'], [21, 'night']]
 let trials = 0
 let isWatching = false
 
@@ -37,13 +41,24 @@ export async function todayNow($: EngineInterface): Promise<string | undefined> 
   return now === undefined ? known || undefined : new Date(now).toISOString().slice(0, 10)
 }
 
+const partAt = (now: number): DayPart => PARTS.findLast(([hour]) => now % DAY_MS >= hour * HOUR_MS)?.[1] ?? 'day'
+
+// What it is like outside, drawn anew as that changes.
+export async function partNow($: EngineInterface): Promise<DayPart> {
+  const known = await read($, part)
+  const now = await localNow($)
+  return now === undefined ? known : partAt(now)
+}
+
 async function watchDay($: EngineInterface): Promise<void> {
   const now = await localNow($)
   if (now === undefined) return
   await update($, date, () => new Date(now).toISOString().slice(0, 10))
+  await update($, part, () => partAt(now))
   if (isWatching) return
   isWatching = true
-  $.clock.after(DAY_MS - (now % DAY_MS) + 1000, () => {
+  const next = PARTS.map(([hour]) => hour * HOUR_MS).find(from => from > now % DAY_MS) ?? DAY_MS
+  $.clock.after(next - (now % DAY_MS) + 1000, () => {
     isWatching = false
     void watchDay($)
   })
@@ -118,9 +133,13 @@ export async function giftNow($: EngineInterface): Promise<string | undefined> {
   return gift !== undefined && !(await read($, party)).gifts.includes(gift) ? gift : undefined
 }
 
-export async function streakNow($: EngineInterface): Promise<Burning | undefined> {
+export async function runNow($: EngineInterface): Promise<Burning | undefined> {
   const today = await todayNow($)
-  return today === undefined || !(await read($, party)).hasFlame ? undefined : burning(await read($, streak), today)
+  return today === undefined ? undefined : burning(await read($, streak), today)
+}
+// The same, for his flame: none if it is not wanted.
+export async function streakNow($: EngineInterface): Promise<Burning | undefined> {
+  return (await read($, party)).hasFlame ? runNow($) : undefined
 }
 
 async function latest($: EngineInterface): Promise<Streak> {

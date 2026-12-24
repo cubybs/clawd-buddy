@@ -3,7 +3,10 @@ import type { Elements } from 'claude-code'
 // What the panel and its settings are both built from.
 
 export type Table = Elements['desktop']
-export type Room = { columns: number; isWide: boolean; isTight: boolean }
+export type Room = { columns: number; lines: number; isWide: boolean; isTight: boolean }
+// What the desktop app draws a line and a column as, in CSS pixels.
+export const LINE = 20
+export const COLUMN = 8.4
 
 // See-through grays: they suit a light and a dark theme alike.
 export const FILL = '#80808029'
@@ -21,6 +24,8 @@ export const fit = (text: string, columns: number): string => {
   return parts.join(' · ')
 }
 
+// About how wide a pill is, in columns.
+export const pillOf = (label: string): number => label.length * 0.92 + 2
 export const pill = ({ Box, Text, Button }: Table, key: string, label: string, isPicked: boolean, onPress: () => unknown, mark?: string) => (
   <Button key={key} plain label={label} onPress={async () => { await onPress() }}>
     <Box height={PILL} alignItems="center" paddingX="sm" backgroundColor={isPicked ? PICKED : undefined}>
