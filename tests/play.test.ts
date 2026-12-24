@@ -297,12 +297,13 @@ test('he gets a pet, which is named, colored, petted and kept', async ($, on) =>
   const ui = await $.ui.mount(BAND)
   const him = await $.ui.mount(CELL)
   const client = async () => (await him.find({ type: 'Client' }))?.props as { width: number; props: { pet: { kind: string; color: string; name: string } | null; isSitting: boolean } }
-  expect([(await client()).width, (await client()).props.pet]).toEqual([14, null])
+  // His flame stands beside him, too.
+  expect([(await client()).width, (await client()).props.pet]).toEqual([18, null])
 
   await ui.press({ key: 'settings' })
   await ui.press({ key: 'page-pets' })
   await ui.press({ key: 'pet-duck' })
-  expect([(await client()).width, (await client()).props.pet]).toEqual([18, { kind: 'duck', color: '#F2C230', name: 'Duck' }])
+  expect([(await client()).width, (await client()).props.pet]).toEqual([22, { kind: 'duck', color: '#F2C230', name: 'Duck' }])
   await ui.input({ key: 'pet-name-duck', text: '  Sir   Quacks a lot, the First ' })
   expect((await client()).props.pet?.name).toBe('Sir Quacks a lot')
   await ui.press({ key: 'page-colors' })

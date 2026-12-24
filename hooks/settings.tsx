@@ -6,9 +6,12 @@ import { awardsNow, checkAwards } from './awards'
 import { PICKER, WHEEL } from './color'
 import { body, pictureOf } from './figure'
 import type { Look } from './figure'
+import { feasts } from './feast-page'
 import { FLAGS, bubble } from './flags'
+import { giftOf, specOf } from './holidays'
 import { FILL, GAP, PICKED, pill } from './parts'
 import type { Room, Table } from './parts'
+import { costumeNow, dressMyself, giftNow, giftsNow, plan } from './party'
 import { petNow, pets } from './pet-page'
 import { strike } from './pose'
 import type { Trophy } from './ranks'
@@ -16,7 +19,7 @@ import { languageNow } from './speech'
 import { lockOn } from './sprites'
 import { CLAY, PALETTE, colorOf, hexOf, modelIds, modelName } from './usage'
 import type { Colors } from './usage'
-import { EXTRAS, PIECES } from './wardrobe'
+import { EXTRAS, EYEWEAR, PIECES } from './wardrobe'
 import type { Pick, WheelProps } from './wheel'
 import { LANGUAGES } from './words'
 
@@ -33,9 +36,8 @@ const SLOTS: readonly Slot[] = ['hat', 'outfit', 'shoes']
 // How wide the titles before the pictures are.
 const namingOf = (titles: readonly string[], isTight: boolean) => Math.max(isTight ? 7.8 : 10.5, ...titles.map(title => title.length * (isTight ? 1 : 1.05)))
 // The part of him a picture shows, all of one shape.
-const CROPS = { hat: [9, 2, 22, 16], outfit: [8, 12, 24, 17.45], shoes: [11.5, 16, 18, 13.09], extras: [9, 9, 22, 16] } as const
-// In both extras cover his eyes: one at a time.
-const EYEWEAR = ['glasses', 'shades']
+const CROPS = { hat: [9, 2, 22, 16], outfit: [8, 12, 24, 17.45], shoes: [11.5, 16, 18, 13.09], extras: [9, 9, 22, 16], head: [9, 2, 22, 16], hand: [3, 13, 22, 16] } as const
+const CROP_OF: Record<string, keyof typeof CROPS> = { antlers: 'head', ears: 'head', pumpkin: 'hand' }
 
 export async function colorsNow($: EngineInterface): Promise<Colors> {
   return read($, colors)
@@ -49,7 +51,14 @@ export async function dressNow($: EngineInterface): Promise<Omit<Look, 'isSittin
     const piece = PIECES[slot].find(({ id }) => id === on[slot])
     if (piece !== undefined) worn[slot] = { id: piece.id, color: picked[`${slot}:${piece.id}`] ?? piece.color }
   }
-  return { hasBow: await read($, bow), color: picked.mascot ?? CLAY, flag: (await read($, tongue)).flag, wear: worn }
+  // On a holiday he has dressed up for it.
+  const day = await costumeNow($)
+  const spec = day && specOf(day)
+  if (spec?.hat === '') delete worn.hat
+  const hat = PIECES.hat.find(({ id }) => id === spec?.hat)
+  if (hat !== undefined) worn.hat = { id: hat.id, color: picked[`hat:${hat.id}`] ?? hat.color }
+  if (spec?.extra !== undefined && !worn.extras.includes(spec.extra)) worn.extras.push(spec.extra)
+  return { hasBow: await read($, bow), color: spec?.color ?? picked.mascot ?? CLAY, flag: (await read($, tongue)).flag, wear: worn }
 }
 
 export async function startSettings($: EngineInterface): Promise<void> {
@@ -94,6 +103,23 @@ async function putOn($: EngineInterface, change: (was: Wearing) => Wearing): Pro
   await checkAwards($)
 }
 
+// A second click takes a thing off again.
+const toggled = (extras: readonly string[], id: string): string[] =>
+  extras.includes(id) ? extras.filter(one => one !== id) : [...extras.filter(one => !(EYEWEAR.includes(id) && EYEWEAR.includes(one))), id]
+
+const GLAD_MS = 4_500
+
+// He puts on at once what was in his present.
+export async function openGift($: EngineInterface): Promise<void> {
+  const gift = await giftNow($)
+  if (gift === undefined) return
+  await plan($, was => ({ ...was, gifts: [...new Set([...was.gifts, gift])] }))
+  await putOn($, was => ({ ...was, extras: was.extras.includes(gift) ? was.extras : toggled(was.extras, gift) }))
+  const { words } = await languageNow($)
+  $.ui.toast(words.feast.giftIn(words.pieces[gift as keyof typeof words.pieces]))
+  await strike($, 'cheer', GLAD_MS)
+}
+
 // While the wheel is dragged the color shows at once, and is kept at the end.
 async function paint($: EngineInterface, what: string, color: string, isDone: boolean): Promise<void> {
   await update($, colors, was => ({ ...was, [what]: color }))
@@ -130,6 +156,7 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
   const hasBow = await read($, bow)
   const picked = await read($, colors)
   const { earned } = await awardsNow($)
+  const gifts = await giftsNow($)
   const { awards } = words.play
   const look: Look = { ...(await dressNow($)), isSitting: false }
   const bare: Look = { hasBow: false, color: look.color, isSitting: false, flag: '', wear: { extras: [] } }
@@ -144,7 +171,7 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
   const wide = Math.floor(tile * 8.4) - 6
   const lines = (wide * 16) / 22 / 20 + 0.35
 
-  const picture = (key: string, label: string, isOn: boolean, worn: Look, crop: keyof typeof CROPS, onPress: () => Promise<unknown>, lock?: Trophy) => (
+  const picture = (key: string, label: string, isOn: boolean, worn: Look, crop: keyof typeof CROPS, onPress: () => Promise<unknown>, lock?: Trophy, isWrapped = false) => (
     <Button
       key={key} plain label={label}
       onPress={async () => {
@@ -154,7 +181,7 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
       }}
     >
       <Box width={tile} height={lines} padding={0} alignItems="center" justifyContent="center" borderStyle="round" borderColor={isOn ? 'text' : '#00000000'} backgroundColor={isOn ? PICKED : FILL}>
-        <Svg {...pictureOf(body('tool', 0, worn), CROPS[crop], wide, lock !== undefined && earned[lock] === undefined ? lockOn(CROPS[crop]) : undefined)} alt={label} />
+        <Svg {...pictureOf(body('tool', 0, worn), CROPS[crop], wide, isWrapped || (lock !== undefined && earned[lock] === undefined) ? lockOn(CROPS[crop]) : undefined)} alt={label} />
       </Box>
     </Button>
   )
@@ -168,16 +195,21 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
     </Box>
   )
 
+  // Another hat than the holiday's is his from then on.
+  const wearIt = async (slot: Slot, to: (was: string) => string) => {
+    if (slot === 'hat') await dressMyself($)
+    await putOn($, was => ({ ...was, [slot]: to(was[slot]) }))
+  }
+
   const extras = [
     ...(hasBow ? [words.pieces.bow] : []),
     ...EXTRAS.filter(id => on.extras.includes(id)).map(id => words.pieces[id]),
   ]
-  // A second click takes a thing off again.
-  const toggleExtra = (id: string) => putOn($, was => ({
-    ...was,
-    extras: was.extras.includes(id) ? was.extras.filter(one => one !== id)
-      : [...was.extras.filter(one => !(EYEWEAR.includes(id) && EYEWEAR.includes(one))), id],
-  }))
+  const toggleExtra = async (id: string) => {
+    const day = giftOf(id)
+    if (day !== undefined && !(await giftsNow($)).includes(id)) $.ui.toast(words.feast.giftWhen(words.feast.names[day]))
+    else await putOn($, was => ({ ...was, extras: toggled(was.extras, id) }))
+  }
 
   return (
     <Box gap={2}>
@@ -192,11 +224,11 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
           const pieces = PIECES[slot]
           const worn = pieces.find(({ id }) => id === on[slot])
           return row(title, worn ? words.pieces[worn.id] : words.none, [
-            isTight ? null : picture(`${slot}-none`, `${title}: ${words.none}`, on[slot] === '', bare, slot, () => putOn($, was => ({ ...was, [slot]: '' }))),
+            isTight ? null : picture(`${slot}-none`, `${title}: ${words.none}`, on[slot] === '', bare, slot, () => wearIt(slot, () => '')),
             ...pieces.map(({ id, color, lock }) => picture(
               `${slot}-${id}`, `${title}: ${words.pieces[id]}`, on[slot] === id,
               { ...bare, wear: { extras: [], [slot]: { id, color: picked[`${slot}:${id}`] ?? color } } }, slot,
-              () => putOn($, was => ({ ...was, [slot]: was[slot] === id ? '' : id })), lock,
+              () => wearIt(slot, was => (was === id ? '' : id)), lock,
             )),
           ])
         })}
@@ -206,7 +238,7 @@ async function wardrobe($: EngineInterface, table: Table, { columns, isWide, isT
             await putOn($, was => ({ ...was, extras: [] }))
           }),
           picture('extra-bow', `${words.extras}: ${words.pieces.bow}`, hasBow, { ...bare, hasBow: true }, 'extras', () => toggleBow($)),
-          ...EXTRAS.map(id => picture(`extra-${id}`, `${words.extras}: ${words.pieces[id]}`, on.extras.includes(id), { ...bare, wear: { extras: [id] } }, 'extras', () => toggleExtra(id))),
+          ...EXTRAS.map(id => picture(`extra-${id}`, `${words.extras}: ${words.pieces[id]}`, on.extras.includes(id), { ...bare, wear: { extras: [id] } }, CROP_OF[id] ?? 'extras', () => toggleExtra(id), undefined, giftOf(id) !== undefined && !gifts.includes(id))),
         ])}
       </Box>
     </Box>
@@ -379,13 +411,14 @@ export async function drawSettings($: EngineInterface, table: Table, data: Usage
   const to = (next: Page) => () => update($, settings, was => ({ ...was, page: next }))
   return {
     tabs: [
-      ...(['mascot', 'pets', 'colors', 'language'] as const).map(one => pill(table, `page-${one}`, one === 'pets' ? words.play.pets : words[one], page === one, to(one))),
+      ...(['mascot', 'pets', 'colors', 'feasts', 'language'] as const).map(one => pill(table, `page-${one}`, one === 'pets' ? words.play.pets : one === 'feasts' ? words.feast.feasts : words[one], page === one, to(one))),
       // Where it is tight there is no room for it beside the color.
       isTight && page === 'colors' ? pill(table, 'colors-reset', words.resetAll, false, () => resetColors($), '↺') : null,
     ],
     body: page === 'mascot' ? await wardrobe($, table, room)
       : page === 'pets' ? await pets($, table, room, { ...(await dressNow($)), isSitting: false })
+      : page === 'feasts' ? await feasts($, table, room, { ...(await dressNow($)), isSitting: false })
       : page === 'colors' ? await palette($, table, data, room) : await languages($, table, room),
-    foot: page === 'mascot' ? words.dressHint : page === 'pets' ? words.play.petHint : page === 'colors' ? words.colorHint : words.languageHint,
+    foot: page === 'mascot' ? words.dressHint : page === 'pets' ? words.play.petHint : page === 'colors' ? words.colorHint : page === 'feasts' ? words.feast.hint : words.languageHint,
   }
 }

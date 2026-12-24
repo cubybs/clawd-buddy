@@ -4,9 +4,9 @@ export type Mode =
   | 'hello' | 'ponder' | 'juggle' | 'wait' | 'done' | 'error' | 'poke' | 'sweep'
   | 'cheer'
 
-export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'games' | 'settings'
+export type Tab = 'overview' | 'days' | 'models' | 'trophies' | 'games' | 'year' | 'settings'
 export type Range = 'all' | '30' | '7'
-export type Page = 'mascot' | 'pets' | 'colors' | 'language'
+export type Page = 'mascot' | 'pets' | 'colors' | 'feasts' | 'language'
 
 // Jump, and three in a row.
 export type Game = 'run' | 'duel'
@@ -18,6 +18,15 @@ export type Awards = { tokens: number; earned: Record<string, string>; scores: R
 // His pet by its name in hooks/pets.ts, empty for none, and what each is called.
 export type Pet = 'duck' | 'cat' | 'dog' | 'snail' | 'owl' | 'ghost' | 'dragon' | 'unicorn'
 export type Owned = { kind: Pet | ''; names: Record<string, string> }
+
+// The days of hooks/holidays.ts, and what a person wants of them: their own
+// birthday as `MM-DD`, for which of them they dressed him themselves, as
+// `christmas-2026`, and what they have found in the presents.
+export type Holiday = 'christmas' | 'newyear' | 'valentine' | 'claude' | 'april' | 'easter' | 'halloween' | 'birthday'
+export type Party = { isOn: boolean; hasFlame: boolean; birthday: string; own: string; gifts: string[] }
+
+// The days in a row that the last one with a message belongs to; empty is none.
+export type Streak = { from: string; to: string }
 
 // A language of hooks/words.ts, and the flag of hooks/flags.ts he holds; empty is none.
 export type Tongue = { language: string; flag: string }
@@ -43,10 +52,17 @@ declare module 'claude-code' {
       mode: Mode
       crew: number
       hasBow: boolean
-      usage: Shaped<{ isLoading: boolean; data?: UsageData; problem?: string }>
+      // `at` is when, by the clock, `data` was counted.
+      usage: Shaped<{ isLoading: boolean; data?: UsageData; at?: number; problem?: string }>
       // `last` is the tab the gear leads back to.
       view: Shaped<{ isOpen: boolean; tab: Tab; range: Range; last: Tab; game: Game }>
       awards: Shaped<Awards>
+      party: Shaped<Party>
+      // The holiday being tried out.
+      trial: Holiday | ''
+      streak: Shaped<Streak>
+      // The day it is, set again at midnight, so that what hangs on it is drawn anew.
+      date: string
       // The trophy looked at.
       shelf: Shaped<{ picked: string }>
       pet: Shaped<Owned>

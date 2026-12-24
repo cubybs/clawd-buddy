@@ -1,3 +1,4 @@
+import { FEAST_DE, FEAST_ES, FEAST_FR, FEAST_IT, FEAST_PL, FEAST_PT, FEAST_TR } from './feast-words'
 import { PLAY_DE, PLAY_ES, PLAY_FR, PLAY_IT, PLAY_PL, PLAY_PT, PLAY_TR } from './play-words'
 import type { Words } from './words'
 
@@ -49,8 +50,10 @@ export const DE: Words = {
     sneakers: 'Sneaker', boots: 'Stiefel', rain: 'Gummistiefel', dress: 'Anzugschuhe', slippers: 'Hausschuhe', skates: 'Rollschuhe', socks: 'Socken', elf: 'Elfenschuhe',
     bow: 'Schleife', glasses: 'Brille', shades: 'Sonnenbrille', mustache: 'Schnurrbart',
     helmet: 'Raumhelm', space: 'Raumanzug', golden: 'Goldschuhe',
+    antlers: 'Geweih', stars: 'Sternbrille', ears: 'Hasenohren', pumpkin: 'Kürbiseimer',
   },
   play: PLAY_DE,
+  feast: FEAST_DE,
 }
 
 export const ES: Words = {
@@ -98,8 +101,10 @@ export const ES: Words = {
     sneakers: 'Zapatillas', boots: 'Botas', rain: 'De agua', dress: 'De vestir', slippers: 'Pantuflas', skates: 'Patines', socks: 'Calcetines', elf: 'De elfo',
     bow: 'Lazo', glasses: 'Gafas', shades: 'Gafas de sol', mustache: 'Bigote',
     helmet: 'Casco espacial', space: 'Traje espacial', golden: 'Zapatos de oro',
+    antlers: 'Astas', stars: 'Gafas estrella', ears: 'Orejas', pumpkin: 'Calabaza',
   },
   play: PLAY_ES,
+  feast: FEAST_ES,
 }
 
 export const FR: Words = {
@@ -147,8 +152,10 @@ export const FR: Words = {
     sneakers: 'Baskets', boots: 'Bottes', rain: 'De pluie', dress: 'De ville', slippers: 'Chaussons', skates: 'Patins', socks: 'Chaussettes', elf: "D'elfe",
     bow: 'Nœud', glasses: 'Lunettes', shades: 'De soleil', mustache: 'Moustache',
     helmet: 'Casque spatial', space: 'Combi spatiale', golden: 'Souliers dorés',
+    antlers: 'Bois de renne', stars: 'Lunettes étoiles', ears: 'Oreilles', pumpkin: 'Seau citrouille',
   },
   play: PLAY_FR,
+  feast: FEAST_FR,
 }
 
 export const IT: Words = {
@@ -196,8 +203,10 @@ export const IT: Words = {
     sneakers: 'Sneaker', boots: 'Stivali', rain: 'Da pioggia', dress: 'Eleganti', slippers: 'Pantofole', skates: 'Pattini', socks: 'Calzini', elf: 'Da elfo',
     bow: 'Fiocco', glasses: 'Occhiali', shades: 'Da sole', mustache: 'Baffi',
     helmet: 'Casco spaziale', space: 'Tuta spaziale', golden: "Scarpe d'oro",
+    antlers: 'Corna', stars: 'Occhiali a stella', ears: 'Orecchie', pumpkin: 'Zucca',
   },
   play: PLAY_IT,
+  feast: FEAST_IT,
 }
 
 export const PT: Words = {
@@ -245,8 +254,10 @@ export const PT: Words = {
     sneakers: 'Tênis', boots: 'Botas', rain: 'Galochas', dress: 'Sociais', slippers: 'Pantufas', skates: 'Patins', socks: 'Meias', elf: 'De elfo',
     bow: 'Laço', glasses: 'Óculos', shades: 'De sol', mustache: 'Bigode',
     helmet: 'Elmo espacial', space: 'Traje espacial', golden: 'Sapato de ouro',
+    antlers: 'Chifres', stars: 'Óculos estrela', ears: 'Orelhas', pumpkin: 'Abóbora',
   },
   play: PLAY_PT,
+  feast: FEAST_PT,
 }
 
 export const TR: Words = {
@@ -294,8 +305,10 @@ export const TR: Words = {
     sneakers: 'Spor', boots: 'Bot', rain: 'Yağmur botu', dress: 'Klasik', slippers: 'Terlik', skates: 'Paten', socks: 'Çorap', elf: 'Elf',
     bow: 'Fiyonk', glasses: 'Gözlük', shades: 'Güneş', mustache: 'Bıyık',
     helmet: 'Uzay kaskı', space: 'Uzay giysisi', golden: 'Altın ayakkabı',
+    antlers: 'Boynuz', stars: 'Yıldız gözlük', ears: 'Tavşan kulağı', pumpkin: 'Balkabağı',
   },
   play: PLAY_TR,
+  feast: FEAST_TR,
 }
 
 export const PL: Words = {
@@ -343,6 +356,8 @@ export const PL: Words = {
     sneakers: 'Sneakersy', boots: 'Botki', rain: 'Kalosze', dress: 'Eleganckie', slippers: 'Kapcie', skates: 'Wrotki', socks: 'Skarpetki', elf: 'Elfa',
     bow: 'Kokarda', glasses: 'Okulary', shades: 'Słoneczne', mustache: 'Wąsy',
     helmet: 'Hełm kosmiczny', space: 'Skafander', golden: 'Złote buty',
+    antlers: 'Poroże', stars: 'Gwiazdy', ears: 'Uszy królika', pumpkin: 'Dynia',
   },
   play: PLAY_PL,
+  feast: FEAST_PL,
 }

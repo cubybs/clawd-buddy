@@ -9,6 +9,9 @@ import type { Rect } from './wardrobe'
 
 export const DARK = '#141413'
 const PINK = '#E0647E'
+const GOLD = '#E9B93A'
+const BARK = '#9C7A54'
+const FUR = '#E3DFD2'
 const FLOOR = 28
 const BODY = 12
 
@@ -130,7 +133,11 @@ export const body = (mode: Mode, t: number, look: Look): Rect[] => {
     ...eye(14 + glance),
     ...eye(24 + glance),
     ...(has('shades') ? on([[0, 1, 16, 1, tint], [0, 2, 6, 3, tint], [10, 2, 6, 3, tint], [1, 2, 2, 1, '#B9C8F5'], [3, 3, 1, 1, '#B9C8F5'], [11, 2, 2, 1, '#B9C8F5'], [13, 3, 1, 1, '#B9C8F5']]) : []),
+    ...(has('stars') ? on([0, 9].flatMap((x): Rect[] => [[x + 3, 0, 1, 1, GOLD], [x, 1, 7, 2, GOLD], [x + 1, 3, 5, 1, GOLD], [x + 1, 4, 2, 1, GOLD], [x + 4, 4, 2, 1, GOLD], [x + 3, 1, 1, 2, '#FFF7D6']]).concat([[7, 2, 2, 1, GOLD]])) : []),
+    ...(has('antlers') ? on([...[[2, -7], [3, -5]].flatMap(([x = 0, y = 0]): Rect[] => [[x, y, 1, 3, BARK], [15 - x, y, 1, 3, BARK]]), ...[[0, -6, 2], [4, -4, 2], [3, -2, 1]].flatMap(([x = 0, y = 0, w = 0]): Rect[] => [[x, y, w, 1, BARK], [16 - x - w, y, w, 1, BARK]]), [0, -7, 1, 1, BARK], [15, -7, 1, 1, BARK], [5, -5, 1, 1, BARK], [10, -5, 1, 1, BARK], [3, -1, 1, 1, BARK], [12, -1, 1, 1, BARK], [7, 4, 2, 2, '#E0342C']]) : []),
+    ...(has('ears') ? on([2, 10].flatMap((x): Rect[] => [[x + 1, -9, 2, 1, FUR], [x, -8, 4, 8, FUR], [x + 1, -7, 2, 6, '#F2A7C0']])) : []),
     ...(hat ? on(hat.draw(dye('hat'))) : []),
+    ...(has('pumpkin') ? on([[-7, 9, 1, 2, '#6B6862'], [-3, 9, 1, 2, '#6B6862'], [-6, 8, 3, 1, '#6B6862'], [-8, 11, 7, 5, '#EE8434'], [-7, 12, 1, 1, DARK], [-3, 12, 1, 1, DARK], [-6, 14, 3, 1, DARK]]) : []),
     // Under a hat the bow has no room on his head: he wears it as a tie.
     ...(hasBow ? bowAt(hat ? 16 : 10, hat ? y + 7 : y - 3) : []),
   ], dx, 0)

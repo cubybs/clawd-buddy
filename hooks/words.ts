@@ -1,11 +1,13 @@
 import type { Mode } from '../types'
+import { FEAST_EN } from './feast-words'
+import type { Feast } from './feast-words'
 import { PLAY_EN } from './play-words'
 import type { Play } from './play-words'
 import { DE, ES, FR, IT, PL, PT, TR } from './translations'
 
 // Every text of the panel and of his, and how a language writes its numbers.
-// To add a language: its words in translations.ts and
-// play-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
+// To add a language: its words in translations.ts, play-words.ts
+// and feast-words.ts, a line in LANGUAGES below, and its flags in flags.ts.
 
 export type Piece =
   | 'top' | 'party' | 'wizard' | 'crown' | 'cap' | 'beanie' | 'santa' | 'cowboy'
@@ -13,6 +15,7 @@ export type Piece =
   | 'sneakers' | 'boots' | 'rain' | 'dress' | 'slippers' | 'skates' | 'socks' | 'elf'
   | 'bow' | 'glasses' | 'shades' | 'mustache'
   | 'helmet' | 'space' | 'golden'
+  | 'antlers' | 'stars' | 'ears' | 'pumpkin'
 
 export type Words = {
   decimal: string
@@ -86,6 +89,7 @@ export type Words = {
   modes: Record<Mode, string>
   pieces: Record<Piece, string>
   play: Play
+  feast: Feast
 }
 
 export const EN: Words = {
@@ -133,8 +137,10 @@ export const EN: Words = {
     sneakers: 'Sneakers', boots: 'Boots', rain: 'Rain boots', dress: 'Dress shoes', slippers: 'Slippers', skates: 'Skates', socks: 'Socks', elf: 'Elf shoes',
     bow: 'Bow', glasses: 'Glasses', shades: 'Shades', mustache: 'Mustache',
     helmet: 'Space helmet', space: 'Space suit', golden: 'Golden shoes',
+    antlers: 'Antlers', stars: 'Star glasses', ears: 'Bunny ears', pumpkin: 'Pumpkin pail',
   },
   play: PLAY_EN,
+  feast: FEAST_EN,
 }
 
 export type Language = {

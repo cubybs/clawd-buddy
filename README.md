@@ -96,7 +96,7 @@ Unfold the panel described below and click the gear at its top right.
 
 - **Mascot:** nine hats, nine outfits, nine pairs of shoes, and a bow, glasses, shades
   or a mustache. Click a thing to put it on, and again to take it off. One of each has
-  to be won with a trophy first.
+  to be won with a trophy first, and four extras come in his holiday presents.
 - **Colors:** choose him, a thing he wears, his pet, the calendar or a model, then drag on the
   color wheel, pick a swatch or type a color like `#338CED`.
 
@@ -117,9 +117,8 @@ for the same language below, or none.
 
 Claude's own answers stay in the language you write in.
 
-To add a language, put its words in `hooks/translations.ts` and
-`hooks/play-words.ts`, a line in
-`LANGUAGES` in `hooks/words.ts`, and its flags in `hooks/flags.ts`.
+To add a language, put its words in `hooks/translations.ts`, `hooks/play-words.ts` and
+`hooks/feast-words.ts`, a line in `LANGUAGES` in `hooks/words.ts`, and its flags in `hooks/flags.ts`.
 
 ## See your usage
 
@@ -136,6 +135,40 @@ It counts the session logs Claude Code keeps on this computer, with Node.js, whi
 be installed. Only times, models and token counts are read, and nothing leaves the
 computer. Tokens include cache and subagents, and each reply counts once, though the
 logs hold it several times; tools that count every line show more.
+
+## Keep the flame burning
+
+Beside him burns a flame, and the number below it says how many days in a row you have
+asked Claude something. Your first question of a day lights it; until then it is gray, and
+a day without one puts it out. It turns violet after 30 days and blue after 100. Click it
+to see the days it counts. A long streak stays known, even once old logs are gone.
+
+## Celebrate with him
+
+On holidays he dresses up, something stands beside him, and the panel has its own weather:
+
+| Holiday | Days | What happens |
+| --- | --- | --- |
+| Christmas | December 24 to 26 | Snow, a Santa hat, and a present |
+| New Year | December 31 and January 1 | Fireworks, a party hat, and a present |
+| Valentine's Day | February 14 | Hearts |
+| Claude's birthday | March 14 | Cake, confetti and a crown |
+| April Fools' | April 1 | He says he is ChatGPT |
+| Easter | Good Friday to Easter Monday | A nest, bunny ears, and a present |
+| Halloween | October 29 to 31 | Bats, a wizard hat, and a present |
+| Your birthday | You say when | Cake, confetti and a party hat |
+
+Click a present to open it: it holds something for him to wear, which he keeps. On the page
+**Holidays** behind the gear you can try each of them out, type your birthday, which stays on
+this computer, and turn the holidays or the flame off.
+
+## Look back on your year
+
+Click **✦ 2026** beside the panel's ranges for the year in pictures: your tokens, your biggest
+day, your longest streak, your favorite hour and models, and what type of Claude user you
+are. It goes on by itself; click on the right to go on faster, on the left to go back. In
+January it still shows the year before. It knows the days whose logs are still on this
+computer, and says since when.
 
 ## Win trophies
 

@@ -7,12 +7,16 @@ import type { ChartProps } from './chart'
 import type { Look } from './figure'
 import type { GameProps, Scored } from './game'
 import { FILL, GAP, SMALL, fit, pill } from './parts'
+import { checkStreak, festiveNow } from './party'
 import { petNow } from './pet-page'
 import { RIVALS } from './rivals'
 import { colorsNow, dressNow, drawSettings } from './settings'
+import type { SkyProps } from './sky'
 import { languageNow } from './speech'
 import { drawTrophies, shelfCount } from './trophies'
 import { PALETTE, RANGES, calendar, colorOf, daily, dayName, figures, modelIds, modelName, percent, short, ticks, topModels, whole } from './usage'
+import { yearOn } from './year'
+import { showOf } from './year-page'
 
 const FRESH_MS = 60_000
 const TABS = ['overview', 'days', 'models', 'trophies', 'games'] as const
@@ -33,14 +37,15 @@ async function refresh($: EngineInterface): Promise<void> {
     const ran = await $.process.run(['node', `${$.plugin.root}/scripts/usage.mjs`], { timeoutMs: 120_000 })
     if (ran.exitCode !== 0) throw new Error('failed')
     const data = JSON.parse(ran.stdout) as UsageData
-    await update($, usage, () => ({ isLoading: false, data }))
     countedAt = await $.clock.now()
+    await update($, usage, () => ({ isLoading: false, data, at: countedAt }))
   } catch {
     // Older figures stay on show, with the line that they are not current.
     await update($, usage, now => ({ ...now, isLoading: false, problem: 'failed' }))
   } finally {
     isCounting = false
   }
+  await checkStreak($)
   await checkAwards($)
 }
 
@@ -49,6 +54,13 @@ export async function toggleUsage($: EngineInterface): Promise<boolean> {
   await update($, view, was => ({ ...was, isOpen }))
   await $.store.set('isUsageOpen', isOpen)
   return isOpen
+}
+
+// Where the days are that his flame counts.
+export async function showDays($: EngineInterface): Promise<void> {
+  const { isOpen, tab } = await read($, view)
+  if (!isOpen || tab === 'overview') await toggleUsage($)
+  await update($, view, was => ({ ...was, tab: 'overview' as const }))
 }
 
 async function playGame($: EngineInterface, game: Game): Promise<void> {
@@ -110,7 +122,7 @@ export function registerUsage(on: On): void {
     const isWide = columns >= 84
     const isTight = columns < 54
     // Its tabs, and beside them the ranges, are two rows where one is too short.
-    const isStacked = columns < 68
+    const isStacked = columns < 74
 
     const brief = data && words.brief(
       amount(figures({ ...data, days: { [data.today]: data.days[data.today] ?? { messages: 0, hours: [], tokens: {}, sessions: [] } } }, 'all').tokens),
@@ -134,7 +146,7 @@ export function registerUsage(on: On): void {
     const lines = isWide ? 10 : 11.5
 
     const showTab = (to: Tab) => () => update($, view, was => ({ ...was, tab: to }))
-    const showRange = (to: Range) => () => update($, view, was => ({ ...was, range: to }))
+    const showRange = (to: Range) => () => update($, view, was => ({ ...was, range: to, tab: was.tab === 'year' ? 'overview' : was.tab }))
 
     const overview = (from: UsageData) => {
       const sum = figures(from, range)
@@ -246,22 +258,29 @@ export function registerUsage(on: On): void {
     }
     const body = settings ? settings.body
       : tab === 'games' ? await arcade()
+      : tab === 'year' && data ? await showOf($, table, data, await lookOf($), lines)
       : tab === 'trophies' ? await drawTrophies($, table, room, lines, to => playGame($, to))
       : data === undefined ? <Text color="inactive">{problem ?? words.counting}</Text>
       : tab === 'days' ? days(data) : tab === 'models' ? models(data) : overview(data)
-    const foot = fit(settings?.foot ?? (tab === 'games' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
+    const foot = fit(settings?.foot ?? (tab === 'games' ? play.help[game] : undefined) ?? (tab === 'trophies' ? play.shelfHint : undefined) ?? (tab === 'year' && data ? words.feast.year.foot(dayName(Object.keys(data.days).filter(day => day.startsWith(String(yearOn(data)))).sort()[0] ?? data.today, words)) : undefined) ?? problem ?? (data ? words.foot(data.time) : ' '), columns)
     const toggleSettings = () => update($, view, was => ({ ...was, tab: was.tab === 'settings' ? was.last : 'settings', last: was.tab === 'settings' ? was.last : was.tab }))
 
-    // Beside the settings' own there is room for these in a wide panel alone.
-    const tabs = settings && !isWide && !isStacked ? pill(table, 'settings-back', words.closeSettings, false, toggleSettings, '‹')
+    // Beside the settings' own there is room for these in a wide panel alone; a
+    // narrow one has two rows for the settings' own.
+    const back = pill(table, 'settings-back', words.closeSettings, false, toggleSettings, '‹')
+    const tabs = settings && columns < 88 ? [back, ...(isStacked ? settings.tabs.slice(0, 3) : [])]
       : TABS.map(key => pill(table, `tab-${key}`, key === 'trophies' ? play.trophies : key === 'games' ? play.arcade : words[key], tab === key, showTab(key)))
-    const beside = settings ? settings.tabs
+    const beside = settings ? (isStacked ? settings.tabs.slice(3) : settings.tabs)
       : tab === 'trophies' ? <Box height={1.5} alignItems="center" paddingX="sm"><Text color="inactive" tabular>{await shelfCount($)}</Text></Box>
       : tab === 'games' ? GAMES.map(one => pill(table, `game-${one}`, play.games[one], one === game, () => playGame($, one)))
-      : RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key, showRange(key)))
+      : [
+        ...RANGES.map((key, i) => pill(table, `range-${key}`, words.ranges[i] ?? key, range === key && tab !== 'year', showRange(key))),
+        data ? pill(table, 'tab-year', `✦ ${yearOn(data)}`, tab === 'year', showTab('year')) : null,
+      ]
 
-    return (
-      <Box flexDirection="column" gap={GAP}>
+    const festive = await festiveNow($)
+    const panel = (
+      <Box position="relative" flexDirection="column" gap={GAP}>
         <Box justifyContent="space-between" alignItems="center" gap="sm">
           {bar}
           <Box gap={0.5} alignItems="center">
@@ -276,6 +295,15 @@ export function registerUsage(on: On): void {
         </Box>
         <Box flexDirection="column" height={lines} overflow="hidden">{body}</Box>
         <Text size="footnote" color="inactive" wrap="truncate-end">{foot}</Text>
+      </Box>
+    )
+    // Behind it, and never before it: what is absolute lies over what comes before.
+    return festive === undefined ? panel : (
+      <Box position="relative" flexDirection="column">
+        <Box position="absolute" top={0} bottom={0} left={0} right={0} overflow="hidden">
+          <Client key="sky" module="./sky.tsx" props={{ id: festive.id } satisfies SkyProps} width="100%" height="100%" />
+        </Box>
+        {panel}
       </Box>
     )
   })

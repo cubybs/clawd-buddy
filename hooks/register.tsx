@@ -4,10 +4,13 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Mode } from '../types'
 import type { BuddyProps } from './buddy'
 import { startAwards } from './awards'
+import { widthOf } from './buddy'
+import { specOf } from './holidays'
+import { festiveNow, giftNow, lightUp, startParty, streakNow } from './party'
 import { petNow, startPets } from './pet-page'
-import { registerSettings, startSettings } from './settings'
+import { openGift, registerSettings, startSettings } from './settings'
 import { languageNow } from './speech'
-import { lookOf, refreshUsage, registerUsage, startUsage, toggleUsage } from './usage-panel'
+import { lookOf, refreshUsage, registerUsage, showDays, startUsage, toggleUsage } from './usage-panel'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
@@ -64,6 +67,7 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     await go($, 'hello')
+    await startParty($)
     await startSettings($)
     await startPets($)
     await startAwards($)
@@ -75,6 +79,7 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       isBusy = true
       await go($, 'think')
+      await lightUp($)
     } else {
       agents.add(e.agentId)
       await update($, crew, () => agents.size)
@@ -148,7 +153,8 @@ export const register: Register = on => {
       if (current !== 'poke') before = current
       await go($, 'poke')
       await toggleUsage($)
-    }
+    } else if (e.data === 'flame') await showDays($)
+    else if (e.data === 'feast') await openGift($)
     return next(e)
   })
 
@@ -161,14 +167,21 @@ export const register: Register = on => {
     const look = await lookOf($)
     const pet = await petNow($)
     const { hello, words } = await languageNow($)
-    const width = pet ? 18 : 14
+    const burn = await streakNow($)
+    const flame = burn ? { ...burn, said: burn.isLit ? words.feast.streak(burn.days) : `${words.feast.streak(burn.days)}\n${words.feast.notYet}` } : null
+    const day = await festiveNow($)
+    const isGift = (await giftNow($)) !== undefined
+    const feast = day ? { id: day.id, isGift, said: isGift ? words.feast.gift : words.feast.names[day.id] } : null
+    // On New Year's Eve it is the year to come.
+    const call = day?.id === 'newyear' ? `${day.year + (day.isNew ? 0 : 1)}!` : day && specOf(day.id).hello
+    const width = widthOf({ pet, flame, feast })
     const { Box, Client } = $.ui.resolve(e)
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
         <Box position="absolute" anchor="above" right={0} width={width} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: words.modes[now], hello, helpers, pet, ...look } satisfies BuddyProps} width={width} height={3} />
+          <Client key="buddy" module="./buddy.tsx" props={{ mode: now, words: day?.id === 'april' ? words.feast.april : words.modes[now], hello: call ?? hello, helpers, pet, flame, feast, ...look } satisfies BuddyProps} width={width} height={3} />
         </Box>
       </Box>
     )

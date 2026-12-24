@@ -86,6 +86,8 @@ export const SHOES: readonly Shoe[] = [
 ]
 
 // The bow is one more, which `/bow` puts on too.
-export const EXTRAS = ['glasses', 'shades', 'mustache'] as const
+export const EXTRAS = ['glasses', 'shades', 'mustache', 'antlers', 'stars', 'ears', 'pumpkin'] as const
+// They cover his eyes: one at a time.
+export const EYEWEAR: readonly string[] = ['glasses', 'shades', 'stars']
 
 export const PIECES: Record<Slot, readonly { id: Piece; color: string; lock?: Trophy }[]> = { hat: HATS, outfit: OUTFITS, shoes: SHOES }

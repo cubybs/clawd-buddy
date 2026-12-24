@@ -77,16 +77,34 @@ const LETTERS: Record<string, readonly string[]> = {
   H: ['# #', '# #', '###', '# #', '# #'], I: ['#', '#', '#', '#', '#'], J: ['  #', '  #', '  #', '# #', '###'],
   L: ['#  ', '#  ', '#  ', '#  ', '###'], M: ['#   #', '## ##', '# # #', '#   #', '#   #'], O: ['###', '# #', '# #', '# #', '###'],
   S: ['###', '#  ', '###', '  #', '###'], T: ['###', ' # ', ' # ', ' # ', ' # '], U: ['# #', '# #', '# #', '# #', '###'],
+  B: ['## ', '# #', '## ', '# #', '## '], K: ['# #', '# #', '## ', '# #', '# #'],
+  0: ['###', '# #', '# #', '# #', '###'], 1: [' # ', '## ', ' # ', ' # ', '###'], 2: ['###', '  #', '###', '#  ', '###'], 3: ['###', '  #', '###', '  #', '###'], 4: ['# #', '# #', '###', '  #', '  #'],
+  5: ['###', '#  ', '###', '  #', '###'], 6: ['###', '#  ', '###', '# #', '###'], 7: ['###', '  #', '  #', '  #', '  #'], 8: ['###', '# #', '###', '# #', '###'], 9: ['###', '# #', '###', '  #', '###'],
+  '.': [' ', ' ', ' ', ' ', '#'], ',': ['  ', '  ', '  ', ' #', '# '], ':': [' ', '#', ' ', '#', ' '], '♥': [' # # ', '#####', '#####', ' ### ', '  #  '],
   '!': ['#', '#', '#', ' ', '#'], '¡': ['#', ' ', '#', '#', '#'],
 }
 export const canSay = (words: string) => [...words.replace('Á', 'A')].every(letter => letter in LETTERS)
+
+// A number, or what else has letters here, from the top left and five tall.
+export const spell = (text: string, ink: string): { rects: Rect[]; wide: number } => {
+  const rects: Rect[] = []
+  let x = 0
+  for (const letter of text) {
+    const shape = LETTERS[letter] ?? []
+    shape.forEach((row, y) => {
+      for (const run of row.matchAll(/#+/g)) rects.push([x + (run.index ?? 0), y, run[0].length, 1, ink])
+    })
+    x += (shape[0]?.length ?? 0) + 1
+  }
+  return { rects, wide: Math.max(0, x - 1) }
+}
 
 // A bubble at the right edge of the grid, as wide as what it says.
 export const bubble = (words: string, paper: string, ink: string): Rect[] => {
   const rects: Rect[] = []
   let x = 0
   for (const letter of words) {
-    const isMark = letter === '!' || letter === '¡'
+    const isMark = /[!¡♥]/.test(letter)
     if (letter === '!') x++
     const shape = LETTERS[letter === 'Á' ? 'A' : letter] ?? []
     if (letter === 'Á') rects.push([x + 1, -1, 2, 1, ink])

@@ -1,21 +1,25 @@
 import type { ClientModule } from 'claude-code'
 
-import type { Mode } from '../types'
+import type { Holiday, Mode } from '../types'
 import { DARK, asideOf, beat, body, hop, shift } from './figure'
 import type { Look } from './figure'
 import { bubble } from './flags'
-import { PET_TALL, PET_WIDE, petAt } from './pets'
+import { DECO_TALL, airOf, decoAt, giftAt } from './holidays'
+import { PET_TALL, petAt } from './pets'
 import type { Mood } from './pets'
 import { CUP } from './sprites'
+import { FLAME_TALL, flameAt } from './streak'
+import type { Burning } from './streak'
 import type { Rect } from './wardrobe'
 
-// A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square. A
-// pet has four cells more, to his left.
+// A 48 by 28 grid over 14 by 3 character cells keeps the pixels near square.
+// What stands to his left has four cells more each: his flame next to him, then
+// his pet, then what a holiday brings.
 export const COLUMNS = 14
-export const PET_COLUMNS = 4
+export const SIDE_COLUMNS = 4
 const ROWS = 3
 const PX = COLUMNS / 48
-const LEFT = PET_COLUMNS / PX
+const SIDE = SIDE_COLUMNS / PX
 const PY = ROWS / 28
 
 const PAPER = '#F5F4EE'
@@ -175,10 +179,26 @@ const petted = (kind: string, color: string, mode: Mode, t: number, since: numbe
   ]
 }
 
-export type BuddyProps = { mode: Mode; words: string; hello: string; helpers: number; pet: { kind: string; color: string; name: string } | null } & Look
-type State = { t: number; pointed: 'him' | 'pet' | undefined; since?: number }
+export type BuddyProps = {
+  mode: Mode
+  words: string
+  hello: string
+  helpers: number
+  pet: { kind: string; color: string; name: string } | null
+  // Its days, and what is said of them, a line each.
+  flame: (Burning & { said: string }) | null
+  // The holiday, and whether its present is still to be opened.
+  feast: { id: Holiday; isGift: boolean; said: string } | null
+} & Look
+type Part = 'him' | 'flame' | 'pet' | 'feast'
+type State = { t: number; pointed: Part | undefined; since?: number }
 
-const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: count, pet, ...look }, surface) => {
+// From the left; the rest is him.
+const partsOf = ({ pet, flame, feast }: Pick<BuddyProps, 'pet' | 'flame' | 'feast'>): Part[] =>
+  [...(feast ? ['feast'] as const : []), ...(pet ? ['pet'] as const : []), ...(flame ? ['flame'] as const : [])]
+export const widthOf = (props: Pick<BuddyProps, 'pet' | 'flame' | 'feast'>): number => COLUMNS + partsOf(props).length * SIDE_COLUMNS
+
+const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: count, pet, flame, feast, ...look }, surface) => {
   const { Box, Text } = surface.elements
   const state = surface.state ?? { t: 1, pointed: undefined }
 
@@ -191,14 +211,16 @@ const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: c
       }
     })
   }
+  const parts = partsOf({ pet, flame, feast })
+  const width = COLUMNS + parts.length * SIDE_COLUMNS
   // Set at every call: the pet may have come or gone.
   surface.onPointer(e => {
     const now = surface.state
     if (now === undefined) return
-    const on = pet && (e.fine?.x ?? e.x + 0.5) < PET_WIDE * PX ? 'pet' : 'him'
+    const on = parts[Math.floor((e.fine?.x ?? e.x + 0.5) / SIDE_COLUMNS)] ?? 'him'
     if (e.type === 'down') {
       if (on === 'pet') surface.setState({ ...now, since: now.t })
-      else surface.post('poke')
+      else surface.post(on === 'him' ? 'poke' : on)
     } else {
       const pointed = e.type === 'leave' ? undefined : on
       if (pointed !== now.pointed) surface.setState({ ...now, pointed })
@@ -207,21 +229,32 @@ const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: c
 
   const { t, pointed, since } = state
   const him = [...body(mode, t, look), ...props(mode, t, asideOf(look), hello), ...helpers(mode, count, t)]
-  const rects = pet ? [...shift(him, LEFT, 0), ...petted(pet.kind, pet.color, mode, t, since)] : him
+  const beside = (part: Part): Rect[] =>
+    part === 'pet' && pet ? petted(pet.kind, pet.color, mode, t, since)
+    : part === 'flame' && flame ? shift(flameAt(flame, t), 0, 28 - FLAME_TALL)
+    : part === 'feast' && feast ? shift(feast.isGift ? giftAt(feast.id, t) : decoAt(feast.id, t), 0, 28 - DECO_TALL) : []
+  const all = [
+    ...(feast ? airOf(feast.id, t, width / PX, 28, parts.length + 6) : []),
+    ...shift(him, parts.length * SIDE, 0),
+    ...parts.flatMap((part, i) => shift(beside(part), i * SIDE, 0)),
+  ]
+  // Nothing sticks out at the bottom, where the prompt begins.
+  const rects = all.map(([x, y, w, h, c]): Rect => [x, y, w, Math.min(h, 28 - y), c]).filter(([, , , h]) => h > 0)
+  const said = pointed === 'pet' && pet ? pet.name : pointed === 'flame' && flame ? flame.said : pointed === 'feast' && feast ? feast.said : words
 
   return (
-    <Box width={COLUMNS + (pet ? PET_COLUMNS : 0)} height={ROWS}>
+    <Box width={width} height={ROWS}>
       {rects.map(([x, y, wide, tall, color]) => (
         <Box position="absolute" left={x * PX} top={y * PY} width={wide * PX} height={tall * PY} backgroundColor={color} />
       ))}
       {mode === 'sleep' && (
-        <Box position="absolute" left={9 + (pet ? PET_COLUMNS : 0)} top={t % 16 < 8 ? 0.4 : 0.1}>
+        <Box position="absolute" left={9 + width - COLUMNS} top={t % 16 < 8 ? 0.4 : 0.1}>
           <Text dimColor>zz</Text>
         </Box>
       )}
       {pointed && (
-        <Box position="absolute" right={0} top={0} backgroundColor={DARK}>
-          <Text color={PAPER} wrap="truncate-end">{pointed === 'pet' && pet ? pet.name : words}</Text>
+        <Box position="absolute" right={0} top={0} flexDirection="column" alignItems="flex-end" backgroundColor={DARK}>
+          {said.split('\n').map(line => <Text color={PAPER} wrap="truncate-end">{line}</Text>)}
         </Box>
       )}
     </Box>
