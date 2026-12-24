@@ -158,7 +158,7 @@ Three trophies are secrets, each with a game behind it. Their hints are on the s
 <details>
 <summary>Spoiler: where the games are</summary>
 
-- **Jump:** click him five times, fast.
+- **Jump:** click him five times, fast. The panel waits until you are done.
 - **Catch:** click his pet five times, fast.
 - **Duel:** click the badge of your rank three times, fast.
 

@@ -369,17 +369,28 @@ test('five quick clicks on him lead to a game, and its score is kept', async ($,
   await click(1, 1_000)
   expect((await now()).isSitting).toBe(false)
 
-  await click(4, 200)
-  expect((await now()).mode).toBe('poke')
-  await click(1, 200)
-  expect((await now()).mode).toBe('dizzy')
-  await click(2, 100)
-  await clock.advance(1_500)
+  // The panel would carry him off from under the pointer: it stays as it is
+  // until the last click, whether it is folded or open.
+  const stays = async (isSitting: boolean) => {
+    for (let i = 0; i < 4; i++) {
+      await click(1, 400)
+      expect(await now()).toMatchObject({ mode: 'poke', isSitting })
+    }
+    await click(1, 400)
+    expect(await now()).toMatchObject({ mode: 'dizzy', isSitting })
+    await click(2, 100)
+    expect((await now()).isSitting).toBe(isSitting)
+    await clock.advance(1_500)
+  }
+  await stays(false)
   expect(await ui.find({ type: 'Client', key: 'game' })).toBeDefined()
   expect(toasts.at(-1)).toBe('Secret found · Trophy won: Dizzy')
   expect((saved.awards as Awards).earned.dizzy).toBeDefined()
   await clock.advance(1_500)
-  expect((await now()).mode).toBe('idle')
+  expect(await now()).toMatchObject({ mode: 'idle', isSitting: true })
+  await ui.press({ key: 'tab-overview' })
+  await stays(true)
+  expect(await ui.find({ type: 'Client', key: 'game' })).toBeDefined()
   await him.unmount()
 
   const says = async () => (await ui.findAll({ type: 'Text', in: 'game' })).map(found => found.text)

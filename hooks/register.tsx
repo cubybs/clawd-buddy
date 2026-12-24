@@ -44,11 +44,15 @@ let turn = 0
 const SECRET = 5
 const QUICK_MS = 650
 const DIZZY_MS = 1_300
+// He moves with the panel, from under the pointer: so it waits this long for
+// another click before it opens or folds.
+const REST_MS = 450
+let pokes = 0
 let clicked = { on: '', at: 0, times: 0 }
 
-async function countClick($: EngineInterface, on: string): Promise<number> {
+async function countClick($: EngineInterface, on: string, within: number): Promise<number> {
   const at = await $.clock.now()
-  clicked = { on, at, times: clicked.on === on && at - clicked.at < QUICK_MS ? clicked.times + 1 : 1 }
+  clicked = { on, at, times: clicked.on === on && at - clicked.at < within ? clicked.times + 1 : 1 }
   return clicked.times
 }
 
@@ -158,15 +162,19 @@ export const register: Register = on => {
 
   on('ui.message', async ($, e, next) => {
     if (e.data === 'poke') {
-      const times = await countClick($, 'him')
+      const mine = ++pokes
+      const times = await countClick($, 'him', REST_MS)
       if (times > SECRET) return next(e)
       if (!/^(poke|dizzy)$/.test(current)) before = current
       await go($, times === SECRET ? 'dizzy' : 'poke')
-      // The clicks right after the first are a game, not a wish to fold it again.
-      if (times === 1) await toggleUsage($)
       if (times === SECRET) $.clock.after(DIZZY_MS, () => void playGame($, 'run'))
+      else {
+        $.clock.after(REST_MS, () => {
+          if (mine === pokes) void toggleUsage($)
+        })
+      }
     }
-    if (e.data === 'pet' && (await countClick($, 'pet')) === SECRET) await playGame($, 'rain')
+    if (e.data === 'pet' && (await countClick($, 'pet', QUICK_MS)) === SECRET) await playGame($, 'rain')
     return next(e)
   })
 

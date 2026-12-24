@@ -279,9 +279,16 @@ test('a click on him opens the panel, and he sits down on it', async ($, on) => 
   const isSitting = async () => ((await him.find({ type: 'Client' }))?.props as { props: { isSitting: boolean } }).props.isSitting
   expect(await isSitting()).toBe(false)
   await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
+  await clock.advance(500)
   expect(await isSitting()).toBe(true)
   await clock.advance(1_000)
+  // A double click is one wish.
   await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
+  await clock.advance(150)
+  await him.pointer({ type: 'down', x: 5, y: 2, button: 'left' })
+  await clock.advance(500)
+  expect(await isSitting()).toBe(false)
+  await clock.advance(1_000)
   expect(await isSitting()).toBe(false)
   await him.unmount()
 })
