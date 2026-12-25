@@ -11,6 +11,9 @@ let poses = 0
 let struck: Mode | undefined
 let before: Mode = 'idle'
 
+// Whether he was asked for it, and does not do it by himself.
+export const isStruck = (pose: Mode): boolean => struck === pose
+
 // For a moment he does something else, then goes on with what he did, unless
 // something new has come up meanwhile.
 export async function strike($: EngineInterface, pose: Mode, ms: number): Promise<void> {

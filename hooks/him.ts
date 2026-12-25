@@ -5,8 +5,10 @@ import type { BuddyProps } from './buddy'
 import { specOf } from './holidays'
 import { festiveNow, giftNow, streakNow } from './party'
 import { petNow } from './pet-page'
+import { isStruck } from './pose'
 import { dressNow } from './settings'
 import { languageNow } from './speech'
+import { viewNow } from './view'
 
 // All there is to know to draw him, beside the prompt or in his room.
 
@@ -19,11 +21,15 @@ export async function himNow($: EngineInterface): Promise<Omit<BuddyProps, 'isSi
   const burn = await streakNow($)
   const day = await festiveNow($)
   const isGift = (await giftNow($)) !== undefined
+  // On New Year's Eve it is the year to come.
+  const festive = day?.id === 'newyear' ? `${day.year + (day.isNew ? 0 : 1)}!` : day && specOf(day.id).hello
+  // At the languages he shows how the one picked says it, whatever day it is.
+  const { isOpen, at } = await viewNow($)
+  const isPlain = (isOpen && at === 'language') || isStruck('hello')
   return {
     mode: now,
     words: day?.id === 'april' ? words.feast.april : words.modes[now],
-    // On New Year's Eve it is the year to come.
-    hello: (day?.id === 'newyear' ? `${day.year + (day.isNew ? 0 : 1)}!` : day && specOf(day.id).hello) ?? hello,
+    hello: isPlain ? hello : festive ?? hello,
     helpers: await read($, crew),
     pet: await petNow($),
     flame: burn ? { ...burn, said: burn.isLit ? words.feast.streak(burn.days) : `${words.feast.streak(burn.days)}\n${words.feast.notYet}` } : null,

@@ -219,6 +219,29 @@ test('on Christmas Eve he is dressed up, and there is a present to open', async 
   expect(((await props()) as unknown as { flame: unknown }).flame).toBe(null)
 })
 
+for (const [today, festive] of [['2026-12-24', 'HOHO!'], ['2026-12-31', '2027!'], ['2026-02-14', '♥♥♥'], ['2026-10-31', 'BOO!']] as const) test(`on ${today} he still greets in the language that is picked`, async ($, on) => {
+  const { clock } = world(on, { ...DATA, today, time: '10:00' })
+  await $.session.start(START)
+  await clock.advance(9000)
+  const ui = await $.ui.mount(BAND)
+  const says = async () => {
+    const { mode, hello } = (await ui.find({ type: 'Client', key: 'room' }))?.props.props as { mode: string; hello: string }
+    return [mode, hello]
+  }
+  await ui.press({ key: 'usage-toggle' })
+  expect(await says()).toEqual(['idle', festive])
+  await ui.press({ key: 'spot-language' })
+  for (const [id, hello] of [['de', 'HALLO!'], ['es', '¡HOLA!'], ['en', 'HI!']] as const) {
+    await ui.press({ key: `language-${id}` })
+    expect(await says()).toEqual(['hello', hello])
+  }
+  // He says it to the end, also if the page is left meanwhile; then it is the holiday's again.
+  await ui.press({ key: 'room-back' })
+  expect(await says()).toEqual(['hello', 'HI!'])
+  await clock.advance(3000)
+  expect(await says()).toEqual(['idle', festive])
+})
+
 test('a holiday is tried out for a while, and a birthday is kept', async ($, on) => {
   const { clock, saved, toasts } = world(on, { ...DATA, today: '2026-11-11', time: '10:00' })
   await $.session.start(START)
