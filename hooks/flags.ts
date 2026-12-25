@@ -71,7 +71,7 @@ export const waving = ({ rects }: Flag, t: number): Rect[] =>
     return strips
   })
 
-// The letters of his greetings, five pixels tall.
+// The letters of his greetings and of a pet's name, five pixels tall.
 const LETTERS: Record<string, readonly string[]> = {
   A: [' # ', '# #', '###', '# #', '# #'], C: ['###', '#  ', '#  ', '#  ', '###'], E: ['###', '#  ', '## ', '#  ', '###'],
   H: ['# #', '# #', '###', '# #', '# #'], I: ['#', '#', '#', '#', '#'], J: ['  #', '  #', '  #', '# #', '###'],
@@ -82,6 +82,18 @@ const LETTERS: Record<string, readonly string[]> = {
   5: ['###', '#  ', '###', '  #', '###'], 6: ['###', '#  ', '###', '# #', '###'], 7: ['###', '  #', '  #', '  #', '  #'], 8: ['###', '# #', '###', '# #', '###'], 9: ['###', '# #', '###', '  #', '###'],
   '.': [' ', ' ', ' ', ' ', '#'], ',': ['  ', '  ', '  ', ' #', '# '], ':': [' ', '#', ' ', '#', ' '], '♥': [' # # ', '#####', '#####', ' ### ', '  #  '],
   '!': ['#', '#', '#', ' ', '#'], '¡': ['#', ' ', '#', '#', '#'],
+  D: ['## ', '# #', '# #', '# #', '## '], F: ['###', '#  ', '## ', '#  ', '#  '], G: ['###', '#  ', '# #', '# #', '###'], N: ['#  #', '## #', '# ##', '#  #', '#  #'],
+  P: ['###', '# #', '###', '#  ', '#  '], Q: ['### ', '# # ', '# # ', '# # ', '####'], R: ['## ', '# #', '## ', '# #', '# #'], V: ['# #', '# #', '# #', '# #', ' # '],
+  W: ['#   #', '#   #', '# # #', '## ##', '#   #'], X: ['# #', '# #', ' # ', '# #', '# #'], Y: ['# #', '# #', ' # ', ' # ', ' # '], Z: ['###', '  #', ' # ', '#  ', '###'],
+  Ä: [' # ', '# #', '###', '# #', '# #'], Ö: ['###', '# #', '# #', '# #', '###'], Ü: ['# #', '# #', '# #', '# #', '###'],
+  ' ': ['  ', '  ', '  ', '  ', '  '], '-': ['  ', '  ', '##', '  ', '  '], "'": ['#', '#', ' ', ' ', ' '], '?': ['###', '  #', ' ##', '   ', ' # '], '&': [' #  ', '# # ', ' #  ', '# # ', ' # #'],
+}
+const PLAIN: Record<string, string> = { Ł: 'L', Ø: 'O', Đ: 'D', Æ: 'AE', Œ: 'OE', '’': "'", '–': '-', _: '-', '❤': '♥' }
+// As it is spelled with them: without most marks, and none if there is no letter for
+// one of its own.
+export const spelled = (text: string): string | undefined => {
+  const letters = [...text.toUpperCase().normalize('NFC')].map(one => (one in LETTERS ? one : PLAIN[one] ?? one.normalize('NFD').replace(/[\u0300-\u036F\uFE0F]/g, ''))).join('')
+  return letters.trim() !== '' && [...letters].every(one => one in LETTERS) ? letters : undefined
 }
 export const canSay = (words: string) => [...words.replace('Á', 'A')].every(letter => letter in LETTERS)
 
@@ -94,6 +106,7 @@ export const spell = (text: string, ink: string): { rects: Rect[]; wide: number 
     shape.forEach((row, y) => {
       for (const run of row.matchAll(/#+/g)) rects.push([x + (run.index ?? 0), y, run[0].length, 1, ink])
     })
+    if (/[ÄÖÜ]/.test(letter)) rects.push([x, -2, 1, 1, ink], [x + 2, -2, 1, 1, ink])
     x += (shape[0]?.length ?? 0) + 1
   }
   return { rects, wide: Math.max(0, x - 1) }

@@ -32,6 +32,9 @@ export const shift = (rects: readonly Rect[], dx: number, dy: number) =>
   rects.map(([x, y, w, h, c]): Rect => [x + dx, y + dy, w, h, c])
 
 export const beat = (t: number) => (t % 4 < 2 ? 0 : 1)
+// Where nothing but breathing and blinking goes on, every other picture will do; the
+// beats above are made of two.
+export const evenAfter = (t: number) => (t + 2) & ~1
 export const hop = (t: number) => [0, 1, 2, 1][t % 4] ?? 0
 
 const bowAt = (x: number, y: number): Rect[] => [

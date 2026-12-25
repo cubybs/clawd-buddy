@@ -4,11 +4,12 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Mode } from '../types'
 import type { BuddyProps } from './buddy'
 import { startAwards } from './awards'
-import { widthOf } from './buddy'
+import { stillBeside, widthOf } from './buddy'
 import { refreshUsage, startCounter } from './counter'
 import { himNow } from './him'
 import { lightUp, startParty } from './party'
 import { careFor, startCare, startPets } from './pet-page'
+import { registerRest, restNow, startRest, stilled } from './rest'
 import { lookFrom, openStreak, registerRoom } from './room-panel'
 import { openGift, registerSettings, startSettings } from './settings'
 import { languageNow } from './speech'
@@ -71,8 +72,10 @@ export const register: Register = on => {
   registerSettings(on)
   registerRoom(on)
   registerUltra(on)
+  registerRest(on)
 
   on('session.start', async ($, e, next) => {
+    await startRest($)
     await go($, 'hello')
     await startParty($)
     await startSettings($)
@@ -176,7 +179,8 @@ export const register: Register = on => {
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     // A terminal has whole cells only, too coarse for these pixels.
     if (e.surface !== 'desktop') return next(e)
-    const { Box, Client } = $.ui.resolve(e)
+    const isResting = await restNow($)
+    const { Box, Client } = stilled($.ui.resolve(e), isResting)
     // He is at home then.
     if ((await viewNow($)).isOpen) return <Box width={0} height={1} />
 
@@ -199,12 +203,13 @@ export const register: Register = on => {
       )
     }
     const width = widthOf(him)
+    const props: BuddyProps = { ...him, isSitting: false }
 
     // Width 0 takes no room beside the prompt; the inner Box floats over the chat.
     return (
       <Box mono width={0} height={1}>
         <Box position="absolute" anchor="above" right={0} width={width} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ ...him, isSitting: false } satisfies BuddyProps} width={width} height={3} />
+          {isResting ? stillBeside(props).map(([x, y, wide, tall, color]) => <Box position="absolute" left={x} top={y} width={wide} height={tall} backgroundColor={color} />) : <Client key="buddy" module="./buddy.tsx" props={props} width={width} height={3} />}
         </Box>
       </Box>
     )

@@ -85,6 +85,8 @@ declare module 'claude-code' {
       // The trophy looked at.
       shelf: Shaped<{ picked: string }>
       pet: Shaped<Owned>
+      // The app took down what moves, and a still picture stands in for it.
+      rest: boolean
       // `paint` is what the wheel colors, as `colors` names it.
       settings: Shaped<{ paint: string }>
       wear: Shaped<Wearing>

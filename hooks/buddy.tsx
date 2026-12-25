@@ -2,7 +2,7 @@ import type { ClientModule } from 'claude-code'
 
 import type { Holiday, Mode } from '../types'
 import { helpers, props } from './acts'
-import { DARK, asideOf, body, shift } from './figure'
+import { DARK, asideOf, body, evenAfter, shift } from './figure'
 import type { Look } from './figure'
 import { DECO_TALL, airOf, decoAt, giftAt } from './holidays'
 import { PET_TALL, petAt } from './pets'
@@ -49,12 +49,34 @@ export type BuddyProps = {
   feast: { id: Holiday; isGift: boolean; said: string } | null
 } & Look
 type Part = 'him' | 'flame' | 'pet' | 'feast'
-type State = { t: number; pointed: Part | undefined; since?: number }
+type State = { t: number; pointed: Part | undefined; since?: number; isCalm?: boolean }
 
 // From the left; the rest is him.
 const partsOf = ({ pet, flame, feast }: Pick<BuddyProps, 'pet' | 'flame' | 'feast'>): Part[] =>
   [...(feast ? ['feast'] as const : []), ...(pet ? ['pet'] as const : []), ...(flame ? ['flame'] as const : [])]
 export const widthOf = (props: Pick<BuddyProps, 'pet' | 'flame' | 'feast'>): number => COLUMNS + partsOf(props).length * SIDE_COLUMNS
+
+// He and what is beside him, in the grid of figure.ts with him at the right.
+const sceneOf = ({ mode, hello, helpers: count, pet, flame, feast, ...look }: Omit<BuddyProps, 'words'>, t: number, since?: number): Rect[] => {
+  const parts = partsOf({ pet, flame, feast })
+  const width = COLUMNS + parts.length * SIDE_COLUMNS
+  const him = [...body(mode, t, look), ...props(mode, t, asideOf(look), hello), ...helpers(mode, count, t)]
+  const beside = (part: Part): Rect[] =>
+    part === 'pet' && pet ? petted(pet.kind, pet.color, mode, t, since)
+    : part === 'flame' && flame ? shift(flameAt(flame, t), 0, 28 - FLAME_TALL)
+    : part === 'feast' && feast ? shift(feast.isGift ? giftAt(feast.id, t) : decoAt(feast.id, t), 0, 28 - DECO_TALL) : []
+  const all = [
+    ...(feast ? airOf(feast.id, t, width / PX, 28, parts.length + 6) : []),
+    ...shift(him, parts.length * SIDE, 0),
+    ...parts.flatMap((part, i) => shift(beside(part), i * SIDE, 0)),
+  ]
+  // Nothing sticks out at the bottom, where the prompt begins.
+  return all.map(([x, y, w, h, c]): Rect => [x, y, w, Math.min(h, 28 - y), c]).filter(([, , , h]) => h > 0)
+}
+
+// For once keeping still, in columns and rows.
+export const stillBeside = (props: BuddyProps): Rect[] =>
+  sceneOf({ ...props, mode: props.mode === 'sleep' ? 'sleep' : 'idle' }, 4).map(([x, y, w, h, c]): Rect => [x * PX, y * PY, w * PX, h * PY, c])
 
 const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: count, pet, flame, feast, ...look }, surface) => {
   const { Box, Text } = surface.elements
@@ -62,13 +84,16 @@ const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: c
 
   if (surface.state === undefined) {
     surface.setState(state)
+    let ticks = 0
     surface.every(120, () => {
       const now = surface.state
-      if (now && surface.isWindowFocused && !surface.isMotionReduced) {
-        surface.setState({ ...now, t: now.t + 1 })
+      if (now && surface.isWindowFocused && !surface.isMotionReduced && !(now.isCalm && ++ticks % 2 !== 0)) {
+        surface.setState({ ...now, t: now.isCalm ? evenAfter(now.t) : now.t + 1 })
       }
     })
   }
+  const isCalm = /^(idle|sleep)$/.test(mode) && !feast?.isGift && (state.since === undefined || state.t - state.since > GLAD)
+  if (surface.state !== undefined && state.isCalm !== isCalm) surface.setState({ ...state, isCalm })
   const parts = partsOf({ pet, flame, feast })
   const width = COLUMNS + parts.length * SIDE_COLUMNS
   // Set at every call: the pet may have come or gone.
@@ -86,18 +111,7 @@ const Buddy: ClientModule<BuddyProps, State> = ({ mode, words, hello, helpers: c
   })
 
   const { t, pointed, since } = state
-  const him = [...body(mode, t, look), ...props(mode, t, asideOf(look), hello), ...helpers(mode, count, t)]
-  const beside = (part: Part): Rect[] =>
-    part === 'pet' && pet ? petted(pet.kind, pet.color, mode, t, since)
-    : part === 'flame' && flame ? shift(flameAt(flame, t), 0, 28 - FLAME_TALL)
-    : part === 'feast' && feast ? shift(feast.isGift ? giftAt(feast.id, t) : decoAt(feast.id, t), 0, 28 - DECO_TALL) : []
-  const all = [
-    ...(feast ? airOf(feast.id, t, width / PX, 28, parts.length + 6) : []),
-    ...shift(him, parts.length * SIDE, 0),
-    ...parts.flatMap((part, i) => shift(beside(part), i * SIDE, 0)),
-  ]
-  // Nothing sticks out at the bottom, where the prompt begins.
-  const rects = all.map(([x, y, w, h, c]): Rect => [x, y, w, Math.min(h, 28 - y), c]).filter(([, , , h]) => h > 0)
+  const rects = sceneOf({ mode, hello, helpers: count, pet, flame, feast, ...look }, t, since)
   const said = pointed === 'pet' && pet ? pet.name : pointed === 'flame' && flame ? flame.said : pointed === 'feast' && feast ? feast.said : words
 
   return (

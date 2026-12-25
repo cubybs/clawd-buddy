@@ -184,8 +184,8 @@ the chat box; type it again to take it off.
 </p>
 
 Click the basket and pick a duck, a cat, a dog or a snail, and give it a name. An owl, a
-ghost, a dragon and a unicorn wait for a trophy. The pet lies in its basket, stands beside
-him when the room is folded, and sleeps when he sleeps.
+ghost, a dragon and a unicorn wait for a trophy. The pet lies in its basket with its name
+over it, stands beside him when the room is folded, and sleeps when he sleeps.
 
 Stroke it three times and feed it twice, and its five hearts are full for the day: it then
 catches tokens for you in [Jump](#play-with-him).
@@ -330,7 +330,8 @@ Three songs to pick from:
 - The app hides him while Claude is asking you something.
 - The app gives him half the window at most. In a low one the pages get closer to fit; one lower
   than about 540 pixels still scrolls.
-- He holds still if you've asked for reduced motion.
+- He holds still if you've asked for reduced motion, and for a few seconds when the computer is
+  too busy to draw him.
 - He sends nothing anywhere. What you choose is kept on this computer.
 - If it cannot count, install [Node.js](https://nodejs.org) and click **↻** at the top.
 - Made and tried on Windows. Mac and remote sessions are untested, and so is the music there.

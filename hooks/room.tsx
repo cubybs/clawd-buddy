@@ -6,12 +6,13 @@ import { ATTACKS, ATTACK_LONG, GROW_LONG, aura, grown, lightning, shrunk, strike
 import type { Attack } from './boss'
 import { moodOf } from './buddy'
 import type { BuddyProps } from './buddy'
-import { DARK, asideOf, body, shift } from './figure'
+import { DARK, asideOf, body, evenAfter, shift } from './figure'
 import type { Frame, Look } from './figure'
 import { airOf, giftAt } from './holidays'
 import { COLUMN, LINE } from './parts'
 import { PET_TALL, PET_WIDE, petAt } from './pets'
 import { BED, FEET, FIRE, GIFT, REACH, SKY } from './room-art'
+import { GROUND, embers, placed as placedAt } from './room-still'
 import { flameAt } from './streak'
 import type { Rect } from './wardrobe'
 
@@ -28,6 +29,8 @@ export type RoomProps = Omit<BuddyProps, 'isSitting'> & {
   from: number
   to: number
   isNight: boolean
+  // The name of his pet is written over it.
+  isNamed: boolean
   // Goes up each time his pet is stroked or fed.
   cares: number
   boss: { name: string; attacks: Record<Attack, string>; isLeaving: boolean; size: number } | null
@@ -43,6 +46,8 @@ type State = {
   asked: number
   pointed?: 'him' | 'pet'
   cares: number
+  // Nothing but breathing and blinking: every other picture will do.
+  isCalm?: boolean
   since?: number
   // When he grew into the boss, when he left, when he last struck, and how often.
   grew?: number
@@ -58,11 +63,6 @@ const PAPER = '#F5F4EE'
 const PINK = '#E0647E'
 const FLASH = '#FFC83D'
 const HEART: readonly Rect[] = [[0, 0, 2, 1, PINK], [3, 0, 2, 1, PINK], [0, 1, 5, 1, PINK], [1, 2, 3, 1, PINK], [2, 3, 1, 1, PINK]]
-// Out of his flame, the fire still glows.
-const embers = (t: number): Rect[] => [[162, 77, 3, 2, '#C4502A'], [167, 76, 4, 3, t % 8 < 4 ? '#E8622A' : '#C4502A'], [173, 77, 3, 2, '#C4502A'], [166, 74 - (t % 6), 1, 1, '#F2A72E88']]
-// The middle of his body, and the ground, in the grid of figure.ts.
-const MIDDLE = 20
-const GROUND = 28
 
 const inside = (rects: readonly Rect[], [x, y, w, h]: Frame): Rect[] => rects.flatMap(([left, top, wide, tall, color]): Rect[] => {
   const x0 = Math.max(x, left)
@@ -73,7 +73,7 @@ const inside = (rects: readonly Rect[], [x, y, w, h]: Frame): Rect[] => rects.fl
 })
 const cut = (n: number) => Math.round(n * 1000) / 1000
 
-const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: count, pet, flame, feast, frame, columns, rows, at, from, to, isNight, cares, boss, isArena, ...worn }, surface) => {
+const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: count, pet, flame, feast, frame, columns, rows, at, from, to, isNight, isNamed, cares, boss, isArena, ...worn }, surface) => {
   const { Box, Text } = surface.elements
   const [left, top, w, deep] = frame
   const isStill = surface.isMotionReduced
@@ -83,11 +83,12 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
 
   if (surface.state === undefined) {
     surface.setState(state)
+    let ticks = 0
     surface.every(TICK_MS, () => {
       const now = surface.state
-      if (now === undefined || !surface.isWindowFocused || surface.isMotionReduced) return
+      if (now === undefined || !surface.isWindowFocused || surface.isMotionReduced || (now.isCalm && ++ticks % 2 !== 0)) return
       const far = now.to - now.x
-      surface.setState({ ...now, t: now.t + 1, x: Math.abs(far) <= STRIDE ? now.to : now.x + Math.sign(far) * STRIDE })
+      surface.setState({ ...now, t: now.isCalm ? evenAfter(now.t) : now.t + 1, x: Math.abs(far) <= STRIDE ? now.to : now.x + Math.sign(far) * STRIDE })
     })
   }
   const next: State = { ...state }
@@ -111,6 +112,7 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
     delete next.left
     delete next.struck
   }
+  next.isCalm = /^(idle|sleep)$/.test(mode) && !boss && !feast?.isGift && next.to === next.x && (next.since === undefined || next.t - next.since > GLAD)
   if (Object.keys({ ...state, ...next }).some(key => state[key as keyof State] !== next[key as keyof State])) surface.setState(next)
 
   const { t, x, pointed, since, grew, left: gone, struck, strikes } = next
@@ -157,9 +159,7 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
   ]
   // White-hot in between while he grows, and as he goes.
   const isFlashing = boss !== null && !isGrown && t % 2 === 0
-  const placed = stand.map(([rx, ry, rw, rh, color]): Rect => [
-    x + (rx - MIDDLE + still.shake) * size, FEET + (ry - GROUND) * size, rw * size, rh * size, isFlashing && color.length === 7 ? FLASH : color,
-  ])
+  const placed = placedAt(stand, x + still.shake * size, size).map(([rx, ry, rw, rh, color]): Rect => [rx, ry, rw, rh, isFlashing && color.length === 7 ? FLASH : color])
 
   const isGlad = since !== undefined && t - since < GLAD
   const mood = isGlad ? 'glad' : isNight && mode !== 'done' && mode !== 'cheer' ? 'asleep' : moodOf(mode)
@@ -203,7 +203,7 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
       {mode === 'sleep' && !boss && !isWalking ? (
         <Box position="absolute" left={cut((x + 9 - left) * across)} top={cut((FEET - 21 - top) * down - (t % 16 < 8 ? 0 : 0.3))}><Text color={PAPER}>zz</Text></Box>
       ) : null}
-      {pointed === 'him' && !boss ? label(x, FEET - (look.wear.hat ? 27 : 19), words) : pointed === 'pet' && pet ? label(BED[0] + PET_WIDE / 2, BED[1] - 1, pet.name) : null}
+      {pointed === 'him' && !boss ? label(x, FEET - (look.wear.hat ? 27 : 19), words) : pointed === 'pet' && pet && !isNamed ? label(BED[0] + PET_WIDE / 2, BED[1] - 1, pet.name) : null}
     </Box>
   )
 }

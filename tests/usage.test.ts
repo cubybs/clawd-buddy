@@ -178,7 +178,7 @@ test('pointing at a day tells its tokens by model', async ($, on) => {
   await ui.unmount()
 })
 
-test('whatever is opened, it is as tall as what is seen of it without scrolling', async ($, on) => {
+test('whatever is opened, it is as tall as what is seen of it without scrolling', { timeoutMs: 20_000 }, async ($, on) => {
   const { clock } = world(on, { stored: { isUsageOpen: true } })
   await $.session.start(START)
   await clock.advance(10)

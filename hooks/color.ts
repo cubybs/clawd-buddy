@@ -1,5 +1,9 @@
 // Colors as a person picks them: a hue around the wheel (0 to 360), how strong
 // it is from the middle out, and how bright (both 0 to 1).
+// So much of the other in it.
+export const mixed = (color: string, other: string, by: number): string =>
+  `#${[1, 3, 5].map(i => Math.round(Number.parseInt(color.slice(i, i + 2), 16) * (1 - by) + Number.parseInt(other.slice(i, i + 2), 16) * by).toString(16).padStart(2, '0')).join('')}`
+
 export type Hsv = readonly [hue: number, strength: number, brightness: number]
 
 export const hexOfHsv = ([hue, strength, brightness]: Hsv): string => {

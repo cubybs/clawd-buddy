@@ -1,12 +1,15 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
 import { body, pictureOf } from '../hooks/figure'
+import { spelled } from '../hooks/flags'
 import type { Look } from '../hooks/figure'
 import { GROUND, RUNNER, jump, lineOf, newDuel, newRun, place, runScore, spanOf, stepDuel, stepRun } from '../hooks/games'
 import type { Duel, Run } from '../hooks/games'
+import { tagOf } from '../hooks/name-tag'
 import { PETS, PET_TALL, PET_WIDE, petAt } from '../hooks/pets'
 import { RANKS, TROPHIES, earn, factsOf, standing } from '../hooks/ranks'
 import { RIVALS, rivalRects } from '../hooks/rivals'
+import { BED, HOME, ROOM_WIDE, closeOf, standOf, wholeOf } from '../hooks/room-art'
 import { BADGE, CUP, ICONS, badge, faded, lockOn, sprite } from '../hooks/sprites'
 import { PIECES } from '../hooks/wardrobe'
 import { LANGUAGES } from '../hooks/words'
@@ -425,4 +428,96 @@ test('both games are in the open, and what is won in them is kept', async ($, on
   await ui.press({ key: 'play' })
   expect(await says()).toContain('Click to start')
   await ui.unmount()
+})
+
+test('the name a pet is given is over it, whole and clear of him', () => {
+  for (const name of ['Mia', 'Schnürchen', 'Sir Quacks a lot', 'WWWWWWWWWWWWWWWW', "O'Neil & Zoë-Lou", 'Øyvind 7!']) {
+    for (const [wide, tall] of [[605, 250], [740, 282], [1010, 282], [622, 134]] as const) {
+      const frame = wholeOf(wide, tall)
+      const tag = tagOf(name, '#8A90A8', frame, wide / frame[2], { at: HOME, reach: 20 })
+      if (tag.length === 0) throw new Error(`${name} is not written at ${wide}`)
+      for (const [x, y, w, h] of tag) if (x < frame[0] || x + w > ROOM_WIDE || y < 55 || y + h > BED[1] || (x + w > HOME - 20 && y + h > 99 - 16)) throw new Error(`${name}: ${[x, y, w, h]} at ${wide}`)
+    }
+    // Beside the page he is close to it: then it is before him or over his head.
+    for (const [wide, tall] of [[134, 282], [151, 282], [218, 282], [260, 202], [302, 242]] as const) for (const reach of [12, 20]) {
+      const frame = closeOf('pet', wide, tall)
+      const at = standOf('pet', frame)
+      for (const [x, y, w, h] of tagOf(name, '#8A90A8', frame, wide / frame[2], { at, reach })) {
+        const isIn = x >= frame[0] && y >= frame[1] && (name.startsWith('WW') || x + w <= frame[0] + frame[2])
+        if (!isIn || (x + w > at - reach + 0.01 && y + h > 99 - 16)) throw new Error(`${name}: ${[x, y, w, h]} in ${frame}, he at ${at}`)
+      }
+    }
+  }
+  // Without its marks where there is no room for them; what has no letters is not spelled.
+  expect([spelled('Zoë'), spelled('Łucja'), spelled('Jürgen'), spelled('Мурка'), spelled('🐱'), spelled(' ')]).toEqual(['ZOE', 'LUCJA', 'JÜRGEN', undefined, undefined, undefined])
+})
+
+// The room's own among all of them.
+const pictureIn = (drawn: readonly { props: Record<string, unknown> }[]): string => drawn.map(({ props }) => String(props.source)).sort((a, b) => b.length - a.length)[0] ?? ''
+
+test('a pet has its name over it once it was given one, other than the things', async ($, on) => {
+  const { clock } = world(on, { isUsageOpen: true, pet: { kind: 'cat', names: {} } })
+  await $.session.start(START)
+  await clock.advance(10_000)
+  const ui = await $.ui.mount(BAND)
+  const isNamed = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props as { props: { isNamed: boolean } }).props.isNamed
+  const picture = async () => pictureIn(await ui.findAll({ type: 'Svg' }))
+  const without = await picture()
+  expect(await isNamed()).toBe(false)
+  await ui.press({ key: 'spot-pet' })
+  await ui.input({ key: 'pet-name-cat', text: 'Mia' })
+  await ui.press({ key: 'room-back' })
+  expect([await isNamed(), (await picture()).length > without.length]).toEqual([true, true])
+  // In pixels only, so on no plate.
+  expect(await ui.find({ type: 'Text', text: 'Mia' })).toBe(undefined)
+  // What the pixels have no letters for is written, still not on a plate.
+  await ui.press({ key: 'spot-pet' })
+  await ui.input({ key: 'pet-name-cat', text: 'Мурка' })
+  await ui.press({ key: 'room-back' })
+  expect([await isNamed(), (await ui.findAll({ type: 'Text' })).filter(({ text }) => text === 'Мурка').length > 0]).toEqual([true, true])
+  // Without a name it has none over it, only when pointed at.
+  await ui.press({ key: 'spot-pet' })
+  await ui.input({ key: 'pet-name-cat', text: '' })
+  await ui.press({ key: 'room-back' })
+  expect([await isNamed(), await picture()]).toEqual([false, without])
+  await ui.unmount()
+})
+
+test('what the app took down comes back by itself, and later each time', async ($, on) => {
+  const { clock } = world(on, { isUsageOpen: true, pet: { kind: 'cat', names: { cat: 'Mia' } } })
+  await $.session.start(START)
+  await clock.advance(10_000)
+  const ui = await $.ui.mount(BAND)
+  const him = await $.ui.mount(CELL)
+  const moving = async () => (await ui.findAll({ type: 'Client' })).map(({ key }) => key)
+  // Nothing can be drawn that wide.
+  const fail = async () => {
+    await ui.press({ key: 'spot-games' })
+    await ui.resize({ columns: 5_000, rows: 12, in: 'game' })
+    await ui.press({ key: 'room-back' })
+  }
+  const picture = async () => pictureIn(await ui.findAll({ type: 'Svg' }))
+  const empty = await picture()
+  for (const ms of [3_000, 10_000, 30_000]) {
+    await fail()
+    // A still picture with him in it, and every thing still opens.
+    expect([await moving(), (await picture()).length > empty.length]).toEqual([[], true])
+    await ui.press({ key: 'spot-pet' })
+    expect(await ui.find({ type: 'Button', key: 'pet-stroke' })).toBeDefined()
+    await ui.press({ key: 'usage-toggle' })
+    expect([await him.find({ type: 'Client' }), (await him.findAll({ type: 'Box' })).length > 20]).toEqual([undefined, true])
+    await ui.press({ key: 'usage-toggle' })
+    await ui.press({ key: 'room-back' })
+    await clock.advance(ms - 100)
+    expect(await moving()).toEqual([])
+    await clock.advance(200)
+    expect([await moving(), await picture() === empty]).toEqual([['room'], true])
+  }
+  // Well for a while, the next rest is a short one again.
+  await clock.advance(121_000)
+  await fail()
+  await clock.advance(3_100)
+  expect(await moving()).toEqual(['room'])
+  await ui.unmount()
+  await him.unmount()
 })

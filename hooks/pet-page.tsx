@@ -38,6 +38,12 @@ export async function petNow($: EngineInterface): Promise<Beside> {
   return { kind: one.id, color: (await read($, colors))[`pet:${one.id}`] ?? one.color, name: names[one.id] ?? words.play.kinds[one.id] }
 }
 
+// Only if it was given one: what it is anyone can see.
+export async function petNameNow($: EngineInterface): Promise<string | undefined> {
+  const { kind, names } = await read($, pet)
+  return names[kind]
+}
+
 export async function startPets($: EngineInterface): Promise<void> {
   const stored = await $.store.get('pet')
   if (stored !== undefined) await update($, pet, was => ({ ...was, ...(stored as Partial<Owned>) }))

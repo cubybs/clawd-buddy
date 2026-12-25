@@ -4,19 +4,24 @@ import type { Place } from '../types'
 import { awardsNow, keepScore } from './awards'
 import { countNow, refresh, show } from './counter'
 import { feasts } from './feast-page'
-import { pictureOf } from './figure'
+import { body, pictureOf } from './figure'
 import type { Frame, Look } from './figure'
+import { spelled } from './flags'
 import type { GameProps, Scored } from './game'
 import { himNow } from './him'
+import { nameInk, spotOf, tagOf } from './name-tag'
+import type { Neighbor } from './name-tag'
 import { COLUMN, FILL, LINE, fit, pill, pillOf } from './parts'
 import type { Room, Table } from './parts'
 import { partNow, todayNow } from './party'
-import { HEARTS, drawPets, heartsNow } from './pet-page'
+import { HEARTS, drawPets, heartsNow, petNameNow } from './pet-page'
 import { standing } from './ranks'
 import type { Trophy } from './ranks'
+import { restNow, stilled } from './rest'
 import { RIVALS } from './rivals'
 import type { RoomProps } from './room'
 import { BOSS_CLOSE, CALENDAR_WEEKS, GIFT, HOME, MANTEL, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from './room-art'
+import { MIDDLE, stillOf } from './room-still'
 import { colorsNow, drawColors, drawLanguages, drawLooks, drawPieces, openGift, resetColors } from './settings'
 import { languageNow } from './speech'
 import { BADGE, ICONS, badge } from './sprites'
@@ -94,7 +99,8 @@ export function registerRoom(on: On): void {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
 
-    const table: Table = $.ui.resolve(e)
+    const isResting = await restNow($)
+    const table: Table = stilled($.ui.resolve(e), isResting)
     const { Box, Text, Button, Svg, Client } = table
     const { data, isLoading, problem: failure } = await countNow($)
     const { words } = await languageNow($)
@@ -159,10 +165,22 @@ export function registerRoom(on: On): void {
     const picked = await colorsNow($)
     const him = await himNow($)
     const look = lookFrom(him)
+    const petName = await petNameNow($)
     const { hearts, cares } = await heartsNow($)
     const part = await partNow($)
     const year = data ? yearOn(data) : Number(((await todayNow($)) ?? '2026').slice(0, 4))
     const isWorking = !/^(idle|sleep|hello|done|cheer|poke)$/.test(him.mode)
+
+    const nameAt = (name: string, color: string, wide: number, tall: number, frame: Frame, beside: Neighbor) => {
+      const by = wide / frame[2]
+      const down = tall / frame[3]
+      const place = spotOf((name.length + 1) / by, 0.9 / down, frame, beside)
+      if (place === undefined) return null
+      const text = (dx: number, dy: number, ink: string) => (
+        <Box position="absolute" left={(place.x - frame[0]) * by + dx} top={(place.y - frame[1]) * down + dy}><Text size="caption" weight="bold" color={ink} wrap="truncate-end">{name}</Text></Box>
+      )
+      return [text(-0.12, 0, '#141413'), text(0.12, 0, '#141413'), text(0, -0.05, '#141413'), text(0, 0.05, '#141413'), text(0, 0, nameInk(color))]
+    }
 
     // The picture, and what lives in it over that.
     const picture = (wide: number, tall: number, frame: Frame, isArena = false) => {
@@ -171,15 +189,22 @@ export function registerRoom(on: On): void {
         part, rank, year, best: scores.run, levels: data ? levelsOf(data, CALENDAR_WEEKS) : [], color: picked.calendar ?? PALETTE[0][1], won,
         isWorking, hasFire: him.flame?.isLit === true, feast: him.feast?.id ?? '', isUltra,
       })
+      const to = isArena ? HOME : standOf(at, frame)
+      const size = phase === 'off' ? 1 : isArena ? 1.6 : at === '' ? 1.7 : BOSS_CLOSE
+      const lives = isResting ? stillOf({ mode: him.mode, look: { ...look, ...(phase === 'off' ? {} : { flag: '', isUltra: true }) }, pet: him.pet, flame: him.flame, ...(him.feast?.isGift ? { gift: him.feast.id } : {}), isNight: part === 'night', at: to, size, isArena }) : []
+      const beside: Neighbor = { at: to, reach: (MIDDLE - Math.min(...body('idle', 0, look).map(([x]) => x))) * size }
+      const tag = petName === undefined || him.pet === null || isArena ? [] : tagOf(petName, him.pet.color, frame, (tall * LINE) / frame[3], beside)
+      // Where there are no pixels for its letters it is written as all else, still without a plate.
+      const plain = petName === undefined || him.pet === null || isArena || spelled(petName) !== undefined ? null : nameAt(petName, him.pet.color, wide, tall, frame, beside)
       // Beside a page he comes from where he was; in the open room, back from it.
       const props: RoomProps = {
-        ...him, frame, columns: wide, rows: tall, at, cares, isArena, isNight: part === 'night',
-        from: isArena ? HOME : standOf(from, ALL), to: isArena ? HOME : standOf(at, frame),
-        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size: isArena ? 1.6 : at === '' ? 1.7 : BOSS_CLOSE },
+        ...him, frame, columns: wide, rows: tall, at, cares, isArena, isNight: part === 'night', isNamed: tag.length > 0 || plain !== null,
+        from: isArena ? HOME : standOf(from, ALL), to,
+        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size },
       }
       return [
-        <Box position="absolute" top={0} left={0} width={wide} height={tall}><Svg {...pictureOf(rects, frame, Math.round(wide * COLUMN))} alt={say.title} /></Box>,
-        <Box position="absolute" top={0} left={0} width={wide} height={tall}><Client key="room" module="./room.tsx" props={props} width={wide} height={tall} /></Box>,
+        <Box position="absolute" top={0} left={0} width={wide} height={tall}><Svg {...pictureOf([...rects, ...tag, ...lives], frame, Math.round(wide * COLUMN))} alt={say.title} /></Box>,
+        <Box position="absolute" top={0} left={0} width={wide} height={tall}>{plain}<Client key="room" module="./room.tsx" props={props} width={wide} height={tall} /></Box>,
       ]
     }
 
