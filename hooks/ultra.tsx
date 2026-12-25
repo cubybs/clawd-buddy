@@ -17,8 +17,8 @@ import type { Rect } from './wardrobe'
 
 // The boss: when he is one, what is played then and how loud, and his page.
 
-const QUIET: Ultra = { phase: 'off', volume: 0.3, song: '', tune: 'plan' }
-const ultra = atom({ plugin: 'clawd-buddy', key: 'ultra' } as const, QUIET, { shape: 'ultra-2' })
+const QUIET: Ultra = { phase: 'off', volume: 0.3, song: '', tune: 'plan', strikes: 0 }
+const ultra = atom({ plugin: 'clawd-buddy', key: 'ultra' } as const, QUIET, { shape: 'ultra-3' })
 
 export const BOSS_NAME = 'CLAUDE ULTRA'
 // Whose it is stands beside it wherever it is offered.
@@ -38,7 +38,11 @@ export async function startUltra($: EngineInterface): Promise<void> {
   // Before there were three to pick from, there was `isOwn`.
   const { volume, song, tune, isOwn } = ((await $.store.get('sound')) ?? {}) as Partial<Ultra> & { isOwn?: boolean }
   // Never a boss from the start: nobody expects music when a session opens.
-  await update($, ultra, () => ({ phase: 'off' as const, volume: volume ?? QUIET.volume, song: song ?? '', tune: tune ?? (isOwn ? 'own' as const : QUIET.tune) }))
+  await update($, ultra, () => ({ ...QUIET, volume: volume ?? QUIET.volume, song: song ?? '', tune: tune ?? (isOwn ? 'own' as const : QUIET.tune) }))
+}
+
+async function attack($: EngineInterface): Promise<void> {
+  await update($, ultra, was => ({ ...was, strikes: was.strikes + 1 }))
 }
 
 async function change($: EngineInterface, to: Partial<Omit<Ultra, 'phase'>>): Promise<void> {
@@ -133,7 +137,7 @@ export async function drawSound($: EngineInterface, { Box, Button, Client, Svg }
   )
 }
 
-export async function drawUltra($: EngineInterface, table: Table, data: UsageData | undefined, { lines, isTight }: Room) {
+export async function drawUltra($: EngineInterface, table: Table, data: UsageData | undefined, { lines, isTight }: Room, hasBoss: boolean) {
   const { Box, Text, Button, Input, Link } = table
   const { words } = await languageNow($)
   const { boss } = words
@@ -174,6 +178,13 @@ export async function drawUltra($: EngineInterface, table: Table, data: UsageDat
         {isTight ? null : <Box flexShrink={0}><Text color="text">{boss.volume}</Text></Box>}
         {await drawSound($, table)}
         <Box width={5} flexShrink={0} justifyContent="flex-end"><Text color="inactive" tabular>{words.percent(String(Math.round(volume * 100)))}</Text></Box>
+        {hasBoss ? (
+          <Box flexShrink={0}>
+            <Button key="attack" plain label={boss.attack} onPress={() => attack($)}>
+              <Box height={1.7} paddingX="md" alignItems="center" backgroundColor="#E8622C"><Text color="#141413" weight="semibold">{boss.attack}</Text></Box>
+            </Button>
+          </Box>
+        ) : null}
       </Box>
       <Box gap={GAP}>
         {choice('plan', PLAN_NAME, PLAN_BY)}

@@ -9,7 +9,8 @@ const CELL = {
 
 test('acts out a turn, a permission ask, a poke and a nap', async ($, on) => {
   const clock = mock.clock(on)
-  mock.store(on)
+  // Folded to a line, he is beside the prompt.
+  mock.store(on, { isFoldedSmall: true })
   on('command.register', () => ({ value: { command: 'bow' } }))
   on('session.surfaces', () => ({ value: [] }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))

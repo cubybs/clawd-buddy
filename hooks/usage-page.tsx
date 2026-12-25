@@ -64,7 +64,8 @@ export function drawDays({ Box, Text, Client }: Table, { columns, lines }: Room,
   const said = fit(words.average(amount(total / active.length), amount(peak.tokens), dayName(peak.day, words)), columns)
   // The chart takes the lines that the legend leaves.
   const legend = series.reduce((sum, one) => sum + one.name.length * SMALL + 2.8, 0)
-  const isOneLine = legend + said.length * SMALL + 1 <= columns
+  // With some room to spare: a name cut off would be a model left out.
+  const isOneLine = legend + said.length * SMALL + 6 <= columns
   const below = isOneLine ? 1 : 1 + Math.ceil(legend / columns)
   const chart: ChartProps = {
     series,

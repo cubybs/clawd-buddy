@@ -13,9 +13,10 @@
 </p>
 
 - **[Acts it out](#what-he-does):** thinking, reading, editing, testing, juggling subagents
+- **[Runs along your list](#keep-him-in-sight):** a flag for each step, and a cup at the end
 - **[Has a room](#visit-his-room)** that changes with the hour, your rank and the holidays
 - **[Counts your usage](#see-your-usage):** tokens by day and model
-- **[Shows the work](#look-over-his-shoulder):** Claude's list of steps, as they get done
+- **[Shows the work](#look-over-his-shoulder):** he at his desk, his helpers at theirs
 - **[Dresses up](#dress-him):** hats, outfits, shoes, extras, and any color
 - **[Has company](#give-him-a-pet):** eight pets, and [a flame](#keep-the-flame-burning) for your streak
 - **[Speaks eight languages](#teach-him-a-language)** and waves the flag
@@ -34,8 +35,8 @@ You need Claude Code and Git.
 claude plugin install clawd-buddy --marketplace cubybs/clawd-buddy
 ```
 
-Then start a new session in the desktop app's Code tab. He says hi, and a click on him or on
-the line below opens his room.
+Then start a new session in the desktop app's Code tab. He says hi, and a click on him opens
+his room.
 
 <details>
 <summary>Other ways to install</summary>
@@ -100,13 +101,33 @@ Each running subagent gets a little helper beside him, up to three.
   </tr>
 </table>
 
-Point at him to read what he's doing. Click him to poke him and to open his room.
+The first question of a day he greets, before he gets down to it. Point at him to read what
+he's doing. Click him to poke him and to open his room.
+
+## Keep him in sight
+
+While his room is folded, he lives in a strip above the chat box.
+
+<p align="center">
+  <img src="assets/strip.png" width="720" alt="Four strips: he naps between his flame and his cat beside today's tokens; he runs along four flags, two of them green, with his cat and two helpers behind him, at step 3 of 4; he holds up a cup, 4 steps in 6 minutes; at night his flame is gray, 2 hours left">
+</p>
+
+- **At rest** it tells today's tokens and those of the last 7 days.
+- **While Claude works through a list**, each step has a flag: green is done, yellow is on, gray
+  comes next. He runs along them, with his pet and a helper for each subagent behind him.
+- **Done**, he holds up a cup, with what it took beside him, until you click him or ask the
+  next question.
+- **In the evening**, if you have not asked anything that day, it tells how long
+  [your streak](#keep-the-flame-burning) has left.
+
+Click it anywhere and his room opens. The flame, a present and his pet have something of their
+own to do. **–** makes it a single line, with him small beside the chat box; **+** brings it
+back.
 
 ## Visit his room
 
-A line above the chat box tells today's tokens and those of the last 7 days. Click it, click
-him, or type `/buddy-usage`, and his room unfolds; he is in it then. Everything in it can be
-clicked, and he walks there:
+Click the strip above the chat box, or type `/buddy-usage`, and his room unfolds; he is in it
+then. Everything in it can be clicked, and he walks there:
 
 | Click | For |
 | --- | --- |
@@ -123,13 +144,13 @@ clicked, and he walks there:
 | The floor | He goes there |
 
 **‹** leads back to the room. **Names** at the top puts the names of things away or back; in a
-narrow window they are buttons below the picture. Click the line again to fold it all; it stays
-as you left it, in new sessions too.
+narrow window they are buttons below the picture. Click its title to fold it all; it stays as
+you left it, in new sessions too.
 
-The room lives along: morning, day, evening and night, a screen that lights up while Claude
-works, your last four trophies on the mantelpiece, your best score on the arcade machine. As
-your rank rises, bare walls get a rug, curtains and gold, and a legend's window looks out on
-something else.
+The room lives along: morning, day, evening and night, when he sleeps by the fire; his pet has
+a nap at noon; your last four trophies on the mantelpiece, your best score on the arcade
+machine. As your rank rises, a moving box and a bowl of fire become a wardrobe and a chimney,
+bare walls get curtains and gold, and a legend's window looks out on something else.
 
 ## See your usage
 
@@ -153,8 +174,15 @@ logs hold it several times; tools that count every line show more.
 
 ## Look over his shoulder
 
-Click his desk to see what Claude is doing right now, how many subagents help, and its list of
-steps: what is done, what is on, and what comes next. It is the list Claude keeps for longer
+<p align="center">
+  <img src="assets/work.png" width="720" alt="The room while Claude works: he types at his desk, a list on the wall has two steps done and one on, and two helpers sit on the floor with their own little screens, one searching and one reading">
+</p>
+
+While Claude works, he sits at his desk. Up to three subagents have a little one of their own,
+with what they are doing below, and Claude's steps hang on the wall.
+
+Click his desk or the list to see what Claude is doing right now, how many subagents help, and
+all of its steps: what is done, what is on, and what comes next. It is the list Claude keeps for longer
 tasks; without one, there is none to show.
 
 ## Dress him
@@ -208,7 +236,7 @@ To add a language, put its words in `hooks/translations.ts`, `hooks/play-words.t
 
 ## Keep the flame burning
 
-In his fireplace, or beside him when the room is folded, burns a flame, and the number below
+In his fireplace, or beside him in the strip when the room is folded, burns a flame, and the number below
 it says how many days in a row you have asked Claude something. Your first question of a day
 lights it; until then it is gray, and a day without one puts it out. It turns violet after 30
 days and blue after 100. Click it to see the last seven days and your longest streak, or to
@@ -291,8 +319,8 @@ Your best score and your wins are kept, and count for four of the trophies.
 </p>
 
 Click the red button, and he grows into a boss with horns, a cape, fire around him and a health
-bar, and his room turns red. Click him to attack: laser, stomp and roar take turns. His level,
-health, power and stamina come from your usage. Click **⚡ Ultra ✕** at the top, and he shrinks
+bar, and his room turns red. Click him, or **Attack** beside him: laser, stomp and roar take
+turns. His level, health, power and stamina come from your usage. Click **⚡ Ultra ✕** at the top, and he shrinks
 back.
 
 His music plays as long as he is a boss. Drag the steps beside the speaker to set how loud,
@@ -300,7 +328,7 @@ or click the speaker to mute it; both stay at hand wherever you go, and with the
 when he stands on the chat box up to three times his size.
 
 <p align="center">
-  <img src="assets/ultra.png" width="720" alt="The boss before a red wall, and beside him level, health, power and stamina, the volume, and three songs with Claude's Plan picked">
+  <img src="assets/ultra.png" width="720" alt="The boss before a red wall, and beside him level, health, power and stamina, the volume, a button to attack, and three songs with Claude's Plan picked">
 </p>
 
 Three songs to pick from:
@@ -351,6 +379,7 @@ added from.
 
 | Version | |
 | --- | --- |
+| 0.16 | Folded, he lives in a strip and runs along a flag for each of Claude's steps. In his room he works at his desk and his helpers at theirs. A button for the boss's attacks |
 | 0.15 | His room, in place of the panel: every tab is a thing in it now. Whole looks, Claude's steps on his desk, and pets to care for. All of it fits without scrolling |
 | 0.14 | "Claude's Plan" plays in Ultra, one of three songs to pick from |
 | 0.13 | Ultra: he grows into a boss, with music and a volume slider |

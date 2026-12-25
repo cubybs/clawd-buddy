@@ -7,8 +7,8 @@ import type { Chart, Closet, Game, Place, Range } from '../types'
 
 const view = atom(
   { plugin: 'clawd-buddy', key: 'view' } as const,
-  { isOpen: false, at: '', from: '', range: 'all', chart: 'overview', closet: 'looks', game: 'run', hasNames: true },
-  { shape: 'view-7' },
+  { isOpen: false, at: '', from: '', range: 'all', chart: 'overview', closet: 'looks', game: 'run', hasNames: true, isSmall: false },
+  { shape: 'view-8' },
 )
 
 export async function viewNow($: EngineInterface) {
@@ -18,7 +18,8 @@ export async function viewNow($: EngineInterface) {
 export async function startView($: EngineInterface): Promise<void> {
   const isOpen = (await $.store.get('isUsageOpen')) === true
   const hasNames = (await $.store.get('hasNames')) !== false
-  await update($, view, was => ({ ...was, isOpen, hasNames }))
+  const isSmall = (await $.store.get('isFoldedSmall')) === true
+  await update($, view, was => ({ ...was, isOpen, hasNames, isSmall }))
 }
 
 export async function toggleRoom($: EngineInterface): Promise<boolean> {
@@ -26,6 +27,13 @@ export async function toggleRoom($: EngineInterface): Promise<boolean> {
   await update($, view, was => ({ ...was, isOpen }))
   await $.store.set('isUsageOpen', isOpen)
   return isOpen
+}
+
+// Folded: one line, or the strip he lives in.
+export async function toggleSmall($: EngineInterface): Promise<void> {
+  const isSmall = !(await read($, view)).isSmall
+  await update($, view, was => ({ ...was, isSmall }))
+  await $.store.set('isFoldedSmall', isSmall)
 }
 
 // Empty is back to the middle of the room.

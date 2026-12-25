@@ -28,8 +28,8 @@ const envelope: Rect[] = [
 // A helper for each subagent at work: a half-size mascot running on the spot.
 const SLOTS = [[0, BLUE], [32, GREEN], [40, GOLD]] as const
 
-const helper = (slot: number, t: number): Rect[] => {
-  const [x, color] = SLOTS[slot] ?? SLOTS[0]
+export const helperAt = (slot: number, t: number, x: number): Rect[] => {
+  const [, color] = SLOTS[slot] ?? SLOTS[0]
   const b = beat(t + slot)
   return [
     [x + 1, 20 - b, 6, 6, color], [x, 22 - b, 8, 2, color],
@@ -38,6 +38,8 @@ const helper = (slot: number, t: number): Rect[] => {
     [x + 2, 21 - b, 1, 1, DARK], [x + 5, 21 - b, 1, 1, DARK],
   ]
 }
+
+const helper = (slot: number, t: number): Rect[] => helperAt(slot, t, (SLOTS[slot] ?? SLOTS[0])[0])
 
 // Beside a prop there is room for one, to his left; juggling, for all three.
 export const helpers = (mode: Mode, count: number, t: number): Rect[] =>

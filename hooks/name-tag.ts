@@ -39,7 +39,7 @@ export const spotOf = (wide: number, tall: number, [left, top, w]: Frame, { at, 
 }
 
 // Its words in two lines, as even as can be.
-const halved = (name: string): string[] => {
+export const halved = (name: string): string[] => {
   const words = name.split(' ')
   const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')])
   const longest = (lines: string[]) => Math.max(...lines.map(line => line.length))

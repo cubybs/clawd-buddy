@@ -1,7 +1,7 @@
 import type { ClientModule } from 'claude-code'
 
 import type { Place } from '../types'
-import { helpers, props } from './acts'
+import { helperAt, helpers, props } from './acts'
 import { ATTACKS, ATTACK_LONG, GROW_LONG, aura, grown, lightning, shrunk, strikeAt } from './boss'
 import type { Attack } from './boss'
 import { moodOf } from './buddy'
@@ -11,8 +11,8 @@ import type { Frame, Look } from './figure'
 import { airOf, giftAt } from './holidays'
 import { COLUMN, LINE } from './parts'
 import { PET_TALL, PET_WIDE, petAt } from './pets'
-import { BED, FEET, FIRE, GIFT, REACH, SKY } from './room-art'
-import { GROUND, embers, placed as placedAt } from './room-still'
+import { BED, FEET, FIRE, GIFT, REACH, SCREEN, SEAT, SKY } from './room-art'
+import { GROUND, embers, placed as placedAt, seated } from './room-still'
 import { flameAt } from './streak'
 import type { Rect } from './wardrobe'
 
@@ -28,12 +28,19 @@ export type RoomProps = Omit<BuddyProps, 'isSitting'> & {
   // By his middle: where he comes from, and where he goes.
   from: number
   to: number
-  isNight: boolean
+  // His pet sleeps, whatever he does.
+  isDozing: boolean
+  // He sits down where he goes, by the fire.
+  isByFire: boolean
+  // He works at his desk, and his helpers at theirs, by where these are, rather than
+  // beside him.
+  isManned: boolean
+  stations: readonly number[]
   // The name of his pet is written over it.
   isNamed: boolean
   // Goes up each time his pet is stroked or fed.
   cares: number
-  boss: { name: string; attacks: Record<Attack, string>; isLeaving: boolean; size: number } | null
+  boss: { name: string; attacks: Record<Attack, string>; isLeaving: boolean; size: number; asked: number } | null
   // Nothing of the room is there, only he.
   isArena: boolean
 }
@@ -54,6 +61,8 @@ type State = {
   left?: number
   struck?: number
   strikes: number
+  // How often he was told to by the button beside him.
+  told?: number
 }
 
 const TICK_MS = 100
@@ -73,7 +82,7 @@ const inside = (rects: readonly Rect[], [x, y, w, h]: Frame): Rect[] => rects.fl
 })
 const cut = (n: number) => Math.round(n * 1000) / 1000
 
-const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: count, pet, flame, feast, frame, columns, rows, at, from, to, isNight, isNamed, cares, boss, isArena, ...worn }, surface) => {
+const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: count, pet, flame, feast, frame, columns, rows, at, from, to, isDozing, isByFire, isManned, stations, isNamed, cares, boss, isArena, ...worn }, surface) => {
   const { Box, Text } = surface.elements
   const [left, top, w, deep] = frame
   const isStill = surface.isMotionReduced
@@ -107,10 +116,19 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
     delete next.left
   }
   if (boss?.isLeaving && state.left === undefined) next.left = state.t
+  if (boss && state.told !== boss.asked) {
+    next.told = boss.asked
+    const isFree = state.struck === undefined || state.t - state.struck >= ATTACK_LONG
+    if (state.told !== undefined && isFree && !boss.isLeaving && state.grew !== undefined && state.t - state.grew >= GROW_LONG) {
+      next.struck = state.t
+      next.strikes = state.strikes + 1
+    }
+  }
   if (!boss && state.grew !== undefined) {
     delete next.grew
     delete next.left
     delete next.struck
+    delete next.told
   }
   next.isCalm = /^(idle|sleep)$/.test(mode) && !boss && !feast?.isGift && next.to === next.x && (next.since === undefined || next.t - next.since > GLAD)
   if (Object.keys({ ...state, ...next }).some(key => state[key as keyof State] !== next[key as keyof State])) surface.setState(next)
@@ -120,6 +138,8 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
   const across = pixel / COLUMN
   const down = pixel / LINE
   const isWalking = Math.abs(next.to - x) > 0.5
+  const isSeated = isManned && !boss && !isWalking && next.to === to
+  const feet = isSeated ? SEAT.ground : FEET
 
   const large = !boss ? 0 : gone !== undefined ? shrunk(t - gone) : grew === undefined ? 0 : grown(t - grew)
   const size = 1 + ((boss?.size ?? 1) - 1) * large
@@ -132,7 +152,7 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
     if (now === undefined) return
     const gx = left + (e.fine?.x ?? e.x + 0.5) / across
     const gy = top + (e.fine?.y ?? e.y + 0.5) / down
-    const on = gy > FEET - 17 * size && gy < FEET + 2 && Math.abs(gx - now.x) < 14 * size ? 'him' as const
+    const on = gy > feet - 17 * size && gy < (isSeated ? SEAT.top : FEET + 2) && Math.abs(gx - now.x) < 14 * size ? 'him' as const
       : !isArena && pet && gx > BED[0] - 1 && gx < BED[0] + PET_WIDE + 1 && gy > BED[1] - 2 && gy < BED[1] + PET_TALL + 7 ? 'pet' as const : undefined
     if (e.type === 'down') {
       if (on === 'pet') surface.post('stroke' satisfies RoomEvent)
@@ -148,27 +168,33 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
   })
 
   // By the fire he sits down.
-  const look: Look = { ...worn, isSitting: at === 'streak' && !isWalking && !boss && !/^(done|wait|cheer|run)$/.test(mode), ...(boss ? { flag: '', isUltra: true } : {}) }
+  const look: Look = { ...worn, isSitting: isByFire && !isWalking && !boss && !/^(done|wait|cheer|run)$/.test(mode), ...(boss ? { flag: '', isUltra: true } : {}) }
   const still = isStriking ? strikeAt(attack, t - (struck ?? 0)) : { up: 0, shake: 0, front: [] }
   const him = isStriking ? shift(body('idle', 4, look), 0, -still.up)
     : isWalking ? body('run', t, look)
     : [...body(mode, t, look), ...props(mode, t, asideOf(look), hello)]
   const stand = [
     ...(isGrown ? [...aura(t), ...lightning(t)] : []),
-    ...him, ...(isStriking ? [] : helpers(mode, count, t)), ...still.front,
+    ...him, ...(isStriking || stations.length > 0 ? [] : helpers(mode, count, t)), ...still.front,
   ]
   // White-hot in between while he grows, and as he goes.
   const isFlashing = boss !== null && !isGrown && t % 2 === 0
-  const placed = placedAt(stand, x + still.shake * size, size).map(([rx, ry, rw, rh, color]): Rect => [rx, ry, rw, rh, isFlashing && color.length === 7 ? FLASH : color])
+  // At his desk he types; only what is over his head has room there.
+  const isOver = /^(think|ponder|wait|error)$/.test(mode)
+  const placed = isSeated ? [
+    ...seated([...body(isOver ? mode : 'edit', t, look), ...(isOver ? shift(props(mode, t, asideOf(look), ''), 0, /^(think|ponder)$/.test(mode) ? -2 : 0) : [])]),
+    ...['#F2C230', '#7FD6C2', '#D97757'].map((color, i): Rect => [SCREEN[0], SCREEN[1] + i * 2.8, 3 + ((Math.floor(t / 3) + i * 5) % 12), 1.3, color]),
+  ] : placedAt(stand, x + still.shake * size, size).map(([rx, ry, rw, rh, color]): Rect => [rx, ry, rw, rh, isFlashing && color.length === 7 ? FLASH : color])
 
   const isGlad = since !== undefined && t - since < GLAD
-  const mood = isGlad ? 'glad' : isNight && mode !== 'done' && mode !== 'cheer' ? 'asleep' : moodOf(mode)
+  const mood = isGlad ? 'glad' : isDozing && mode !== 'done' && mode !== 'cheer' ? 'asleep' : moodOf(mode)
   const isOutside = feast !== null && /^(christmas|newyear|halloween)$/.test(feast.id)
   const all: Rect[] = isArena ? placed : [
     ...(feast && isOutside ? inside(shift(airOf(feast.id, t, SKY[2] - 2, SKY[3], 9), SKY[0] + 1, SKY[1]), [SKY[0] + 1, SKY[1], SKY[2] - 2, SKY[3]]) : []),
     ...(flame ? shift(flameAt(flame, t), FIRE[0], FIRE[1]) : embers(t)),
     ...(pet ? shift(petAt(pet.kind, pet.color, mood, t), BED[0], BED[1]) : []),
     ...(feast?.isGift ? shift(giftAt(feast.id, t), GIFT[0] + 1, GIFT[1]) : []),
+    ...stations.flatMap((at, i) => helperAt(i, t, 0).map(([rx, ry, rw, rh, color]): Rect => [at + rx * 1.25, FEET + (ry - GROUND) * 1.25, rw * 1.25, rh * 1.25, color])),
     ...placed,
     ...(feast && !isOutside ? shift(airOf(feast.id, t, w, deep, 16, 'CC'), left, top) : []),
     ...(isGlad && since !== undefined ? shift(HEART, BED[0] + 5, BED[1] - 7 - (t - since) / 2) : []),
@@ -203,7 +229,7 @@ const Room: ClientModule<RoomProps, State> = ({ mode, words, hello, helpers: cou
       {mode === 'sleep' && !boss && !isWalking ? (
         <Box position="absolute" left={cut((x + 9 - left) * across)} top={cut((FEET - 21 - top) * down - (t % 16 < 8 ? 0 : 0.3))}><Text color={PAPER}>zz</Text></Box>
       ) : null}
-      {pointed === 'him' && !boss ? label(x, FEET - (look.wear.hat ? 27 : 19), words) : pointed === 'pet' && pet && !isNamed ? label(BED[0] + PET_WIDE / 2, BED[1] - 1, pet.name) : null}
+      {pointed === 'him' && !boss ? label(x, feet - (look.wear.hat ? 27 : 19), words) : pointed === 'pet' && pet && !isNamed ? label(BED[0] + PET_WIDE / 2, BED[1] - 1, pet.name) : null}
     </Box>
   )
 }

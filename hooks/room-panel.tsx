@@ -8,7 +8,7 @@ import { body, pictureOf } from './figure'
 import type { Frame, Look } from './figure'
 import { spelled } from './flags'
 import type { GameProps, Scored } from './game'
-import { himNow } from './him'
+import { himNow, isAtWork, isDozingNow } from './him'
 import { nameInk, spotOf, tagOf } from './name-tag'
 import type { Neighbor } from './name-tag'
 import { COLUMN, FILL, LINE, fit, pill, pillOf } from './parts'
@@ -20,18 +20,19 @@ import type { Trophy } from './ranks'
 import { restNow, stilled } from './rest'
 import { RIVALS } from './rivals'
 import type { RoomProps } from './room'
-import { BOSS_CLOSE, CALENDAR_WEEKS, GIFT, HOME, MANTEL, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from './room-art'
+import { BOSS_CLOSE, CALENDAR_WEEKS, FEET, FIRESIDE, GIFT, HOME, LIST, MANTEL, ROOM_TALL, ROOM_WIDE, SEAT, SPOTS, STATIONS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from './room-art'
 import { MIDDLE, stillOf } from './room-still'
 import { colorsNow, drawColors, drawLanguages, drawLooks, drawPieces, openGift, resetColors } from './settings'
 import { languageNow } from './speech'
 import { BADGE, ICONS, badge } from './sprites'
 import { drawStreak } from './streak-page'
+import { drawStrip } from './strip-panel'
 import { drawTrophies, shelfCount } from './trophies'
 import { BOSS_NAME, drawSound, drawUltra, toggleUltra, ultraNow } from './ultra'
 import { PALETTE, RANGES, dayName, figures, levelsOf, short } from './usage'
 import { drawDays, drawModels, drawOverview } from './usage-page'
-import { goTo, toggleNames, toggleRoom, turnTo, viewNow } from './view'
-import { drawWork, workCount } from './work'
+import { goTo, toggleNames, toggleRoom, toggleSmall, turnTo, viewNow } from './view'
+import { drawWork, jobsNow, stepsIn, workCount, workNow } from './work'
 import { yearOn } from './year'
 import { showOf } from './year-page'
 
@@ -49,6 +50,8 @@ const SPACE = 0.4
 const FOOT = 0.9
 // From how many columns on the names fit into the picture, and he beside a page.
 const NAMED = 80
+// How tall a step is on the sheet at the wall.
+const ROW = 0.78
 const BESIDE = 72
 const BETWEEN = 1.5
 // The most a game grows to: taller, there would be too little of the way ahead.
@@ -106,8 +109,8 @@ export function registerRoom(on: On): void {
     const { words } = await languageNow($)
     const { room: say, play } = words
     const problem = failure && words.problem
-    const { isOpen, from, range, chart, closet, game, hasNames, ...shown } = await viewNow($)
-    const { phase } = await ultraNow($)
+    const { isOpen, isSmall, from, range, chart, closet, game, hasNames, ...shown } = await viewNow($)
+    const { phase, strikes } = await ultraNow($)
     const isUltra = phase === 'on'
     // The boss's page is there as long as he is.
     const at = shown.at === 'ultra' && !isUltra ? '' : shown.at
@@ -140,9 +143,11 @@ export function registerRoom(on: On): void {
     // While there is music, how loud it is can be changed from everywhere.
     const hasSound = isUltra && (!isOpen || at !== 'ultra')
     const hasRank = isOpen && columns >= 60
+    // How far he is with the list, while he is at it.
+    const count = isOpen && at === '' && columns >= 60 ? await workCount($) : ''
     // Beside it are its title, and the buttons at the right.
     const free = columns - say.title.length - 3
-      - (isOpen ? 9 + (hasRank ? play.ranks[rank].length : 0) + (columns >= NAMED ? pillOf(say.names) : 0) : 0)
+      - (isOpen ? 9 + (hasRank ? play.ranks[rank].length : 0) + (columns >= NAMED ? pillOf(say.names) : 0) + (count === '' ? 0 : count.length + 10) : 0)
       - (isUltra ? 12 : 0) - (hasSound ? 15 : 0)
     const bar = (
       <Button key="usage-toggle" plain label={isOpen ? say.fold : say.open} onPress={() => toggleRoom($)}>
@@ -154,11 +159,12 @@ export function registerRoom(on: On): void {
       </Button>
     )
     const sound = hasSound ? await drawSound($, table, 10) : null
-    // Folded, it still has what ends the noise.
-    if (!isOpen) return !isUltra ? bar : (
+    if (!isOpen && !isSmall && phase === 'off') return drawStrip($, table, { columns, isLow: seen > 1 && seen < LEAST, isResting, rank, brief: brief ?? problem ?? words.counting })
+    // One line: him it has beside the prompt then. It still has what ends the noise.
+    if (!isOpen) return (
       <Box justifyContent="space-between" alignItems="center" gap="sm">
         {bar}
-        <Box gap={0.5} alignItems="center">{sound}{boss}</Box>
+        <Box gap={0.5} alignItems="center">{isUltra ? [sound, boss] : phase === 'off' ? pill(table, 'folded-large', say.large, false, () => toggleSmall($), '+') : null}</Box>
       </Box>
     )
 
@@ -169,7 +175,14 @@ export function registerRoom(on: On): void {
     const { hearts, cares } = await heartsNow($)
     const part = await partNow($)
     const year = data ? yearOn(data) : Number(((await todayNow($)) ?? '2026').slice(0, 4))
-    const isWorking = !/^(idle|sleep|hello|done|cheer|poke)$/.test(him.mode)
+    const isWorking = await isAtWork($)
+    const { steps } = await workNow($)
+    const jobs = await jobsNow($)
+    // At his desk while there is something to do; at night he sleeps by the fire.
+    const isManned = isWorking && phase === 'off' && (at === '' || at === 'desk')
+    const isByFire = at === 'streak' || (at === '' && phase === 'off' && part === 'night' && him.mode === 'sleep')
+    const isDozing = await isDozingNow($)
+    const stations = isManned ? STATIONS[at === 'desk' ? 'desk' : 'room'].slice(0, him.helpers) : []
 
     const nameAt = (name: string, color: string, wide: number, tall: number, frame: Frame, beside: Neighbor) => {
       const by = wide / frame[2]
@@ -187,20 +200,20 @@ export function registerRoom(on: On): void {
       const won = Object.entries(earned).sort(([, a], [, b]) => (a < b ? 1 : a > b ? -1 : 0)).map(([id]) => id).filter((id): id is Trophy => id in ICONS).slice(0, MANTEL)
       const rects = isArena ? arenaOf() : roomOf({
         part, rank, year, best: scores.run, levels: data ? levelsOf(data, CALENDAR_WEEKS) : [], color: picked.calendar ?? PALETTE[0][1], won,
-        isWorking, hasFire: him.flame?.isLit === true, feast: him.feast?.id ?? '', isUltra,
+        isWorking, isManned, helpers: stations, hasList: at === '' && steps.length > 0, hasFire: him.flame?.isLit === true, feast: him.feast?.id ?? '', isUltra,
       })
-      const to = isArena ? HOME : standOf(at, frame)
+      const to = isArena ? HOME : at !== '' ? standOf(at, frame) : isManned ? SEAT.at : isByFire ? FIRESIDE : standOf(at, frame)
       const size = phase === 'off' ? 1 : isArena ? 1.6 : at === '' ? 1.7 : BOSS_CLOSE
-      const lives = isResting ? stillOf({ mode: him.mode, look: { ...look, ...(phase === 'off' ? {} : { flag: '', isUltra: true }) }, pet: him.pet, flame: him.flame, ...(him.feast?.isGift ? { gift: him.feast.id } : {}), isNight: part === 'night', at: to, size, isArena }) : []
+      const lives = isResting ? stillOf({ mode: him.mode, look: { ...look, ...(phase === 'off' ? {} : { flag: '', isUltra: true }) }, pet: him.pet, flame: him.flame, ...(him.feast?.isGift ? { gift: him.feast.id } : {}), isDozing, isManned, at: to, size, isArena }) : []
       const beside: Neighbor = { at: to, reach: (MIDDLE - Math.min(...body('idle', 0, look).map(([x]) => x))) * size }
       const tag = petName === undefined || him.pet === null || isArena ? [] : tagOf(petName, him.pet.color, frame, (tall * LINE) / frame[3], beside)
       // Where there are no pixels for its letters it is written as all else, still without a plate.
       const plain = petName === undefined || him.pet === null || isArena || spelled(petName) !== undefined ? null : nameAt(petName, him.pet.color, wide, tall, frame, beside)
       // Beside a page he comes from where he was; in the open room, back from it.
       const props: RoomProps = {
-        ...him, frame, columns: wide, rows: tall, at, cares, isArena, isNight: part === 'night', isNamed: tag.length > 0 || plain !== null,
+        ...him, frame, columns: wide, rows: tall, at, cares, isArena, isDozing, isByFire, isManned, stations, isNamed: tag.length > 0 || plain !== null,
         from: isArena ? HOME : standOf(from, ALL), to,
-        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size },
+        boss: phase === 'off' ? null : { name: BOSS_NAME, attacks: words.boss.attacks, isLeaving: phase === 'bye', size, asked: strikes },
       }
       return [
         <Box position="absolute" top={0} left={0} width={wide} height={tall}><Svg {...pictureOf([...rects, ...tag, ...lives], frame, Math.round(wide * COLUMN))} alt={say.title} /></Box>,
@@ -225,6 +238,29 @@ export function registerRoom(on: On): void {
       const frame = wholeOf(columns * COLUMN, tall * LINE)
       const by = columns / frame[2]
       const down = tall / frame[3]
+      // What Claude has to do, on the sheet at the wall, and under each helper what it does.
+      const sheet = () => {
+        const [x, y, w, high] = LIST
+        const most = Math.max(1, Math.min(4, Math.floor(((high - 3) * down) / ROW)))
+        return (
+          <Box position="absolute" left={(x + 3 - frame[0]) * by} top={(y + 1.5 - frame[1]) * down} width={(w - 5) * by} height={(high - 3) * down} flexDirection="column" justifyContent="center">
+            {stepsIn(steps, most).map(({ text, state }) => (
+              <Box height={ROW} gap={0.6} alignItems="center">
+                <Box width={0.9} height={0.38} flexShrink={0} backgroundColor={state === 'done' ? '#3FA66A' : state === 'now' ? '#E0A100' : '#8A8375'} />
+                <Text size="caption" color={state === 'now' ? '#141413' : '#4A463E'} weight={state === 'now' ? 'semibold' : 'regular'} wrap="truncate-end">{text}</Text>
+              </Box>
+            ))}
+          </Box>
+        )
+      }
+      const jobOf = (middle: number, i: number) => {
+        const wide = 32 * by
+        return (
+          <Box position="absolute" left={(middle - 1 - frame[0]) * by - wide / 2} top={Math.min(tall - 0.9, (FEET + 1.5 - frame[1]) * down)} width={wide} height={0.9} justifyContent="center">
+            <Box paddingX="xs" height={0.9} alignItems="center" backgroundColor={PLATE}><Text size="caption" color={INK} wrap="truncate-end">{words.modes[jobs[i] ?? 'think']}</Text></Box>
+          </Box>
+        )
+      }
       const spot = (key: string, label: string, [x, y, w, tallAt]: Frame, onPress: () => unknown, name?: string, isTop = false) => {
         const wide = w * by
         const high = tallAt * down
@@ -248,6 +284,8 @@ export function registerRoom(on: On): void {
             {picture(columns, tall, frame)}
             {SPOTS.map(({ id, at: where, isTop }) => spot(`spot-${id}`, nameOf(id), where, enter(id), isNamed ? nameOf(id) : undefined, isTop))}
             {him.feast?.isGift ? spot('spot-gift', words.feast.gift, GIFT, () => openGift($)) : null}
+            {stations.map(jobOf)}
+            {steps.length === 0 ? null : [sheet(), spot('spot-list', say.desk, LIST, enter('desk'))]}
           </Box>
           {names.map(row => (
             <Box gap={0.4}>
@@ -305,7 +343,7 @@ export function registerRoom(on: On): void {
       }),
       language: () => ({ title: say.languages, foot: words.languageHint, draw: room => drawLanguages($, table, room) }),
       pet: () => ({ title: play.pets, foot: play.petHint, draw: room => drawPets($, table, room, look) }),
-      ultra: () => ({ title: 'Ultra', foot: words.boss.foot, draw: room => drawUltra($, table, data, room) }),
+      ultra: () => ({ title: 'Ultra', foot: words.boss.foot, draw: room => drawUltra($, table, data, room, columns >= BESIDE) }),
     }
 
     // One thing of it, he before it, and what it holds beside him.
@@ -374,6 +412,12 @@ export function registerRoom(on: On): void {
         <Box justifyContent="space-between" alignItems="center" gap="sm" height={BAR}>
           {bar}
           <Box gap={0.5} alignItems="center" flexShrink={0}>
+            {count === '' ? null : (
+              <Box gap={0.8} alignItems="center" paddingX="xs">
+                <Text size="footnote" color="text" tabular>{count}</Text>
+                <Box width={7} height={0.35} backgroundColor={FILL}><Box height={0.35} width={`${Math.round((steps.filter(({ state }) => state === 'done').length / steps.length) * 100)}%`} backgroundColor={steps.every(({ state }) => state === 'done') ? '#4FA85E' : '#E0A100'} /></Box>
+              </Box>
+            )}
             {sound}
             {isUltra ? boss : null}
             <Button key="rank" plain label={`${play.trophies}: ${play.ranks[rank]}`} onPress={() => goTo($, 'trophies')}>

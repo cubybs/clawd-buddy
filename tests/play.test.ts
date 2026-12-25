@@ -304,7 +304,7 @@ test('another session has won something: it is not lost, nor told twice', async 
 })
 
 test('he gets a pet, which is named, colored and kept', async ($, on) => {
-  const { saved, toasts, clock } = world(on, { isUsageOpen: true })
+  const { saved, toasts, clock } = world(on, { isUsageOpen: true, isFoldedSmall: true })
   await $.session.start(START)
   await clock.advance(10_000)
   const ui = await $.ui.mount(BAND)
@@ -505,7 +505,11 @@ test('what the app took down comes back by itself, and later each time', async (
     await ui.press({ key: 'spot-pet' })
     expect(await ui.find({ type: 'Button', key: 'pet-stroke' })).toBeDefined()
     await ui.press({ key: 'usage-toggle' })
+    // Folded, too: in the strip, and beside the prompt.
+    expect([await moving(), (await picture()).length > 3_000]).toEqual([[], true])
+    await ui.press({ key: 'folded-small' })
     expect([await him.find({ type: 'Client' }), (await him.findAll({ type: 'Box' })).length > 20]).toEqual([undefined, true])
+    await ui.press({ key: 'folded-large' })
     await ui.press({ key: 'usage-toggle' })
     await ui.press({ key: 'room-back' })
     await clock.advance(ms - 100)

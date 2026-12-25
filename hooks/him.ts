@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 
 import type { BuddyProps } from './buddy'
 import { specOf } from './holidays'
-import { festiveNow, giftNow, streakNow } from './party'
+import { festiveNow, giftNow, hourNow, partNow, streakNow } from './party'
 import { petNow } from './pet-page'
 import { isStruck } from './pose'
 import { dressNow } from './settings'
@@ -14,6 +14,19 @@ import { viewNow } from './view'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
+const busy = atom({ plugin: 'clawd-buddy', key: 'busy' } as const, false)
+
+// Whether he is at work: a click on him, or what he holds up for a moment, does not
+// take him away from it.
+export async function isAtWork($: EngineInterface): Promise<boolean> {
+  return (await read($, busy)) && !/^(hello|done|cheer|sleep)$/.test(await read($, mode))
+}
+
+// His pet sleeps at night, and at noon it has a nap if nobody is busy.
+export async function isDozingNow($: EngineInterface): Promise<boolean> {
+  const hour = await hourNow($)
+  return (await partNow($)) === 'night' || ((hour === 12 || hour === 13) && (await read($, mode)) === 'idle')
+}
 
 export async function himNow($: EngineInterface): Promise<Omit<BuddyProps, 'isSitting'>> {
   const now = await read($, mode)

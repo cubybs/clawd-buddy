@@ -17,10 +17,11 @@ import { BOSS_NAME, registerUltra, startUltra, ultraNow } from './ultra'
 import { stageOf } from './ultra-stage'
 import type { StageProps } from './ultra-stage'
 import { startView, toggleRoom, viewNow } from './view'
-import { followWork } from './work'
+import { beginWork, endWork, followWork, putDown, setJobs } from './work'
 
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
+const busy = atom({ plugin: 'clawd-buddy', key: 'busy' } as const, false)
 
 const modeOfCommand = (command: string): Mode => {
   if (/\b(npm|pnpm|yarn|bun|pip3?|uv|cargo|winget|brew|apt|apt-get|plugin)\s+(i|install|add)\b/.test(command)) return 'install'
@@ -44,11 +45,22 @@ const modeOf = (tool: string, input: unknown): Mode => {
   return 'tool'
 }
 
-const agents = new Set<string>()
+// The helpers at work, and what each does.
+const agents = new Map<string, Mode>()
 let current: Mode = 'idle'
 let before: Mode = 'idle'
 let isBusy = false
 let turn = 0
+
+async function setBusy($: EngineInterface, isNow: boolean): Promise<void> {
+  isBusy = isNow
+  await update($, busy, () => isNow)
+}
+
+async function count($: EngineInterface): Promise<void> {
+  await update($, crew, () => agents.size)
+  await setJobs($, [...agents.values()])
+}
 
 async function go($: EngineInterface, next: Mode): Promise<void> {
   current = next
@@ -59,7 +71,7 @@ async function go($: EngineInterface, next: Mode): Promise<void> {
     })
 
   if (next === 'idle') then(60_000, () => 'sleep')
-  if (next === 'hello') then(2_500, () => 'idle')
+  if (next === 'hello') then(2_500, () => (isBusy ? 'think' : 'idle'))
   if (next === 'think') then(12_000, () => 'ponder')
   // Still busy once the turn is over: background agents are at work.
   if (next === 'done') then(4_000, () => (isBusy ? 'juggle' : 'idle'))
@@ -90,12 +102,13 @@ export const register: Register = on => {
 
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
-      isBusy = true
-      await go($, 'think')
-      await lightUp($)
+      await setBusy($, true)
+      await beginWork($)
+      // Only the first question of a day is greeted.
+      await go($, (await lightUp($)) ? 'hello' : 'think')
     } else {
-      agents.add(e.agentId)
-      await update($, crew, () => agents.size)
+      agents.set(e.agentId, 'think')
+      await count($)
     }
     return next(e)
   })
@@ -105,6 +118,9 @@ export const register: Register = on => {
     if (e.agentId === undefined && e.tool_use_id !== undefined) {
       await go($, modeOf(e.tool, e.input))
       await followWork($, e.tool, e.input)
+    } else if (e.agentId !== undefined && e.tool_use_id !== undefined && agents.has(e.agentId)) {
+      agents.set(e.agentId, modeOf(e.tool, e.input))
+      await count($)
     }
     return next(e)
   })
@@ -138,20 +154,21 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       await go($, e.reason === 'answer' ? 'done' : e.reason === 'aborted' ? 'idle' : 'error')
+      if (e.reason === 'answer') await endWork($)
       void refreshUsage($)
     } else {
       agents.delete(e.agentId)
-      await update($, crew, () => agents.size)
+      await count($)
     }
     return next(e)
   })
 
   on('session.state', async ($, e, next) => {
-    isBusy = e.status !== 'idle'
+    await setBusy($, e.status !== 'idle')
     // Nothing runs any more: forget a helper whose end was never heard.
     if (!isBusy && agents.size > 0) {
       agents.clear()
-      await update($, crew, () => 0)
+      await count($)
     }
     if (e.status === 'waiting' && current !== 'wait') {
       if (current !== 'poke') before = current
@@ -173,6 +190,7 @@ export const register: Register = on => {
     } else if (e.data === 'flame') await openStreak($)
     else if (e.data === 'feast') await openGift($)
     else if (e.data === 'stroke') await careFor($, 'strokes')
+    else if (e.data === 'cup') await putDown($)
     return next(e)
   })
 
@@ -181,11 +199,12 @@ export const register: Register = on => {
     if (e.surface !== 'desktop') return next(e)
     const isResting = await restNow($)
     const { Box, Client } = stilled($.ui.resolve(e), isResting)
-    // He is at home then.
-    if ((await viewNow($)).isOpen) return <Box width={0} height={1} />
+    const { isOpen, isSmall } = await viewNow($)
+    const { phase } = await ultraNow($)
+    // He is at home then, or in the strip above the prompt.
+    if (isOpen || (!isSmall && phase === 'off')) return <Box width={0} height={1} />
 
     const him = await himNow($)
-    const { phase } = await ultraNow($)
     if (phase !== 'off') {
       const { words } = await languageNow($)
       const { scale, width, height } = stageOf(e.props.floatRows, e.props.floatColumns)

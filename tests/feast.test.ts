@@ -153,7 +153,7 @@ const START = { cwd: '/', surface: null, isInteractive: false } as const
 const HOUR = 3_600_000
 
 test('the flame burns beside him, and the first question of a day lights it', async ($, on) => {
-  const { clock, saved, toasts } = world(on)
+  const { clock, saved, toasts } = world(on, DATA, { isFoldedSmall: true })
   await $.session.start(START)
   await clock.advance(3000)
   const him = await $.ui.mount(CELL)
@@ -167,6 +167,11 @@ test('the flame burns beside him, and the first question of a day lights it', as
   await $.turn.start({ turnId: 'one', prompt: 'hi' } as never)
   expect((await props()).flame).toEqual({ days: 4, isLit: true, said: '4 days in a row' })
   expect(toasts.filter(text => text.includes('🔥'))).toEqual(['🔥 4 days in a row'])
+  // It is greeted, too, and then he gets down to it.
+  const mode = async () => ((await him.find({ type: 'Client', key: 'buddy' }))?.props.props as { mode: string }).mode
+  expect(await mode()).toBe('hello')
+  await clock.advance(2_600)
+  expect(await mode()).toBe('think')
   await $.turn.start({ turnId: 'two', prompt: 'again' } as never)
   expect(toasts.filter(text => text.includes('🔥')).length).toBe(1)
 
@@ -179,7 +184,7 @@ test('the flame burns beside him, and the first question of a day lights it', as
 })
 
 test('on Christmas Eve he is dressed up, and there is a present to open', async ($, on) => {
-  const { clock, saved, toasts } = world(on, { ...DATA, today: '2026-12-24', time: '10:00' })
+  const { clock, saved, toasts } = world(on, { ...DATA, today: '2026-12-24', time: '10:00' }, { isFoldedSmall: true })
   await $.session.start(START)
   await clock.advance(3000)
   const him = await $.ui.mount(CELL)
@@ -268,6 +273,35 @@ test('a holiday is tried out for a while, and a birthday is kept', async ($, on)
   expect((saved.party as { birthday: string }).birthday).toBe('11-11')
   await ui.input({ key: 'birthday', text: '' })
   expect(await feast()).toBe(null)
+})
+
+test('in the evening the strip tells how long the flame has left', async ($, on) => {
+  const { clock } = world(on, { ...DATA, today: '2026-12-24', time: '16:30' })
+  on('session.state', (_, e) => ({ status: e.status }))
+  await $.session.start(START)
+  await clock.advance(3000)
+  const ui = await $.ui.mount(BAND)
+  const says = async () => (await ui.findAll({ type: 'Text' })).map(({ text }) => text)
+  expect((await says()).some(text => text.includes('left'))).toBe(false)
+  await clock.advance(6 * HOUR)
+  expect(await says()).toEqual(['2 hours left', 'Then your streak of 3 days ends'])
+  await clock.advance(HOUR)
+  expect(await says()).toContain('1 hour left')
+  // A question is all it takes; then he has something else to tell.
+  await $.turn.start({ turnId: 'one', prompt: 'hi' } as never)
+  expect((await says()).some(text => text.includes('left'))).toBe(false)
+  // The present is opened from there, and the flame leads to its fire.
+  type Strip = { props: { places: { flame: number; feast: number }; feast: { isGift: boolean } }; width: number }
+  await $.session.state({ status: 'idle' })
+  const strip = async () => (await ui.find({ type: 'Client', key: 'strip' }))?.props as Strip
+  const { props: { places }, width } = await strip()
+  const click = (x: number) => ui.pointer({ type: 'down', x: Math.round(((x + 6) * 90) / 36 / 8.4), y: 3, button: 'left', in: 'strip' })
+  expect(width > 40).toBe(true)
+  await click(places.feast)
+  expect((await strip()).props.feast.isGift).toBe(false)
+  await click((await strip()).props.places.flame)
+  expect(((await ui.find({ type: 'Client', key: 'room' }))?.props.props as { at: string }).at).toBe('streak')
+  await ui.unmount()
 })
 
 test('the year is shown card by card', async ($, on) => {

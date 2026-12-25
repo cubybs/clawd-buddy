@@ -41,6 +41,8 @@ const STYLES: Record<Rank, Style> = {
   grandmaster: { isGold: true, rug: ['#B23A5C', '#8F2C49', '#F2D98A'] },
   legend: { isGold: true, isSpace: true, rug: ['#E8C46A', '#C79A3E', '#2C3158'] },
 }
+// The light of a part of the day in the room of a rank.
+export const lightIn = (part: DayPart, rank: Rank): Light => lightOf(part, STYLES[rank], false)
 const lightOf = (part: DayPart, { isBare, isSpace }: Style, isFiery: boolean): Light => {
   const light = LIGHTS[part]
   if (isFiery) return { ...light, ...FIERY }
@@ -102,6 +104,11 @@ const globe: readonly Rect[] = [
   [6, 80, 17, 2.5, '#5A3820'], [13, 71, 3, 9, '#8A5A33'], [8, 59, 13, 9, '#3F7FC4'], [10, 57, 9, 13, '#3F7FC4'], [11, 58, 5, 4, '#6BB673'], [9, 62, 5, 4, '#6BB673'], [15, 63, 5, 5, '#6BB673'],
   [19, 59, 2, 9, '#2F63A0'], [6, 56, 2, 9, '#E8C46A'], [21, 62, 2, 8, '#E8C46A'], [8, 70, 13, 1.5, '#E8C46A'],
 ]
+// Before there is a wardrobe, his things live in a moving box.
+const crates: readonly Rect[] = [
+  [57, 82, 34, 1.5, '#00000040'], [59, 63, 31, 19, '#B9895A'], [74, 63, 1.5, 19, '#8F6740'], [56, 61, 17, 3.5, '#D2A474'], [76, 61, 17, 3.5, '#D2A474'], [62, 72, 6, 4, '#8F6740'], [80, 68, 6, 1.5, '#8F6740'],
+  [63, 54, 5, 7, '#4A5A8A'], [69, 51, 5, 10, '#7A5BD0'], [71, 51, 1, 10, '#9B80E6'], [79, 55, 6, 6, '#D0483C'], [81, 57, 2, 1.5, '#F1E8D4'],
+]
 const wardrobe: readonly Rect[] = [
   [57, 82, 34, 1.5, '#00000040'], [58, 24, 32, 58, '#7A4E2C'], [56, 21, 36, 4, '#96643A'], [56, 24, 36, 1, '#5E3A1F'], [62, 28, 24, 33, '#2E1C12'], [62, 30, 24, 1.5, '#C9A27A'],
   [63, 32, 5, 19, '#4A5A8A'], [65, 32, 1, 19, '#6A7CB0'], [69, 32, 5, 23, '#7A5BD0'], [71, 32, 1, 23, '#9B80E6'], [75, 32, 5, 18, '#D3D8DF'], [77, 37, 1.5, 6, '#4AA3DF'], [81, 32, 4, 24, '#D0483C'], [82, 38, 2, 1.5, '#F1E8D4'], [82, 46, 2, 1.5, '#F1E8D4'],
@@ -124,6 +131,11 @@ const desk = (isOn: boolean): Rect[] => [
   ...(isOn ? [[107, 44, 8, 1.2, '#F2C230'], [107, 46.5, 13, 1.2, '#7FD6C2'], [110, 49, 9, 1.2, '#D97757'], [121, 49, 4, 1.2, '#7FD6C2']] as Rect[] : [[107, 44, 5, 1.2, '#4B6A66'], [107, 46.5, 9, 1.2, '#4B6A66']] as Rect[]),
   [114, 56, 4, 2, '#3A3A38'], [135, 52, 5, 6, '#F1E8D4'], [140, 53, 1.5, 3, '#F1E8D4'], [135, 54, 5, 1.5, '#D97757'], [96, 55, 6, 3, '#4A93E0'], [95, 52, 7, 3, '#D0483C'],
 ]
+// While he sits at it: broad enough to hide his legs, with the screen aside.
+const mannedDesk: readonly Rect[] = [
+  [90, 84, 56, 1.5, '#00000040'], [93, 64, 50, 20, '#8A5A33'], [93, 64, 50, 1, '#6B4428'], [91, 61, 54, 3, '#B57A45'], [97, 68, 19, 9, '#7A4E2C'], [121, 68, 19, 9, '#7A4E2C'], [105, 72, 4, 1.5, '#E8C46A'], [129, 72, 4, 1.5, '#E8C46A'],
+  [124, 45, 19, 13, '#2B2B2A'], [125.5, 46.5, 16, 10, '#123B3A'], [131, 58, 5, 3, '#3A3A38'], [93, 55, 5, 6, '#F1E8D4'], [92, 56, 1.5, 3, '#F1E8D4'], [93, 57, 5, 1.5, '#D97757'],
+]
 const poster = (year: number): Rect[] => [
   [151, 5, 38, 23, '#00000033'], [149, 3, 38, 23, '#3B2F86'], [149, 3, 38, 2, '#5747B5'], ...digits(year, 168, 9, '#F2C230', 2), [152, 6, 1.5, 1.5, '#F1E8D4'], [182, 22, 1.5, 1.5, '#F1E8D4'], [156, 22, 1.5, 1.5, '#E86A8A'],
 ]
@@ -135,6 +147,8 @@ const fireplace = (isGold: boolean): Rect[] => {
     [144, 41, 50, 4, isGold ? '#F0D48A' : '#D3AE82'], [144, 44, 50, 1, '#00000033'], [157, 55, 24, 27, '#1C1210'], [160, 79, 18, 3, '#5A3820'],
   ]
 }
+// Before there is a chimney: a bowl of fire, and a plank for what he wins.
+const fireBowl: readonly Rect[] = [[156, 82, 26, 1.5, '#00000040'], [159, 73, 20, 3, '#5E5E5B'], [161, 76, 16, 1, '#3A3A38'], [160, 77, 1.5, 5, '#3A3A38'], [176.5, 77, 1.5, 5, '#3A3A38'], [145, 42, 48, 2, '#B57A45'], [149, 44, 2, 3, '#6B4428'], [187, 44, 2, 3, '#6B4428']]
 // The latest he has won stand on the mantel, four at most.
 export const MANTEL = 4
 const mantel = (won: readonly Trophy[]): Rect[] => won.slice(0, MANTEL).flatMap((id, i) => put(sprite(ICONS[id]), 145.5 + i * 12, 30))
@@ -149,6 +163,22 @@ const redButton = (isDown: boolean): Rect[] => [
   // Its glass cover, up once it has been pressed.
   ...(isDown ? [[229, 48, 14, 1, '#CFEDEFCC'], [228, 48, 1, 6, '#CFEDEF99']] as Rect[] : [[228, 52, 1, 11, '#CFEDEF99'], [243, 52, 1, 11, '#CFEDEF99'], [229, 51, 14, 1, '#CFEDEFCC'], [231, 53, 1.5, 4, '#FFFFFF88']] as Rect[]),
 ]
+// What Claude has to do hangs over the arcade.
+export const LIST = [194, 1, 51, 27] as const
+const sheet = (isDark: boolean): Rect[] => {
+  const [x, y, w, tall] = LIST
+  return [
+    [x + 1.5, y + 1.5, w, tall, '#00000033'], [x, y, w, tall, '#F4EDDC'], [x, y, w, 1.5, '#B57A45'], [x, y + tall - 1.5, w, 1.5, '#B57A45'],
+    ...(isDark ? [[x, y, w, tall, '#07122A2E'] as Rect] : []),
+  ]
+}
+// Where his helpers sit on the floor, each at a little desk of its own: in the open
+// room, where the first two leave room for him and for a present, and by his desk.
+export const STATIONS = { room: [156, 66, 100], desk: [134, 102] } as const
+const SCREENS = ['#7FD6C2', '#F2C230', '#E0647E'] as const
+const stations = (at: readonly number[]): Rect[] => at.flatMap((x, i): Rect[] => [
+  [x - 12, 99, 23, 1, '#00000033'], [x - 11, 88, 9, 7.5, '#1C1C1B'], [x - 10, 89, 7, 5, SCREENS[i] ?? '#7FD6C2'], [x - 12, 95.5, 11, 1.3, '#B57A45'], [x - 11, 96.8, 1.2, 2.4, '#6B4428'], [x - 3.5, 96.8, 1.2, 2.4, '#6B4428'],
+])
 const rug = ([middle, edge, dots]: Style['rug']): Rect[] => [[82, 89, 60, 14, edge], [76, 91, 72, 10, edge], [84, 90, 56, 12, middle], [78, 92, 68, 8, middle], ...each(9, (i): Rect => [83 + i * 6.6, 95, 3, 2, dots])]
 const basket: readonly Rect[] = [[20, 100, 30, 1.5, '#00000033'], [22, 92, 26, 8, '#A9713F'], [20, 91, 30, 3, '#C28A52'], [24, 95, 22, 1, '#8A5A33'], [24, 98, 22, 1, '#8A5A33']]
 const lamp: readonly Rect[] = [[122, TOP, 1, 100, '#1B1B1A'], [118, -20, 9, 2, '#D98E3A'], [115, -18, 15, 5, '#D98E3A'], [119, -13, 7, 2, '#FFE9B8']]
@@ -165,8 +195,10 @@ const bunting: readonly Rect[] = each(56, (i): Rect[] => {
 }).flat()
 // What stands by the arcade on a holiday, larger than beside the prompt.
 const DECO = { x: 195, y: 67, by: 2.2 } as const
+// Strung along the top of the wall.
+export const strungFor = (id: Holiday | ''): readonly Rect[] => (id === 'christmas' ? garland : /^(newyear|claude|birthday)$/.test(id) ? bunting : [])
 const festive = (id: Holiday): Rect[] => [
-  ...(id === 'christmas' ? garland : /^(newyear|claude|birthday)$/.test(id) ? bunting : []),
+  ...strungFor(id),
   ...put(decoAt(id, 4), DECO.x, DECO.y, DECO.by),
 ]
 
@@ -180,11 +212,15 @@ export type RoomLook = {
   color: string
   won: readonly Trophy[]
   isWorking: boolean
+  // He sits at his desk, his helpers have theirs there, and a list hangs on the wall.
+  isManned?: boolean
+  helpers?: readonly number[]
+  hasList?: boolean
   hasFire: boolean
   feast: Holiday | ''
   isUltra: boolean
 }
-export const roomOf = ({ part, rank, year, best, levels, color, won, isWorking, hasFire, feast, isUltra }: RoomLook): Rect[] => {
+export const roomOf = ({ part, rank, year, best, levels, color, won, isWorking, isManned = false, helpers = [], hasList = false, hasFire, feast, isUltra }: RoomLook): Rect[] => {
   const style = STYLES[rank]
   const light = lightOf(part, style, isUltra)
   const isDark = light.isDark === true
@@ -193,10 +229,11 @@ export const roomOf = ({ part, rank, year, best, levels, color, won, isWorking, 
   return [
     ...shell(light), ...lamp,
     ...(isDark ? [] : [...view, ...drapes, ...(style.isBare ? [] : plant), ...shaft]),
-    ...globe, ...wardrobe, ...calendar(levels, color), ...desk(isWorking), ...poster(year), ...fireplace(style.isGold === true), ...mantel(won), ...arcade(best), ...redButton(isUltra), ...rug(style.rug), ...basket,
+    ...globe, ...(style.isSparse ? crates : wardrobe), ...calendar(levels, color), ...(isManned ? mannedDesk : desk(isWorking)), ...poster(year), ...(style.isSparse ? fireBowl : fireplace(style.isGold === true)), ...mantel(won), ...arcade(best), ...redButton(isUltra), ...rug(style.rug), ...basket, ...stations(helpers),
     // At night only the window and the fire are bright.
     ...(isDark ? [[LEFT, TOP, WIDE, 270, '#07122A66'] as Rect, ...view, ...drapes] : []),
     ...(feast === '' ? [] : festive(feast)),
+    ...(hasList ? sheet(isDark) : []),
     ...(hasFire ? glow : []),
   ]
 }
@@ -228,6 +265,10 @@ export const GIFT = [178, 90, 15, 17] as const
 // In the open chimney; and the pet's place in its basket.
 export const FIRE = [162.5, 59.5] as const
 export const BED = [28, 82] as const
+// At his desk one sees of him what is above it; and here he sleeps, by the fire.
+export const SEAT = { at: 110, ground: 68, top: 61 } as const
+export const SCREEN = [126.5, 48] as const
+export const FIRESIDE = 134
 export const SKY = PANE
 
 // All of the room, whatever shape it is given: more wall above, or beside.
@@ -248,7 +289,7 @@ type Close = { from: number; to: number; tall: number; stand: number }
 const CLOSE: Partial<Record<Place, Close>> = {
   usage: { from: 95, to: 135, tall: 106, stand: 104 },
   wardrobe: { from: 56, to: 92, tall: 102, stand: 97 },
-  desk: { from: 92, to: 143, tall: 74, stand: 106 },
+  desk: { from: 91, to: 145, tall: 74, stand: 110 },
   trophies: { from: 145, to: 194, tall: 84, stand: 152 },
   streak: { from: 145, to: 194, tall: 70, stand: 148 },
   language: { from: 2, to: 27, tall: 90, stand: 54 },

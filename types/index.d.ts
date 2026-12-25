@@ -14,6 +14,8 @@ export type DayPart = 'morning' | 'day' | 'evening' | 'night'
 // One of the list Claude works through. `gone` was taken off it again; its place is
 // kept, as the others are called by theirs.
 export type Step = { text: string; state: 'todo' | 'now' | 'done' | 'gone' }
+// The list, when the last question came, and how long all of it took once it is through.
+export type Work = { steps: Step[]; began: number; took?: { steps: number; minutes: number } }
 
 // How often his pet was stroked and fed on that day; `n` goes up with each.
 export type Care = { day: string; strokes: number; meals: number; n: number }
@@ -40,8 +42,9 @@ export type Streak = { from: string; to: string }
 
 // Him as the boss: `bye` is while he shrinks again. How loud his music is, of 1,
 // where a person's own song lies, and which one to play.
+// `strikes` is how often the button for it was pressed.
 export type Tune = 'plan' | 'theme' | 'own'
-export type Ultra = { phase: 'off' | 'on' | 'bye'; volume: number; song: string; tune: Tune }
+export type Ultra = { phase: 'off' | 'on' | 'bye'; volume: number; song: string; tune: Tune; strikes: number }
 
 // A language of hooks/words.ts, and the flag of hooks/flags.ts he holds; empty is none.
 export type Tongue = { language: string; flag: string }
@@ -66,12 +69,17 @@ declare module 'claude-code' {
     'clawd-buddy': {
       mode: Mode
       crew: number
+      // Claude is at it, whatever pose he is in.
+      busy: boolean
       hasBow: boolean
       // `at` is when, by the clock, `data` was counted.
       usage: Shaped<{ isLoading: boolean; data?: UsageData; at?: number; problem?: string }>
-      // `at` is the thing opened, empty in the middle of his room, and `from` the one before.
-      view: Shaped<{ isOpen: boolean; at: Place | ''; from: Place | ''; range: Range; chart: Chart; closet: Closet; game: Game; hasNames: boolean }>
-      work: Shaped<{ steps: Step[] }>
+      // Folded it is a strip with him in it or, if `isSmall`, one line. `at` is the thing
+      // opened, empty in the middle of his room, and `from` the one before.
+      view: Shaped<{ isOpen: boolean; at: Place | ''; from: Place | ''; range: Range; chart: Chart; closet: Closet; game: Game; hasNames: boolean; isSmall: boolean }>
+      work: Shaped<Work>
+      // What each of his helpers is doing.
+      jobs: Shaped<{ of: Mode[] }>
       care: Shaped<Care>
       awards: Shaped<Awards>
       party: Shaped<Party>
@@ -80,8 +88,9 @@ declare module 'claude-code' {
       streak: Shaped<Streak>
       // The day it is, set again at midnight, so that what hangs on it is drawn anew.
       date: string
-      // Likewise the part of the day.
+      // Likewise the part of the day, and the hour.
       part: DayPart
+      hour: number
       // The trophy looked at.
       shelf: Shaped<{ picked: string }>
       pet: Shaped<Owned>

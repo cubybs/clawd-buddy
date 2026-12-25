@@ -130,7 +130,7 @@ describe('the boss', () => {
   })
 
   test('comes at the press of the red button and goes at the next', async ($, on) => {
-    const { clock, players } = world(on, 'windows')
+    const { clock, players } = world(on, 'windows', { isFoldedSmall: true })
     const { ui, him, boss, room } = await open($, clock)
     expect([(await room())?.boss, await ui.find({ type: 'Button', key: 'ultra' })]).toEqual([null, undefined])
     await ui.press({ key: 'spot-ultra' })
@@ -151,6 +151,15 @@ describe('the boss', () => {
       }
     }
     await strikes(ui, 'room', 19, 10)
+    // The button beside him does the same, one at a time.
+    for (const said of ['LASER!', 'STOMP!']) {
+      await ui.press({ key: 'attack' })
+      await ui.press({ key: 'attack' })
+      expect(await label(ui, 'room')).toContain(said)
+      await ui.advance(2000)
+    }
+    await ui.press({ key: 'attack' })
+    await ui.advance(2000)
     // In the open room, too, where the button now leads to his page only.
     await ui.press({ key: 'room-back' })
     expect(await room()).toMatchObject({ at: '', isArena: false, boss: { isLeaving: false } })

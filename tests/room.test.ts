@@ -5,8 +5,9 @@ import { asideOf, body, pictureOf } from '../hooks/figure'
 import type { Look } from '../hooks/figure'
 import { HOLIDAYS } from '../hooks/holidays'
 import { RANKS, TROPHIES } from '../hooks/ranks'
-import { BOSS_CLOSE, FEET, GIFT, HOME, MANTEL, REACH, ROOM_TALL, ROOM_WIDE, SPOTS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from '../hooks/room-art'
+import { BOSS_CLOSE, FEET, GIFT, HOME, LIST, MANTEL, REACH, ROOM_TALL, ROOM_WIDE, SPOTS, STATIONS, arenaOf, closeOf, isCloseTo, roomOf, standOf, wholeOf } from '../hooks/room-art'
 import type { RoomLook } from '../hooks/room-art'
+import { placesOf, courseOf, stripOf } from '../hooks/strip-art'
 import { LANGUAGES } from '../hooks/words'
 import { stepsAfter } from '../hooks/work'
 import type { DayPart, Mode, Step, UsageData } from '../types'
@@ -22,6 +23,7 @@ describe('the room', () => {
       ...HOLIDAYS.map(({ id }): RoomLook => ({ ...LOOK, feast: id, hasFire: false })),
       { ...LOOK, isUltra: true, best: 99_999, won: TROPHIES.slice(0, MANTEL).map(({ id }) => id) },
       { ...LOOK, best: 0, levels: [], year: 2031 },
+      { ...LOOK, isWorking: true, isManned: true, helpers: STATIONS.room, hasList: true },
     ]
     const drawings = new Set<string>()
     for (const look of looks) {
@@ -37,7 +39,7 @@ describe('the room', () => {
   })
 
   test('has its things apart from each other, and out of his way', () => {
-    const places = [...SPOTS.map(({ id, at }) => ({ id: id as string, at })), { id: 'gift', at: GIFT }]
+    const places = [...SPOTS.map(({ id, at }) => ({ id: id as string, at })), { id: 'gift', at: GIFT }, { id: 'list', at: LIST }]
     for (const { id, at: [x, y, w, h] } of places) {
       if (!(x >= 0 && y >= 0 && x + w <= ROOM_WIDE && y + h <= ROOM_TALL)) throw new Error(`${id} is not in it`)
       for (const { id: other, at: [ox, oy, ow, oh] } of places) if (id !== other && x < ox + ow && ox < x + w && y < oy + oh && oy < y + h) throw new Error(`${id} lies over ${other}`)
@@ -116,6 +118,40 @@ describe('the list on his desk', () => {
     expect(stepsAfter(was, 'mcp__ccd_turn__wrap_up', { recap: '' })).toEqual(steps(['A', 'done'], ['B', 'done'], ['C', 'done']))
     for (const [tool, input] of [['Bash', { command: 'ls' }], [plan, {}], ['TaskCreate', {}], [plan, null]] as const) expect(stepsAfter(was, tool, input)).toBe(undefined)
     expect(stepsAfter(was, 'TodoWrite', { todos: 'none' })).toEqual([])
+  })
+})
+
+describe('the strip he lives in while the room is folded', () => {
+  const pet = { kind: 'cat', color: '#8A8FB0', name: 'Mia' }
+  const flame = { days: 3, isLit: true, said: '' }
+  const feast = { id: 'christmas', isGift: true, said: '' } as const
+
+  test('has all in it apart from each other', () => {
+    for (let wide = 90; wide < 260; wide += 7) {
+      const at = placesOf(wide, { pet, flame, feast })
+      const all = ([[at.flame, 13], [at.him - 14, 28], [at.pet, 13], [at.feast, 14]] as const).filter((one): one is readonly [number, 13 | 28 | 14] => one[0] !== undefined)
+      expect(all.length).toBe(4)
+      all.forEach(([x, w], i) => {
+        if (x < 0 || x + w > wide || x < (all[i - 1]?.[0] ?? -99) + (all[i - 1]?.[1] ?? 0)) throw new Error(`${wide}: ${JSON.stringify(at)}`)
+      })
+    }
+    // A present is not left out as long as there is room for him and it.
+    expect(placesOf(60, { pet, flame, feast }).feast).toBeDefined()
+  })
+
+  test('has a flag for each step, and him before the one that is on', () => {
+    for (const wide of [67, 90, 148, 240]) for (const many of [1, 2, 4, 9, 30]) for (let on = 0; on <= many; on++) {
+      const steps = Array.from({ length: many }, (_, i): Step => ({ text: String(i), state: i < on ? 'done' : i === on ? 'now' : 'todo' }))
+      const { flags, him } = courseOf(wide, steps, true)
+      const now = on < many ? flags.find(({ state }) => state === 'now') : flags.at(-1)
+      if (now === undefined || now.x - him !== 14 || him < 28 || flags.some(({ x }, i) => x > wide - 11 || x - (flags[i - 1]?.x ?? -99) < 14)) throw new Error(`${on} of ${many} in ${wide}: ${JSON.stringify({ flags, him })}`)
+    }
+  })
+
+  test('is made of whole boxes, by every light and rank', () => {
+    for (const part of PARTS) for (const [rank] of RANKS) for (const { id } of HOLIDAYS) {
+      for (const [x, y, w, h, color] of stripOf({ part, rank, feast: id, wide: 148, flags: [{ x: 40, state: 'done' }], isLit: true, flameAt: 10 })) if (![x, y].every(Number.isFinite) || !(w > 0 && h > 0) || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color)) throw new Error(`${part} ${rank} ${id}: ${[x, y, w, h, color]}`)
+    }
   })
 })
 
@@ -222,13 +258,73 @@ test('the hour changes the light, without anybody asking', async ($, on) => {
   await $.session.start(START)
   await clock.advance(3000)
   const ui = await $.ui.mount(band(100))
-  const isNight = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props.props as { isNight: boolean }).isNight
+  const isNight = async () => ((await ui.find({ type: 'Client', key: 'room' }))?.props.props as { isDozing: boolean }).isDozing
   const picture = async () => String((await ui.findAll({ type: 'Svg' })).find(({ props }) => props.alt === "Clawd's room")?.props.source)
   const evening = await picture()
   expect(await isNight()).toBe(false)
   await clock.advance(31 * 60_000)
   expect(await isNight()).toBe(true)
   expect(await picture() === evening).toBe(false)
+  await ui.unmount()
+})
+
+test('he sits down to work with his helpers, and shows how far he is', async ($, on) => {
+  const { clock, saved } = world(on)
+  on('turn.complete', () => ({ text: '' }))
+  on('session.state', (_, e) => ({ status: e.status }))
+  await $.session.start(START)
+  await clock.advance(10_000)
+  const ui = await $.ui.mount(band(100))
+  type Props = { isManned: boolean; stations: number[]; to: number }
+  const room = async () => (await ui.find({ type: 'Client', key: 'room' }))?.props.props as Props
+  const says = async () => (await ui.findAll({ type: 'Text' })).map(({ text }) => text)
+  const list = (at: number) => $.tool.check({ tool: 'TodoWrite', tool_use_id: `l${at}`, input: { todos: ['Find it', 'Mend it', 'Test it'].map((content, i) => ({ content, status: i < at ? 'completed' : i === at ? 'in_progress' : 'pending', activeForm: '' })) } } as never)
+  expect(await room()).toMatchObject({ isManned: false, stations: [], to: HOME })
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await list(1)
+  await $.turn.start({ text: '', turnId: 'a', agentId: 'a1' })
+  await $.turn.start({ text: '', turnId: 'b', agentId: 'b1' })
+  await $.tool.check({ tool: 'Read', input: { file_path: '/a' }, tool_use_id: 'r', agentId: 'b1' } as never)
+  expect(await room()).toMatchObject({ isManned: true, stations: STATIONS.room.slice(0, 2) })
+  // The list at the wall, how much of it is done, and what the two are at.
+  for (const text of ['Find it', 'Mend it', 'Test it', '1 / 3', 'Thinking', 'Reading']) expect(await says()).toContain(text)
+  await ui.press({ key: 'spot-list' })
+  expect((await ui.find({ type: 'Client', key: 'room' }))?.props.props).toMatchObject({ at: 'desk', isManned: true })
+  // A click on him does not take him away from it.
+  await ui.advance(4000)
+  await ui.press({ key: 'room-back' })
+  await ui.advance(4000)
+  await ui.pointer({ type: 'down', x: 44, y: 7, button: 'left', in: 'room' })
+  expect(await room()).toMatchObject({ mode: 'poke', isManned: true })
+
+  // Folded, he runs along a flag for each step.
+  await ui.press({ key: 'usage-toggle' })
+  type Strip = { course: { flags: { state: string }[]; him: number } | null; hasCup: boolean }
+  const strip = async () => (await ui.find({ type: 'Client', key: 'strip' }))?.props.props as Strip
+  const before = (await strip()).course?.him ?? 0
+  expect([(await strip()).course?.flags.map(({ state }) => state), await says()]).toEqual([['done', 'now', 'todo'], ['Mend it', 'Step 2 of 3 · 2 helpers at work']])
+  await list(2)
+  expect([((await strip()).course?.him ?? 0) > before, (await says())[0]]).toEqual([true, 'Test it'])
+  // Asked for something, that is what counts.
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  expect(await says()).toEqual(['Your turn', 'Test it'])
+  await $.session.state({ status: 'busy' })
+  await clock.advance(120_000)
+  await list(3)
+  await $.turn.complete({ turnId: 't', reason: 'answer', text: '' } as never)
+  await $.session.state({ status: 'idle' })
+  // Done, he holds up a cup until he is clicked, and the room stays folded.
+  await clock.advance(70_000)
+  expect([(await strip()).hasCup, await says()]).toEqual([true, ['Done!', '3 steps in 2 minutes']])
+  await ui.advance(5000)
+  const him = (await strip()).course?.him ?? 0
+  await ui.pointer({ type: 'down', x: Math.round((him * 90) / 36 / 8.4), y: 3, button: 'left', in: 'strip' })
+  expect([await strip(), (await says())[0]]).toMatchObject([{ hasCup: false, course: null }, 'Today 1M'])
+  // The next question takes down a list that is through.
+  await ui.press({ key: 'usage-toggle' })
+  expect(await says()).toContain('Find it')
+  await $.turn.start({ text: 'more', turnId: 'u' })
+  expect([(await says()).includes('Find it'), saved.isUsageOpen]).toEqual([false, true])
   await ui.unmount()
 })
 

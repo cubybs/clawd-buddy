@@ -29,6 +29,14 @@ export type RoomWords = {
   feed: string
   // `game` is how the one he jumps in is called.
   cared: (name: string, game: string) => string
+  // Folded: how far he is with the list, how long all of it took, and that a run
+  // of days is about to end.
+  step: (n: number, of: number) => string
+  took: (steps: number, minutes: number) => string
+  hoursLeft: (n: number) => string
+  streakEnds: (days: number) => string
+  small: string
+  large: string
 }
 
 export const ROOM_EN: RoomWords = {
@@ -41,6 +49,8 @@ export const ROOM_EN: RoomWords = {
   helpers: n => (n === 1 ? '1 helper at work' : `${n} helpers at work`),
   noFlame: 'No flame yet', fromDay: n => `From day ${n}`, streakHint: 'Every day with a message counts · Miss one and it starts over',
   stroke: 'Stroke', feed: 'Feed', cared: (name, game) => `${name} is happy! It catches tokens for you in ${game} today.`,
+  step: (n, of) => `Step ${n} of ${of}`, took: (steps, minutes) => `${steps} ${steps === 1 ? 'step' : 'steps'} in ${minutes < 1 ? 'under a minute' : minutes === 1 ? '1 minute' : `${minutes} minutes`}`,
+  hoursLeft: n => (n === 1 ? '1 hour left' : `${n} hours left`), streakEnds: days => `Then your streak of ${days} days ends`, small: 'Show as one line', large: 'Show Clawd here',
 }
 
 export const ROOM_DE: RoomWords = {
@@ -53,6 +63,8 @@ export const ROOM_DE: RoomWords = {
   helpers: n => (n === 1 ? '1 Helfer arbeitet mit' : `${n} Helfer arbeiten mit`),
   noFlame: 'Noch keine Flamme', fromDay: n => `Ab Tag ${n}`, streakHint: 'Jeder Tag mit einer Nachricht zählt · Fehlt einer, geht es von vorn los',
   stroke: 'Streicheln', feed: 'Füttern', cared: (name, game) => `${name} ist glücklich! Heute fängt es in „${game}“ Tokens für dich.`,
+  step: (n, of) => `Schritt ${n} von ${of}`, took: (steps, minutes) => `${steps} ${steps === 1 ? 'Schritt' : 'Schritte'} in ${minutes < 1 ? 'unter einer Minute' : minutes === 1 ? '1 Minute' : `${minutes} Minuten`}`,
+  hoursLeft: n => (n === 1 ? 'Noch 1 Stunde' : `Noch ${n} Stunden`), streakEnds: days => `Dann endet deine Serie nach ${days} Tagen`, small: 'Als eine Zeile zeigen', large: 'Clawd hier zeigen',
 }
 
 export const ROOM_ES: RoomWords = {
@@ -65,6 +77,8 @@ export const ROOM_ES: RoomWords = {
   helpers: n => (n === 1 ? '1 ayudante trabajando' : `${n} ayudantes trabajando`),
   noFlame: 'Aún no hay llama', fromDay: n => `Desde el día ${n}`, streakHint: 'Cuenta cada día con un mensaje · Si falta uno, vuelve a empezar',
   stroke: 'Acariciar', feed: 'Dar de comer', cared: (name, game) => `¡${name} es feliz! Hoy atrapa tokens para ti en ${game}.`,
+  step: (n, of) => `Paso ${n} de ${of}`, took: (steps, minutes) => `${steps} ${steps === 1 ? 'paso' : 'pasos'} en ${minutes < 1 ? 'menos de un minuto' : minutes === 1 ? '1 minuto' : `${minutes} minutos`}`,
+  hoursLeft: n => (n === 1 ? 'Queda 1 hora' : `Quedan ${n} horas`), streakEnds: days => `Después termina tu racha de ${days} días`, small: 'Mostrar en una línea', large: 'Mostrar a Clawd aquí',
 }
 
 export const ROOM_FR: RoomWords = {
@@ -77,6 +91,8 @@ export const ROOM_FR: RoomWords = {
   helpers: n => (n === 1 ? '1 assistant au travail' : `${n} assistants au travail`),
   noFlame: 'Pas encore de flamme', fromDay: n => `Dès le jour ${n}`, streakHint: 'Chaque jour avec un message compte · Un jour manqué et tout recommence',
   stroke: 'Caresser', feed: 'Nourrir', cared: (name, game) => `${name} est aux anges ! Aujourd'hui, il attrape des tokens pour vous dans ${game}.`,
+  step: (n, of) => `Étape ${n} sur ${of}`, took: (steps, minutes) => `${steps} ${steps === 1 ? 'étape' : 'étapes'} en ${minutes < 1 ? "moins d'une minute" : minutes === 1 ? '1 minute' : `${minutes} minutes`}`,
+  hoursLeft: n => (n === 1 ? 'Encore 1 heure' : `Encore ${n} heures`), streakEnds: days => `Ensuite, votre série de ${days} jours s'arrête`, small: 'Afficher sur une ligne', large: 'Afficher Clawd ici',
 }
 
 export const ROOM_IT: RoomWords = {
@@ -89,6 +105,8 @@ export const ROOM_IT: RoomWords = {
   helpers: n => (n === 1 ? '1 aiutante al lavoro' : `${n} aiutanti al lavoro`),
   noFlame: 'Ancora nessuna fiamma', fromDay: n => `Dal giorno ${n}`, streakHint: 'Conta ogni giorno con un messaggio · Se ne salti uno si ricomincia',
   stroke: 'Accarezza', feed: 'Dai da mangiare', cared: (name, game) => `${name} è felice! Oggi prende i token per te in ${game}.`,
+  step: (n, of) => `Passo ${n} di ${of}`, took: (steps, minutes) => `${steps} ${steps === 1 ? 'passo' : 'passi'} in ${minutes < 1 ? 'meno di un minuto' : minutes === 1 ? '1 minuto' : `${minutes} minuti`}`,
+  hoursLeft: n => (n === 1 ? 'Ancora 1 ora' : `Ancora ${n} ore`), streakEnds: days => `Poi finisce la tua serie di ${days} giorni`, small: 'Mostra su una riga', large: 'Mostra Clawd qui',
 }
 
 export const ROOM_PT: RoomWords = {
@@ -101,6 +119,8 @@ export const ROOM_PT: RoomWords = {
   helpers: n => (n === 1 ? '1 ajudante trabalhando' : `${n} ajudantes trabalhando`),
   noFlame: 'Ainda sem chama', fromDay: n => `Do dia ${n} em diante`, streakHint: 'Conta cada dia com uma mensagem · Se faltar um, recomeça',
   stroke: 'Fazer carinho', feed: 'Dar comida', cared: (name, game) => `${name} está feliz! Hoje pega tokens para você em ${game}.`,
+  step: (n, of) => `Passo ${n} de ${of}`, took: (steps, minutes) => `${steps} ${steps === 1 ? 'passo' : 'passos'} em ${minutes < 1 ? 'menos de um minuto' : minutes === 1 ? '1 minuto' : `${minutes} minutos`}`,
+  hoursLeft: n => (n === 1 ? 'Falta 1 hora' : `Faltam ${n} horas`), streakEnds: days => `Depois termina sua sequência de ${days} dias`, small: 'Mostrar em uma linha', large: 'Mostrar o Clawd aqui',
 }
 
 export const ROOM_TR: RoomWords = {
@@ -113,6 +133,8 @@ export const ROOM_TR: RoomWords = {
   helpers: n => `${n} yardımcı çalışıyor`,
   noFlame: 'Henüz alev yok', fromDay: n => `${n}. günden sonra`, streakHint: 'Mesaj yazılan her gün sayılır · Biri eksik kalırsa baştan başlar',
   stroke: 'Okşa', feed: 'Besle', cared: (name, game) => `${name} çok mutlu! Bugün ${game} oyununda senin için token yakalıyor.`,
+  step: (n, of) => `Adım ${n} / ${of}`, took: (steps, minutes) => `${minutes < 1 ? 'Bir dakikadan kısa sürede' : `${minutes} dakikada`} ${steps} adım`,
+  hoursLeft: n => `${n} saat kaldı`, streakEnds: days => `Sonra ${days} günlük serin biter`, small: 'Tek satır olarak göster', large: "Clawd'ı burada göster",
 }
 
 export const ROOM_PL: RoomWords = {
@@ -125,4 +147,6 @@ export const ROOM_PL: RoomWords = {
   helpers: n => (n === 1 ? '1 pomocnik pracuje' : `Pomocnicy przy pracy: ${n}`),
   noFlame: 'Jeszcze nie ma płomienia', fromDay: n => `Od dnia ${n}`, streakHint: 'Liczy się każdy dzień z wiadomością · Gdy jednego zabraknie, zaczyna się od nowa',
   stroke: 'Pogłaszcz', feed: 'Nakarm', cared: (name, game) => `${name} jest w siódmym niebie! Dziś łapie dla ciebie tokeny w grze ${game}.`,
+  step: (n, of) => `Krok ${n} z ${of}`, took: (steps, minutes) => `Kroki: ${steps} · ${minutes < 1 ? 'poniżej minuty' : `${minutes} min`}`,
+  hoursLeft: n => `Jeszcze ${n} godz.`, streakEnds: days => `Potem skończy się twoja seria: ${days} dni`, small: 'Pokaż jako jeden wiersz', large: 'Pokaż tu Clawda',
 }

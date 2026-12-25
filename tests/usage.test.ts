@@ -136,7 +136,7 @@ test('the room starts folded, opens, and its calendar holds the usage', async ($
 
   const ui = await $.ui.mount(BAND)
   const texts = async () => (await ui.findAll({ type: 'Text' })).map(found => found.text)
-  expect(await texts()).toEqual(['▸', "Clawd's room", 'Today 750K · 7 days 1.8M'])
+  expect(await texts()).toEqual(['Today 750K', '7 days 1.8M'])
 
   await ui.press({ key: 'usage-toggle' })
   expect(saved.isUsageOpen).toBe(true)
@@ -149,7 +149,7 @@ test('the room starts folded, opens, and its calendar holds the usage', async ($
   expect(await texts()).toContain('1.3M · 71%')
 
   await ui.press({ key: 'usage-toggle' })
-  expect((await texts()).length).toBe(3)
+  expect((await texts()).length).toBe(2)
   expect(saved.isUsageOpen).toBe(false)
   await ui.unmount()
 })
@@ -291,7 +291,7 @@ test('the wheel is dragged: he changes at once, and it is kept at the end', asyn
 })
 
 test('a click on him opens his room, and there he is until it is folded', async ($, on) => {
-  const { saved, clock } = world(on)
+  const { saved, clock } = world(on, { stored: { isFoldedSmall: true } })
   await $.session.start(START)
   await clock.advance(10)
   const him = await $.ui.mount(CELL)
@@ -311,6 +311,28 @@ test('a click on him opens his room, and there he is until it is folded', async 
   expect(await mode()).toBe('idle')
   await ui.press({ key: 'usage-toggle' })
   expect([await where(), saved.isUsageOpen]).toEqual([[true, false], false])
+  await him.unmount()
+  await ui.unmount()
+})
+
+test('folded he is in the strip, or beside the prompt if it is to be one line', async ($, on) => {
+  const { saved, clock } = world(on)
+  await $.session.start(START)
+  await clock.advance(10)
+  const him = await $.ui.mount(CELL)
+  const ui = await $.ui.mount(BAND)
+  const where = async () => [await him.find({ type: 'Client', key: 'buddy' }), await ui.find({ type: 'Client', key: 'strip' }), await ui.find({ type: 'Client', key: 'room' })].map(one => one !== undefined)
+  expect(await where()).toEqual([false, true, false])
+  await ui.press({ key: 'folded-small' })
+  expect([await where(), saved.isFoldedSmall]).toEqual([[true, false, false], true])
+  expect((await ui.findAll({ type: 'Text' })).map(({ text }) => text)).toContain('Today 750K · 7 days 1.8M')
+  await ui.press({ key: 'folded-large' })
+  expect([await where(), saved.isFoldedSmall]).toEqual([[false, true, false], false])
+  // Wherever it is clicked, but on what has a page of its own, it opens his room.
+  await ui.pointer({ type: 'down', x: 48, y: 1, button: 'left', in: 'strip' })
+  expect([await where(), saved.isUsageOpen]).toEqual([[false, false, true], true])
+  await ui.press({ key: 'usage-toggle' })
+  expect(await where()).toEqual([false, true, false])
   await him.unmount()
   await ui.unmount()
 })

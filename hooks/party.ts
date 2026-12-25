@@ -15,6 +15,7 @@ const trial = atom({ plugin: 'clawd-buddy', key: 'trial' } as const, '')
 const streak = atom({ plugin: 'clawd-buddy', key: 'streak' } as const, { from: '', to: '' }, { shape: 'streak-1' })
 const date = atom({ plugin: 'clawd-buddy', key: 'date' } as const, '')
 const part = atom({ plugin: 'clawd-buddy', key: 'part' } as const, 'day')
+const hour = atom({ plugin: 'clawd-buddy', key: 'hour' } as const, 12)
 const usage = atom({ plugin: 'clawd-buddy', key: 'usage' } as const, { isLoading: false }, { shape: 'usage-1' })
 
 const TRIAL_MS = 20_000
@@ -41,7 +42,8 @@ export async function todayNow($: EngineInterface): Promise<string | undefined> 
   return now === undefined ? known || undefined : new Date(now).toISOString().slice(0, 10)
 }
 
-const partAt = (now: number): DayPart => PARTS.findLast(([hour]) => now % DAY_MS >= hour * HOUR_MS)?.[1] ?? 'day'
+const hourAt = (now: number): number => Math.floor((now % DAY_MS) / HOUR_MS)
+const partAt = (now: number): DayPart => PARTS.findLast(([from]) => now % DAY_MS >= from * HOUR_MS)?.[1] ?? 'day'
 
 // What it is like outside, drawn anew as that changes.
 export async function partNow($: EngineInterface): Promise<DayPart> {
@@ -50,15 +52,21 @@ export async function partNow($: EngineInterface): Promise<DayPart> {
   return now === undefined ? known : partAt(now)
 }
 
+export async function hourNow($: EngineInterface): Promise<number> {
+  const known = await read($, hour)
+  const now = await localNow($)
+  return now === undefined ? known : hourAt(now)
+}
+
 async function watchDay($: EngineInterface): Promise<void> {
   const now = await localNow($)
   if (now === undefined) return
   await update($, date, () => new Date(now).toISOString().slice(0, 10))
   await update($, part, () => partAt(now))
+  await update($, hour, () => hourAt(now))
   if (isWatching) return
   isWatching = true
-  const next = PARTS.map(([hour]) => hour * HOUR_MS).find(from => from > now % DAY_MS) ?? DAY_MS
-  $.clock.after(next - (now % DAY_MS) + 1000, () => {
+  $.clock.after(HOUR_MS - (now % HOUR_MS) + 1000, () => {
     isWatching = false
     void watchDay($)
   })
@@ -160,14 +168,16 @@ export async function checkStreak($: EngineInterface): Promise<void> {
   await watchDay($)
 }
 
-// The first question of a day lights it, without waiting for the count.
-export async function lightUp($: EngineInterface): Promise<void> {
+// The first question of a day lights it, without waiting for the count, and is
+// what this tells.
+export async function lightUp($: EngineInterface): Promise<boolean> {
   const today = await todayNow($)
-  if (today === undefined) return
+  if (today === undefined) return false
   const was = await latest($)
-  if (was.to >= today) return
+  if (was.to >= today) return false
   const now = dayAfter(was.to === '' ? today : was.to) === today ? { from: was.from, to: today } : { from: today, to: today }
   await keep($, was, now)
   const days = lengthOf(now)
   if (days > 1 && (await read($, party)).hasFlame) $.ui.toast(`🔥 ${(await languageNow($)).words.feast.streak(days)}`)
+  return true
 }

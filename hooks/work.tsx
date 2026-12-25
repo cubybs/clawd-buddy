@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Step } from '../types'
+import type { Mode, Step, Work } from '../types'
 import { FILL, GAP } from './parts'
 import type { Room, Table } from './parts'
 import { languageNow } from './speech'
@@ -9,7 +9,8 @@ import { languageNow } from './speech'
 // At his desk: what Claude is doing, and how far it has come with its list. The
 // list is read off the calls that keep it, as they are made.
 
-const work = atom({ plugin: 'clawd-buddy', key: 'work' } as const, { steps: [] }, { shape: 'work-1' })
+const work = atom({ plugin: 'clawd-buddy', key: 'work' } as const, { steps: [], began: 0 }, { shape: 'work-2' })
+const jobs = atom({ plugin: 'clawd-buddy', key: 'jobs' } as const, { of: [] }, { shape: 'jobs-1' })
 const mode = atom({ plugin: 'clawd-buddy', key: 'mode' } as const, 'idle')
 const crew = atom({ plugin: 'clawd-buddy', key: 'crew' } as const, 0)
 
@@ -60,11 +61,53 @@ export const stepsAfter = (was: readonly Step[], tool: string, input: unknown): 
 
 export async function followWork($: EngineInterface, tool: string, input: unknown): Promise<void> {
   const steps = stepsAfter((await read($, work)).steps, tool, input)
-  if (steps !== undefined) await update($, work, () => ({ steps }))
+  if (steps !== undefined) await update($, work, was => ({ ...was, steps }))
+}
+
+const listed = (steps: readonly Step[]): Step[] => steps.filter(({ state }) => state !== 'gone')
+const isThrough = (steps: readonly Step[]): boolean => listed(steps).every(({ state }) => state === 'done')
+
+export async function workNow($: EngineInterface): Promise<Work> {
+  const now = await read($, work)
+  return { ...now, steps: listed(now.steps) }
+}
+
+// A new question: a list that is through is taken down.
+export async function beginWork($: EngineInterface): Promise<void> {
+  const began = await $.clock.now()
+  await update($, work, ({ steps }) => ({ steps: isThrough(steps) ? [] : steps, began }))
+}
+
+// Answered, and all of its list done: he has something to hold up.
+export async function endWork($: EngineInterface): Promise<void> {
+  const now = await $.clock.now()
+  await update($, work, was => {
+    const steps = listed(was.steps).length
+    return steps === 0 || !isThrough(was.steps) ? was : { ...was, took: { steps, minutes: Math.round((now - was.began) / 60_000) } }
+  })
+}
+
+export async function putDown($: EngineInterface): Promise<void> {
+  await update($, work, ({ steps, began }) => ({ steps, began }))
+}
+
+// What each of his helpers does.
+export async function setJobs($: EngineInterface, of: readonly Mode[]): Promise<void> {
+  await update($, jobs, () => ({ of: [...of] }))
+}
+export async function jobsNow($: EngineInterface): Promise<readonly Mode[]> {
+  return (await read($, jobs)).of
+}
+
+// So many of them: what is being done with one before it, and what comes next.
+export const stepsIn = (steps: readonly Step[], most: number): readonly Step[] => {
+  const at = steps.findIndex(({ state }) => state === 'now' || state === 'todo')
+  const from = Math.max(0, Math.min(steps.length - most, (at < 0 ? steps.length : at) - 1))
+  return steps.slice(from, from + most)
 }
 
 export async function workCount($: EngineInterface): Promise<string> {
-  const steps = (await read($, work)).steps.filter(({ state }) => state !== 'gone')
+  const { steps } = await workNow($)
   return steps.length === 0 ? '' : `${steps.filter(({ state }) => state === 'done').length} / ${steps.length}`
 }
 
@@ -75,14 +118,10 @@ export async function drawWork($: EngineInterface, { Box, Text }: Table, { lines
   const say = words.room
   const now = await read($, mode)
   const helping = await read($, crew)
-  const steps = (await read($, work)).steps.filter(({ state }) => state !== 'gone')
+  const { steps } = await workNow($)
   const done = steps.filter(({ state }) => state === 'done').length
 
-  // What is being done, and what comes next; of what is done, as much as fits.
-  const most = Math.max(1, Math.floor((lines - 4) / EACH))
-  const at = steps.findIndex(({ state }) => state === 'now' || state === 'todo')
-  const from = Math.max(0, Math.min(steps.length - most, (at < 0 ? steps.length : at) - 1))
-  const shown = steps.slice(from, from + most)
+  const shown = stepsIn(steps, Math.max(1, Math.floor((lines - 4) / EACH)))
 
   return (
     <Box flexDirection="column" gap={GAP} height={lines - 0.2}>
