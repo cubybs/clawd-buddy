@@ -268,6 +268,48 @@ test('the hour changes the light, without anybody asking', async ($, on) => {
   await ui.unmount()
 })
 
+test('one arrow at the right end opens the room and folds it, on every page', async ($, on) => {
+  const { clock } = world(on)
+  await $.session.start(START)
+  await clock.advance(10_000)
+  for (const columns of [100, 48]) {
+    const ui = await $.ui.mount(band(columns))
+    type Node = { type: string; key?: string; children?: unknown; props?: { key?: string; children?: unknown } }
+    const within = (node: Node | undefined) => node?.children ?? node?.props?.children
+    // The buttons of the first line, from left to right.
+    const line = async () => {
+      const keys: string[] = []
+      const go = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(go)
+        if (node === null || typeof node !== 'object') return
+        const { type, key, props } = node as Node
+        if (type === 'Button') keys.push(String(key ?? props?.key))
+        else go(within(node as Node))
+      }
+      const [root] = await ui.findAll({ type: 'Box' })
+      const first = within(root as Node | undefined)
+      go(Array.isArray(first) ? first[0] : first)
+      return keys
+    }
+    expect((await line()).at(-1)).toBe('usage-toggle')
+    for (const { id } of SPOTS.filter(({ id }) => id !== 'ultra')) {
+      await ui.press({ key: `spot-${id}` })
+      const keys = await line()
+      expect([id, keys[0], keys.at(-1), keys.filter(key => key === 'usage-toggle').length]).toEqual([id, 'room-back', 'usage-toggle', 1])
+      await ui.press({ key: 'room-back' })
+    }
+    await ui.press({ key: 'usage-toggle' })
+    expect(await ui.find({ type: 'Client', key: 'strip' })).toBeDefined()
+    // As one line, too.
+    await ui.press({ key: 'folded-small' })
+    const all = (await ui.findAll({ type: 'Button' })).map(({ key }) => key)
+    expect(all).toEqual(['room-title', 'folded-large', 'usage-toggle'])
+    await ui.press({ key: 'folded-large' })
+    await ui.press({ key: 'usage-toggle' })
+    await ui.unmount()
+  }
+})
+
 test('he sits down to work with his helpers, and shows how far he is', async ($, on) => {
   const { clock, saved } = world(on)
   on('turn.complete', () => ({ text: '' }))

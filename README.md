@@ -144,8 +144,8 @@ then. Everything in it can be clicked, and he walks there:
 | The floor | He goes there |
 
 **‹** leads back to the room. **Names** at the top puts the names of things away or back; in a
-narrow window they are buttons below the picture. Click its title to fold it all; it stays as
-you left it, in new sessions too.
+narrow window they are buttons below the picture. The arrow at the right end opens it all and
+folds it again; it stays as you left it, in new sessions too.
 
 The room lives along: morning, day, evening and night, when he sleeps by the fire; his pet has
 a nap at noon; your last four trophies on the mantelpiece, your best score on the arcade

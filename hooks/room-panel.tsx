@@ -11,7 +11,7 @@ import type { GameProps, Scored } from './game'
 import { himNow, isAtWork, isDozingNow } from './him'
 import { nameInk, spotOf, tagOf } from './name-tag'
 import type { Neighbor } from './name-tag'
-import { COLUMN, FILL, LINE, fit, pill, pillOf } from './parts'
+import { COLUMN, FILL, LINE, fit, foldArrow, foldWide, pill, pillOf } from './parts'
 import type { Room, Table } from './parts'
 import { partNow, todayNow } from './party'
 import { HEARTS, drawPets, heartsNow, petNameNow } from './pet-page'
@@ -146,13 +146,13 @@ export function registerRoom(on: On): void {
     // How far he is with the list, while he is at it.
     const count = isOpen && at === '' && columns >= 60 ? await workCount($) : ''
     // Beside it are its title, and the buttons at the right.
-    const free = columns - say.title.length - 3
+    const free = columns - say.title.length - 2 - foldWide(columns)
       - (isOpen ? 9 + (hasRank ? play.ranks[rank].length : 0) + (columns >= NAMED ? pillOf(say.names) : 0) + (count === '' ? 0 : count.length + 10) : 0)
       - (isUltra ? 12 : 0) - (hasSound ? 15 : 0)
+    const arrow = foldArrow(table, columns, isOpen, isOpen ? say.fold : say.open, () => toggleRoom($))
     const bar = (
-      <Button key="usage-toggle" plain label={isOpen ? say.fold : say.open} onPress={() => toggleRoom($)}>
+      <Button key="room-title" plain label={isOpen ? say.fold : say.open} onPress={() => toggleRoom($)}>
         <Box gap="sm" alignItems="center">
-          <Box flexShrink={0}><Text color="inactive">{isOpen ? '▾' : '▸'}</Text></Box>
           <Box flexShrink={0}><Text color="text" weight="semibold" wrap="truncate-end">{say.title}</Text></Box>
           {free < 12 ? null : <Text size="footnote" color="inactive" wrap="truncate-end">{fit(brief ?? problem ?? words.counting, free)}</Text>}
         </Box>
@@ -164,7 +164,7 @@ export function registerRoom(on: On): void {
     if (!isOpen) return (
       <Box justifyContent="space-between" alignItems="center" gap="sm">
         {bar}
-        <Box gap={0.5} alignItems="center">{isUltra ? [sound, boss] : phase === 'off' ? pill(table, 'folded-large', say.large, false, () => toggleSmall($), '+') : null}</Box>
+        <Box gap={0.5} alignItems="center">{isUltra ? [sound, boss] : phase === 'off' ? pill(table, 'folded-large', say.large, false, () => toggleSmall($), '+') : null}{arrow}</Box>
       </Box>
     )
 
@@ -358,10 +358,11 @@ export function registerRoom(on: On): void {
       const long = (list: Tab[]) => list.reduce((sum, { label }) => sum + pillOf(label) + 0.5, 0)
       // One bar for all of it. What does not fit at its right end has one of its own.
       const hasRefresh = id === 'usage' && chart !== 'feasts'
-      const front = 7 + (title === undefined ? 0 : title.length + 1) + long(tabs) + (more ? 3.5 : 0)
+      const front = 4.5 + (title === undefined ? 0 : title.length + 1) + long(tabs) + (more ? 3.5 : 0)
       const end = long(aside) + (note ? note.length + 2 : 0) + (isUltra ? (isTight ? 6.5 : 10.5) : 0) + (hasRefresh ? 3.5 : 0)
       const loud = sound ? 15 : 0
-      const isStacked = front + end + loud > columns
+      const fold = foldWide(columns) + 0.5
+      const isStacked = front + end + loud + fold > columns
       const isHeard = !isStacked || end + loud <= wide
       const last = end === 0 ? null : (
         <Box gap={0.5} alignItems="center" height={BAR} flexShrink={0} justifyContent={isStacked ? 'space-between' : 'flex-end'}>
@@ -382,9 +383,6 @@ export function registerRoom(on: On): void {
         <Box flexDirection="column" gap={0.8}>
           <Box justifyContent="space-between" alignItems="center" height={BAR}>
             <Box gap={0.5} alignItems="center">
-              <Button key="usage-toggle" plain label={say.fold} onPress={() => toggleRoom($)}>
-                <Box height={BAR} width={2} alignItems="center"><Text color="inactive">▾</Text></Box>
-              </Button>
               <Button key="room-back" plain label={say.back} onPress={() => goTo($, '')}>
                 <Box height={BAR} alignItems="center" paddingX="sm" backgroundColor={FILL}><Text size="heading" weight="semibold" color="text">‹</Text></Box>
               </Button>
@@ -392,7 +390,7 @@ export function registerRoom(on: On): void {
               {pills(tabs)}
               {more}
             </Box>
-            {isStacked ? null : last}
+            <Box gap={0.5} alignItems="center" flexShrink={0}>{isStacked ? null : last}{arrow}</Box>
           </Box>
           <Box gap={BETWEEN}>
             {beside === 0 ? null : <Box width={beside} height={tallest} flexShrink={0} overflow="hidden">{picture(beside, tallest, frame, isArena)}</Box>}
@@ -428,6 +426,7 @@ export function registerRoom(on: On): void {
             </Button>
             {columns >= NAMED ? pill(table, 'names', say.names, hasNames, () => toggleNames($)) : null}
             {pill(table, 'refresh', words.refresh, isLoading, () => refresh($), '↻')}
+            {arrow}
           </Box>
         </Box>
         {wholeRoom()}

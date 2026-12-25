@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 import { pictureOf } from './figure'
 import { spelled } from './flags'
 import { himNow, isAtWork, isDozingNow } from './him'
-import { COLUMN, LINE, fit } from './parts'
+import { COLUMN, EDGE, LINE, OVER, UP, fit, foldWide } from './parts'
 import type { Table } from './parts'
 import { hourNow, partNow } from './party'
 import { petNameNow } from './pet-page'
@@ -12,7 +12,6 @@ import { languageNow } from './speech'
 import type { StripProps } from './strip'
 import { STRIP_TALL, courseOf, nameOver, placesOf, stillStrip, stripOf } from './strip-art'
 import { toggleRoom, toggleSmall } from './view'
-import type { Rect } from './wardrobe'
 import { workNow } from './work'
 
 // Folded: a strip of his room with him in it, and what there is to say beside it.
@@ -21,15 +20,12 @@ import { workNow } from './work'
 const TALL = 4.5
 const LOW = 3.4
 const FIELD = '#2E2A26'
-const EDGE = '#453D36'
-const OVER = '#574D44'
 const TITLE = '#F2C230'
 const INK = '#F1E8D4'
 const DIM = '#C4BBA9'
 const GREEN = '#4FB574'
 // From when on he worries about a flame that is not lit yet.
 const EVENING = 17
-const ARROW: readonly Rect[] = [[4, 0, 1, 1, INK], [3, 1, 3, 1, INK], [2, 2, 2, 1, INK], [5, 2, 2, 1, INK], [1, 3, 2, 1, INK], [6, 3, 2, 1, INK], [0, 4, 2, 1, INK], [7, 4, 2, 1, INK]]
 
 type Said = { title: string; note: string; share?: number; isDone?: boolean }
 type Around = { columns: number; isLow: boolean; isResting: boolean; rank: Rank; brief: string }
@@ -46,7 +42,7 @@ export async function drawStrip($: EngineInterface, { Box, Text, Button, Svg, Cl
 
   const rows = isLow ? LOW : TALL
   const isTight = columns < 60
-  const open = isTight ? 3.4 : 5
+  const open = foldWide(columns)
   const across = isTight ? Math.max(20, Math.round(columns * 0.45)) : Math.min(62, Math.round(columns * 0.5))
   const wide = (across * COLUMN * STRIP_TALL) / (rows * LINE)
   const hasCup = took !== undefined && !isWorking
@@ -108,7 +104,7 @@ export async function drawStrip($: EngineInterface, { Box, Text, Button, Svg, Cl
               )}
             </Box>
             <Box width={open} height={rows} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={EDGE} hover={{ backgroundColor: OVER }}>
-              <Svg {...pictureOf(ARROW, [0, 0, 9, 5], 18)} alt={say.open} />
+              <Svg {...pictureOf(UP, [0, 0, 9, 5], 18)} alt={say.open} />
             </Box>
           </Box>
         </Button>
